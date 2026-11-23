@@ -27,6 +27,19 @@ class maket {
     protected static function tablar(): array {
         global $USER;
 
+        // PSIXOLOG — xuddi shu yangi UI (maket), lekin o'ziga mos navi
+        // (o'qituvchi darslari/jurnali emas). Foydalanuvchi qarori 2026-11-23.
+        if (has_capability('local/targetzenit:psixolog', \context_system::instance())) {
+            return [
+                'psixolog' => ['psix_panel', '/local/targetzenit/psixolog.php'],
+                'jadval' => ['timetable', '/local/targetzenit/index.php'],
+                's360' => ['s360_title', '/local/targetzenit/oquvchi360.php'],
+                'imtihon' => ['im_nav', '/local/targetzenit/imtihonlar.php'],
+                'elon' => ['elon_nav', '/local/targetzenit/elon.php'],
+                'muloqot' => ['chat_nav', '/local/targetzenit/muloqot.php'],
+            ];
+        }
+
         $t = [
             'bosh' => ['bosh_nav', '/local/targetzenit/bosh.php'],
             'jadval' => ['timetable', '/local/targetzenit/index.php'],
@@ -80,6 +93,11 @@ class maket {
      */
     public static function portalmi(): bool {
         $ctx = \context_system::instance();
+        // Psixolog ham yangi UI (maket) ni ko'radi — garchi viewteachers/
+        // manageexams ruxsati bo'lsa ham (foydalanuvchi qarori 2026-11-23).
+        if (has_capability('local/targetzenit:psixolog', $ctx)) {
+            return true;
+        }
         return !has_capability('local/targetzenit:viewteachers', $ctx)
             && !has_capability('local/targetzenit:manageexams', $ctx)
             && !has_capability('moodle/site:config', $ctx);

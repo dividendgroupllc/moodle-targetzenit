@@ -10,6 +10,7 @@
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
 
+use local_targetzenit\output\maket;
 use local_targetzenit\output\shell;
 use local_targetzenit\psixolog;
 
@@ -190,13 +191,46 @@ function tz_psix_suhbat_form(stdClass $odam, int $caseid, string $qayt): string 
 }
 
 // --------------------------------------------------------------- QOBIQ
-shell::setup($PAGE, $t('psix_panel'));
-echo $OUTPUT->header();
-
+// PSIXOLOG — yangi UI (maket); RAHBARIYAT (faqat stat) — Edulytics qobig'i.
+$portal = $psixologmi;
 $sub = $kurs ? format_string($kurs->fullname) : $t('psix_nokurs_short');
-// Natija kiritish — «Testlar» bo'limining ichki sahifasi, menyuda o'sha band yonadi.
-shell::start_menu($view === 'natija' ? 'testlar' : $view,
-    $t('psix_panel'), $sub, '', shell::psix_menu());
+$tugat = function() use ($portal) {
+    global $OUTPUT;
+    if ($portal) {
+        maket::tugat();
+    } else {
+        shell::end();
+        echo $OUTPUT->footer();
+    }
+};
+
+if ($portal) {
+    $PAGE->set_pagelayout('embedded');
+    $PAGE->set_title($t('psix_panel'));
+    $PAGE->requires->css('/local/targetzenit/styles.css');
+    maket::boshla('psixolog');
+    // Psixolog ichki sub-navigatsiyasi (shell::psix_menu o'rniga).
+    echo html_writer::start_div('tz-subnav');
+    foreach (['oquvchilar' => 'psix_nav_people', 'suhbatlar' => 'psix_nav_talks',
+              'caselar' => 'psix_nav_cases', 'testlar' => 'psix_nav_tests',
+              'stat' => 'psix_nav_stat'] as $k => $lab) {
+        $faol = ($view === $k || ($view === 'natija' && $k === 'testlar'));
+        echo html_writer::link(
+            new moodle_url('/local/targetzenit/psixolog.php', ['view' => $k]),
+            get_string($lab, 'local_targetzenit'),
+            ['class' => 'tz-subtab' . ($faol ? ' tz-on' : '')]);
+    }
+    echo html_writer::end_div();
+    echo html_writer::div($t('psix_panel'), 'tzp-h1');
+    if ($sub !== '') {
+        echo html_writer::div(s($sub), 'tzp-sub');
+    }
+} else {
+    shell::setup($PAGE, $t('psix_panel'));
+    echo $OUTPUT->header();
+    shell::start_menu($view === 'natija' ? 'testlar' : $view,
+        $t('psix_panel'), $sub, '', shell::psix_menu());
+}
 
 echo html_writer::start_div('tz-mur');
 
@@ -763,5 +797,4 @@ case 'stat':
 
 echo html_writer::end_div();    // .tz-mur
 
-shell::end();
-echo $OUTPUT->footer();
+$tugat();
