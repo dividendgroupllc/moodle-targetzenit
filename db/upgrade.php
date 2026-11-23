@@ -1442,6 +1442,27 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112120, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026112130) {
+
+        // ====== PSIXOLOGGA O'QITUVCHIDEK RUXSATLAR (2026-11-23)
+        // Mavjud `tzpsixolog` roliga: o'quvchi baho ko'rsatkichlari, dars tahlili,
+        // imtihon moduli (test/so'rov), imtihon natijalari. CLI bilan ham beriladi
+        // (cli/psixolog_rol.php), bu qadam deploy'da avtomatik qo'llaydi.
+        $rol = $DB->get_record('role', ['shortname' => 'tzpsixolog']);
+        if ($rol) {
+            $syscontext = context_system::instance();
+            foreach (['local/targetzenit:viewteachers', 'local/targetzenit:viewanalysis',
+                      'local/targetzenit:manageexams', 'local/targetzenit:viewexamresults'] as $cap) {
+                if (get_capability_info($cap)) {
+                    assign_capability($cap, CAP_ALLOW, (int) $rol->id, $syscontext->id, true);
+                }
+            }
+            $syscontext->mark_dirty();
+        }
+
+        upgrade_plugin_savepoint(true, 2026112130, 'local', 'targetzenit');
+    }
+
     return true;
 }
 
