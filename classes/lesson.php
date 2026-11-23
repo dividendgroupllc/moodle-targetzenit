@@ -88,9 +88,23 @@ class lesson {
         $rasm = implode(', ', array_map(
             static fn($f) => 'u.' . $f,
             \core_user\fields::get_picture_fields()));
-        return get_role_users($role->id, $context, false,
-            $rasm . ', u.idnumber',
-            'u.lastname ASC, u.firstname ASC');
+        // Faqat FAOL yozilish (ue.status=0): guruhdan chiqqan o'quvchi suspend
+        // qilinadi — baholari bazada qoladi, lekin o'qituvchi ro'yxatlarida
+        // (jurnal, kokpit, baholash, hisobot, mobil) ko'rinmasligi kerak.
+        return $DB->get_records_sql("
+            SELECT DISTINCT {$rasm}, u.idnumber
+              FROM {user} u
+              JOIN {role_assignments} ra ON ra.userid = u.id
+                   AND ra.contextid = :ctxid AND ra.roleid = :roleid
+              JOIN {enrol} e ON e.courseid = :courseid AND e.status = 0
+              JOIN {user_enrolments} ue ON ue.enrolid = e.id
+                   AND ue.userid = u.id AND ue.status = 0
+             WHERE u.deleted = 0
+          ORDER BY u.lastname ASC, u.firstname ASC", [
+            'ctxid' => $context->id,
+            'roleid' => $role->id,
+            'courseid' => $context->instanceid,
+        ]);
     }
 
     /** Shu darsdagi yozuvlar: [userid => record] */

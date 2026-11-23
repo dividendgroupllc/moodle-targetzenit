@@ -44,16 +44,12 @@ class elon {
     public static function auditoriya(\stdClass $elon): array {
         global $DB;
 
-        $role = $DB->get_record('role', ['shortname' => 'student'], 'id');
-        if (!$role) {
-            return [];
-        }
         if ((string) $elon->scope === 'guruh' && (int) $elon->courseid > 0) {
             $ctx = \context_course::instance((int) $elon->courseid, IGNORE_MISSING);
             if (!$ctx) {
                 return [];
             }
-            return get_role_users($role->id, $ctx, false, 'u.id, u.firstname, u.lastname');
+            return lesson::students($ctx); // faqat faol yozilganlar
         }
         // Maktab: joriy yildagi barcha kurslarning o'quvchilari (unikal)
         $year = timetable::current_year();
@@ -65,7 +61,7 @@ class elon {
             if (!$ctx) {
                 continue;
             }
-            foreach (get_role_users($role->id, $ctx, false, 'u.id, u.firstname, u.lastname') as $u) {
+            foreach (lesson::students($ctx) as $u) {
                 $out[(int) $u->id] = $u;
             }
         }

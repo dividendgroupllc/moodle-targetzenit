@@ -36,7 +36,7 @@ if (!$psixologmi && !$rahbarmi) {
     exit;
 }
 
-$view = optional_param('view', $psixologmi ? 'oquvchilar' : 'stat', PARAM_ALPHA);
+$view = optional_param('view', $psixologmi ? 'bugun' : 'stat', PARAM_ALPHA);
 if (!$psixologmi) {
     $view = 'stat';                       // rahbariyatga faqat statistika.
 }
@@ -106,6 +106,57 @@ if ($amal !== '' && $psixologmi && confirm_sesskey()) {
         case 'testochir':
             psixolog::test_ochir(required_param('id', PARAM_INT));
             $qayt->params(['view' => 'testlar']);
+            break;
+
+        // ----------------- ONLAYN test/so'rovnoma sehrgari (bitta tizim):
+        // Test -> imtihon::yarat (quiz) + imtihon_savol.php (o'qituvchi bilan
+        // AYNAN bir); So'rovnoma -> feedback + /mod/feedback/edit.php.
+        case 'testyarat':
+            if (!$kurs) {
+                redirect(new moodle_url('/local/targetzenit/psixolog.php',
+                    ['view' => 'testlar']));
+            }
+            $oila = optional_param('oila', 'test', PARAM_ALPHA);     // test|sorov
+            $tnom = required_param('nomi', PARAM_TEXT);
+            $topen = strtotime((string) optional_param('ochiladi', '', PARAM_TEXT)) ?: 0;
+            $tclose = strtotime((string) optional_param('yopiladi', '', PARAM_TEXT)) ?: 0;
+            $tshuffle = optional_param('shuffle', 0, PARAM_INT);
+            $tanonim = optional_param('anonim', 0, PARAM_INT);
+            $tguruh = optional_param_array('guruh', [], PARAM_INT);
+
+            if ($oila === 'sorov') {
+                $cmid = psixolog::sorov_yarat((int) $kurs->id, $tnom, $topen, $tclose,
+                    (bool) $tanonim, $tguruh);
+                if ($cmid) {
+                    redirect(new moodle_url('/mod/feedback/edit.php',
+                        ['id' => $cmid, 'mode' => 'questions']));
+                }
+                redirect(new moodle_url('/local/targetzenit/psixolog.php',
+                    ['view' => 'testlar']), $t('psix_tw_fail'), null,
+                    \core\output\notification::NOTIFY_ERROR);
+            } else {
+                $created = \local_targetzenit\imtihon::yarat([
+                    'oila' => 'test', 'courseid' => (int) $kurs->id, 'name' => $tnom,
+                    'timeopen' => $topen, 'grade' => 100, 'duration_min' => 0,
+                    'attempts' => 1, 'shuffle' => $tshuffle, 'review' => 'closed',
+                    'behaviour' => 'deferredfeedback',
+                ]);
+                if ($created) {
+                    if ($tclose) {
+                        $DB->set_field('quiz', 'timeclose', $tclose,
+                            ['id' => $created->instance]);
+                    }
+                    psixolog::qamrov_qoy((int) $created->coursemodule, (int) $kurs->id,
+                        $tguruh);
+                    redirect(new moodle_url('/local/targetzenit/imtihon_savol.php',
+                        ['cmid' => (int) $created->coursemodule]));
+                }
+                redirect(new moodle_url('/local/targetzenit/psixolog.php',
+                    ['view' => 'testlar']),
+                    $t('psix_tw_fail') . (\local_targetzenit\imtihon::$xato !== ''
+                        ? ' — ' . \local_targetzenit\imtihon::$xato : ''),
+                    null, \core\output\notification::NOTIFY_ERROR);
+            }
             break;
 
         case 'natijasaqla':
@@ -191,12 +242,12 @@ function tz_psix_suhbat_form(stdClass $odam, int $caseid, string $qayt): string 
 }
 
 // --------------------------------------------------------------- QOBIQ
-// PSIXOLOG — yangi UI (maket); RAHBARIYAT (faqat stat) — Edulytics qobig'i.
-$portal = $psixologmi;
+// PSIXOLOG — yangi UI (maket, o'qituvchi portali dizayni); RAHBARIYAT
+// (faqat stat) — eski Edulytics qobig'i.
 $sub = $kurs ? format_string($kurs->fullname) : $t('psix_nokurs_short');
-$tugat = function() use ($portal) {
+$tugat = function() use ($psixologmi) {
     global $OUTPUT;
-    if ($portal) {
+    if ($psixologmi) {
         maket::tugat();
     } else {
         shell::end();
@@ -204,27 +255,11 @@ $tugat = function() use ($portal) {
     }
 };
 
-if ($portal) {
+if ($psixologmi) {
     $PAGE->set_pagelayout('embedded');
     $PAGE->set_title($t('psix_panel'));
     $PAGE->requires->css('/local/targetzenit/styles.css');
-    maket::boshla('psixolog');
-    // Psixolog ichki sub-navigatsiyasi (shell::psix_menu o'rniga).
-    echo html_writer::start_div('tz-subnav');
-    foreach (['oquvchilar' => 'psix_nav_people', 'suhbatlar' => 'psix_nav_talks',
-              'caselar' => 'psix_nav_cases', 'testlar' => 'psix_nav_tests',
-              'stat' => 'psix_nav_stat'] as $k => $lab) {
-        $faol = ($view === $k || ($view === 'natija' && $k === 'testlar'));
-        echo html_writer::link(
-            new moodle_url('/local/targetzenit/psixolog.php', ['view' => $k]),
-            get_string($lab, 'local_targetzenit'),
-            ['class' => 'tz-subtab' . ($faol ? ' tz-on' : '')]);
-    }
-    echo html_writer::end_div();
-    echo html_writer::div($t('psix_panel'), 'tzp-h1');
-    if ($sub !== '') {
-        echo html_writer::div(s($sub), 'tzp-sub');
-    }
+    maket::boshla($view === 'natija' ? 'testlar' : $view);
 } else {
     shell::setup($PAGE, $t('psix_panel'));
     echo $OUTPUT->header();
@@ -243,11 +278,92 @@ $manba_nomi = fn(string $k) => $t('psix_src_' . $k);
 $muhim_nomi = fn(string $k) => $t('psix_imp_' . $k);
 $holat_nomi = fn(string $k) => $t('psix_st_' . $k);
 
+// Maket sarlavhasi (tzp-h1 + tzp-sub) — har bo'lim boshida (mockupdagidek).
+$sarbar = function (string $h1, string $sub = '') {
+    echo html_writer::div(s($h1), 'tzp-h1');
+    if ($sub !== '') {
+        echo html_writer::div(s($sub), 'tzp-sub');
+    }
+};
+// Maxfiylik banneri — suhbat/case/test bo'limlarida.
+$maxfiy = fn() => html_writer::div($t('psix_mx_banner'), 'tz-sh-maxfiy');
+
 switch ($view) {
+
+// ============================================================ ISH STOLI (BUGUN)
+case 'bugun':
+    $st = psixolog::stat($kurs);
+    $cs = $st['caselar'];
+    echo html_writer::div($t('psix_hi', s($USER->firstname)), 'tzp-h1');
+    echo html_writer::div($t('psix_dash_sub'), 'tzp-sub');
+
+    $tile = fn($n, $lab, $cls) => html_writer::div(
+        html_writer::tag('span', (string) $n, ['class' => 'tz-stat-num'])
+        . html_writer::tag('span', $lab, ['class' => 'tz-stat-lab']), 'tz-stat ' . $cls);
+    echo html_writer::div(
+        $tile((int) $cs['ochiq'], $t('psix_dash_open'), (int) $cs['ochiq'] ? 'tz-stat-warn' : '')
+        . $tile((int) $cs['yopildi'], $t('psix_dash_closed'), 'tz-stat-ok')
+        . $tile((int) $st['jami'], $t('psix_dash_talks'), ''),
+        'tz-statgrid');
+
+    $ochiq = psixolog::caselar('ochiq');
+    echo html_writer::start_div('tzp-card');
+    echo html_writer::div($t('psix_dash_attention')
+        . ' ' . html_writer::tag('span', count($ochiq), ['class' => 'tzp-cnt']), 'tzp-h3');
+    foreach (array_slice($ochiq, 0, 5) as $c) {
+        echo html_writer::div(
+            html_writer::div(
+                html_writer::tag('b', s($c->sarlavha)) . ' '
+                . html_writer::tag('span', $muhim_nomi($c->muhimlik), ['class' => 'tz-spill tz-spill-a'])
+                . html_writer::div(s(fullname($c)) . ' · ' . $manba_nomi($c->manba), 'tz-dl-topic'),
+                'tz-dl-main'),
+            'tz-dlrow');
+    }
+    if (!$ochiq) {
+        echo html_writer::div('—', 'tzp-sub');
+    }
+    echo html_writer::end_div();
+
+    echo html_writer::start_div('tz-subnav');
+    foreach (['oquvchilar' => 'psix_nav_people', 'caselar' => 'psix_nav_cases',
+              'testlar' => 'psix_nav_tests', 'uchrashuvlar' => 'psix_nav_meet'] as $v => $l) {
+        echo html_writer::link($selfurl(['view' => $v]),
+            get_string($l, 'local_targetzenit'), ['class' => 'tz-subtab']);
+    }
+    echo html_writer::end_div();
+    break;
+
+// ============================================================ UCHRASHUVLAR
+case 'uchrashuvlar':
+    $t0 = strtotime('today');
+    $uchr = $DB->get_records_sql("
+        SELECT u.*
+          FROM {local_targetzenit_uchrashuv} u
+          JOIN {message_conversation_members} m ON m.conversationid = u.conversationid
+         WHERE m.userid = :me AND u.sana >= :a AND u.holat <> 'bekor'
+      ORDER BY u.sana", ['me' => (int) $USER->id, 'a' => $t0]);
+    echo html_writer::div($t('psix_nav_meet'), 'tzp-h1');
+    echo html_writer::start_div('tzp-card');
+    echo html_writer::div($t('psix_meet_upcoming'), 'tzp-h3');
+    if (!$uchr) {
+        echo html_writer::div($t('psix_meet_none'), 'tzp-sub');
+    }
+    foreach ($uchr as $u) {
+        echo html_writer::div(
+            html_writer::tag('b', userdate((int) $u->sana,
+                get_string('strftimedaydatetime', 'langconfig')))
+            . ((string) $u->joy !== '' ? ' · ' . s($u->joy) : '')
+            . ' · ' . html_writer::link(
+                new moodle_url('/local/targetzenit/muloqot.php', ['conv' => (int) $u->conversationid]),
+                $t('psix_open_chat')), 'tz-kv');
+    }
+    echo html_writer::end_div();
+    break;
 
 // ============================================================ O'QUVCHILAR
 case 'oquvchilar':
 default:
+    $sarbar($t('psix_nav_people'), $t('psix_sub_people'));
     if (!$kurs) {
         echo $OUTPUT->notification($t('psix_nokurs'), 'warning');
         break;
@@ -319,6 +435,8 @@ default:
 
 // ============================================================= SUHBATLAR
 case 'suhbatlar':
+    $sarbar($t('psix_nav_talks'), $t('psix_sub_talks'));
+    echo $maxfiy();
     $uid = optional_param('userid', 0, PARAM_INT);
     $caseid = optional_param('caseid', 0, PARAM_INT);
     $fturi = optional_param('turi', '', PARAM_ALPHA);
@@ -407,6 +525,8 @@ case 'suhbatlar':
 
 // =============================================================== CASELAR
 case 'caselar':
+    $sarbar($t('psix_nav_cases'), $t('psix_sub_cases'));
+    echo $maxfiy();
     $uid = optional_param('userid', 0, PARAM_INT);
     $fholat = optional_param('holat', '', PARAM_ALPHA);
     $qidiruv = trim(optional_param('q', '', PARAM_TEXT));
@@ -546,24 +666,20 @@ case 'caselar':
 
 // =============================================================== TESTLAR
 case 'testlar':
+    $sarbar($t('psix_nav_tests'), $t('psix_sub_tests'));
+    echo $maxfiy();
     if (!$kurs) {
         echo $OUTPUT->notification($t('psix_nokurs'), 'warning');
         break;
     }
 
-    // Yangi quiz/feedback — STANDART modedit (psixolog markaziy kursda
-    // editingteacher, hamma yadro imkoniyati o'zida — imtihon moduli
-    // tamoyili: qayta ixtiro YO'Q).
-    $yangi = fn(string $mod) => new moodle_url('/course/modedit.php', [
-        'add' => $mod, 'course' => $kurs->id, 'section' => 0, 'return' => 0, 'sr' => 0,
-    ]);
+    // Yangi test/so'rovnoma — SEHRGAR (bitta tizim: test=quiz imtihon::yarat,
+    // so'rovnoma=feedback). Qayta ixtiro YO'Q — yadro ustida.
     echo html_writer::div(
-        html_writer::link($yangi('quiz'), '+ ' . $t('psix_tests_new_quiz'),
-            ['class' => 'tz-mur-btn'])
-        . ' ' . html_writer::link($yangi('feedback'), '+ ' . $t('psix_tests_new_fb'),
-            ['class' => 'tz-mur-btn'])
+        html_writer::link($selfurl(['view' => 'testyangi']), $t('psix_tw_new'),
+            ['class' => 'tzp-btn tzp-btn-pri'])
         . ' ' . html_writer::link(new moodle_url('/course/view.php', ['id' => $kurs->id]),
-            $t('psix_tests_course'), ['class' => 'tz-mur-btn tz-mur-btn2']),
+            $t('psix_tests_course'), ['class' => 'tzp-btn']),
         'tz-mur-filtr');
     echo html_writer::div($t('psix_tests_hint'), 'tz-mur-ogoh');
 
@@ -665,6 +781,107 @@ case 'testlar':
         ['class' => 'tz-dir-table']), 'tz-dir-tablewrap');
     break;
 
+// ======================================== YANGI TEST/SO'ROVNOMA (SEHRGAR)
+case 'testyangi':
+    if (!$kurs) {
+        echo $OUTPUT->notification($t('psix_nokurs'), 'warning');
+        break;
+    }
+    echo html_writer::link($selfurl(['view' => 'testlar']),
+        '← ' . $t('psix_tw_back'), ['class' => 'tzp-btn']);
+    $sarbar($t('psix_tw_title'), $t('psix_tw_sub'));
+
+    // Vizual stepper (statik) — Tur · Asosiy · Sozlamalar · Savollar · E'lon.
+    $sh = '';
+    $i = 0;
+    foreach (['psix_tw_s1', 'psix_tw_s2', 'psix_tw_s3', 'psix_tw_s4', 'psix_tw_s5'] as $k) {
+        $i++;
+        $sh .= html_writer::div(
+            html_writer::tag('span', (string) $i, ['class' => 'tz-step-n'])
+            . html_writer::tag('span', $t($k), ['class' => 'tz-step-i']),
+            'tz-step' . ($i <= 3 ? ' tz-on' : ''));
+    }
+    echo html_writer::div($sh, 'tz-steps',
+        ['style' => 'display:flex;gap:10px;flex-wrap:wrap;margin:14px 0']);
+
+    echo html_writer::start_tag('form', ['method' => 'post',
+        'action' => $selfurl()->out(false), 'class' => 'tz-wiz']);
+    echo tz_psix_hidden('testyarat', ['qayt' => 'testlar']);
+
+    echo html_writer::start_div('tz-wizcols');
+    echo html_writer::start_div('tz-wizmain');
+
+    // 1 · Tur (radio kartalar) — test (quiz) / so'rovnoma (feedback).
+    echo html_writer::div($t('psix_tw_kind'), 'tzp-h3');
+    echo html_writer::start_div('tz-wtur');
+    foreach ([['test', '📊', 'psix_tw_quiz_t', 'psix_tw_quiz_d'],
+              ['sorov', '📝', 'psix_tw_sorov_t', 'psix_tw_sorov_d']] as $idx => $o) {
+        echo html_writer::start_tag('label', ['class' => 'tz-wturc']);
+        echo html_writer::empty_tag('input', ['type' => 'radio', 'name' => 'oila',
+            'value' => $o[0]] + ($idx === 0 ? ['checked' => 'checked'] : []));
+        echo html_writer::div(html_writer::tag('span', $o[1], ['class' => 'tz-wturc-i'])
+            . html_writer::tag('b', $t($o[2]))
+            . html_writer::tag('p', $t($o[3])));
+        echo html_writer::end_tag('label');
+    }
+    echo html_writer::end_div();
+
+    // 2 · Asosiy — nom, qamrov (sinf chiplari), sana oralig'i.
+    echo html_writer::div($t('psix_tw_basic'), 'tzp-h3');
+    echo html_writer::div(html_writer::tag('label', $t('psix_tests_name'))
+        . html_writer::empty_tag('input', ['type' => 'text', 'name' => 'nomi',
+            'required' => 'required', 'class' => 'form-control']), 'tz-fld');
+
+    $guruhlar = psixolog::guruhlar((int) $kurs->id);
+    if ($guruhlar) {
+        $chips = '';
+        foreach ($guruhlar as $gid => $gnom) {
+            $chips .= html_writer::tag('label',
+                html_writer::empty_tag('input', ['type' => 'checkbox',
+                    'name' => 'guruh[]', 'value' => (int) $gid]) . ' ' . s($gnom),
+                ['class' => 'tz-chip']);
+        }
+        echo html_writer::div(html_writer::tag('label', $t('psix_tw_cover'))
+            . html_writer::div($chips, 'tz-oq-chips')
+            . html_writer::div($t('psix_tw_cover_hint'), 'tzp-sub'), 'tz-fld');
+    }
+
+    echo html_writer::div(
+        html_writer::div(html_writer::tag('label', $t('psix_tw_open'))
+            . html_writer::empty_tag('input', ['type' => 'datetime-local',
+                'name' => 'ochiladi', 'class' => 'form-control']), 'tz-fld')
+        . html_writer::div(html_writer::tag('label', $t('psix_tw_close'))
+            . html_writer::empty_tag('input', ['type' => 'datetime-local',
+                'name' => 'yopiladi', 'class' => 'form-control']), 'tz-fld'),
+        'tz-mur-filtr');
+
+    // 3 · Sozlamalar.
+    echo html_writer::div($t('psix_tw_settings'), 'tzp-h3');
+    echo html_writer::tag('label',
+        html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'anonim',
+            'value' => 1, 'checked' => 'checked']) . ' ' . $t('psix_tw_anonim'),
+        ['class' => 'tz-chk']);
+    echo html_writer::tag('label',
+        html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'shuffle',
+            'value' => 1, 'checked' => 'checked']) . ' ' . $t('psix_tw_shuffle'),
+        ['class' => 'tz-chk']);
+
+    echo html_writer::tag('button', $t('psix_tw_create') . ' →',
+        ['type' => 'submit', 'class' => 'tzp-btn tzp-btn-pri',
+            'style' => 'margin-top:14px']);
+    echo html_writer::end_div();   // tz-wizmain
+
+    // Yon panel — maxfiylik/orqa tizim izohi.
+    echo html_writer::start_div('tz-wizside');
+    echo html_writer::div(html_writer::div($t('psix_tw_summary'), 'tzp-h3')
+        . html_writer::div($t('psix_tw_note'), 'tz-fb'), 'tzp-card');
+    echo html_writer::div($t('psix_mx_banner'), 'tz-sh-maxfiy');
+    echo html_writer::end_div();   // tz-wizside
+
+    echo html_writer::end_div();   // tz-wizcols
+    echo html_writer::end_tag('form');
+    break;
+
 // ================================================= TASHQI TEST NATIJALARI
 case 'natija':
     $testid = required_param('test', PARAM_INT);
@@ -756,42 +973,49 @@ case 'natija':
 // ============================================================ STATISTIKA
 case 'stat':
     // Rahbariyat ham ko'radi — FAQAT SONLAR (maxfiylik qarori).
+    $sarbar($t('psix_nav_stat'), $t('psix_sub_stat'));
     $stat = psixolog::stat($kurs);
+    $cs = $stat['caselar'];
+    $jamicase = (int) $cs['ochiq'] + (int) $cs['kuzatuvda'] + (int) $cs['yopildi'];
 
+    // Stat plitalari (tz-statgrid — mockupdagidek).
     $plita = fn(string $lab, $val, string $cls = '') => html_writer::div(
-        html_writer::div($lab, 'tz-mur-lab') . html_writer::div((string) $val, 'tz-mur-num'),
-        'tz-mur-tile ' . $cls);
+        html_writer::tag('span', (string) $val, ['class' => 'tz-stat-num'])
+        . html_writer::tag('span', $lab, ['class' => 'tz-stat-lab']), 'tz-stat ' . $cls);
     echo html_writer::div(
-        $plita($t('psix_stat_talks'), $stat['jami'])
-        . $plita($t('psix_st_ochiq'), $stat['caselar']['ochiq'],
-            $stat['caselar']['ochiq'] ? 'tz-mur-warn' : '')
-        . $plita($t('psix_st_kuzatuvda'), $stat['caselar']['kuzatuvda'])
-        . $plita($t('psix_st_yopildi'), $stat['caselar']['yopildi'], 'tz-mur-ok'),
-        'tz-mur-tiles');
+        $plita($t('psix_stat_quarter'), $jamicase)
+        . $plita($t('psix_st_ochiq'), $cs['ochiq'], (int) $cs['ochiq'] ? 'tz-stat-warn' : '')
+        . $plita($t('psix_st_yopildi'), $cs['yopildi'], 'tz-stat-ok')
+        . $plita($t('psix_stat_talks'), $stat['jami']),
+        'tz-statgrid');
 
+    // Kesim kartasi: nom + son + progress-bar.
     $kesim = function (string $sarlavha, array $data, ?callable $nomla = null) {
         if (!$data) {
-            return;
+            return '';
         }
         $eng = max($data) ?: 1;
-        $out = html_writer::div(s($sarlavha), 'tz-mur-lab');
+        $out = html_writer::div(s($sarlavha), 'tzp-h3');
         foreach ($data as $k => $soni) {
             $nom = $nomla ? $nomla((string) $k) : (string) $k;
             $out .= html_writer::div(
-                html_writer::div(s($nom), 'tz-mur-kesnom')
-                . html_writer::div(html_writer::div('', 'tz-mur-kesfill',
-                    ['style' => 'width:' . round($soni / $eng * 100) . '%']), 'tz-mur-kesbar')
-                . html_writer::div((string) $soni, 'tz-mur-kesson'),
-                ['class' => 'tz-mur-kesrow']);
+                html_writer::tag('span', s($nom)) . html_writer::tag('b', (string) $soni),
+                'tz-kv');
+            $out .= html_writer::div(html_writer::div('', 'tz-bar-ichi',
+                ['style' => 'width:' . round($soni / $eng * 100) . '%']), 'tz-bar');
         }
-        echo html_writer::div($out, 'tz-mur-kesim');
+        return html_writer::div($out, 'tzp-card');
     };
-    $kesim($t('psix_stat_month'), $stat['oylar']);
-    $kesim($t('psix_stat_bygroup'), $stat['sinflar']);
-    $kesim($t('psix_stat_bytype'), $stat['turlar'],
-        fn(string $k) => get_string('psix_t_' . $k, 'local_targetzenit'));
 
-    echo html_writer::div($t('psix_stat_note'), 'tz-mur-ogoh');
+    echo html_writer::start_div('tzp-cols');
+    echo html_writer::div(
+        $kesim($t('psix_stat_month'), $stat['oylar'])
+        . $kesim($t('psix_stat_bytype'), $stat['turlar'],
+            fn(string $k) => get_string('psix_t_' . $k, 'local_targetzenit')));
+    echo html_writer::div(
+        $kesim($t('psix_stat_bygroup'), $stat['sinflar'])
+        . html_writer::div($t('psix_stat_note'), 'tz-sh-maxfiy'));
+    echo html_writer::end_div();
     break;
 }
 

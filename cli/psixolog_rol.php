@@ -42,12 +42,6 @@ const TZP_RUXSATLAR = [
     // Odam qidirish/profil ko'rish (koordinator bilan bir xil juftlik).
     'moodle/site:viewparticipants',
     'moodle/user:viewdetails',
-    // O'QITUVCHILARDEK IMKONIYATLAR (foydalanuvchi qarori, 2026-11-23):
-    // o'quvchilar baho ko'rsatkichlari, dars tahlili, imtihon moduli (test/so'rov).
-    'local/targetzenit:viewteachers',     // o'quvchi/sinf ko'rsatkichlari (direktor paneli)
-    'local/targetzenit:viewanalysis',     // dars tahlili
-    'local/targetzenit:manageexams',      // imtihon moduli — yaratish/baholash
-    'local/targetzenit:viewexamresults',  // imtihon natijalari (maktab bo'yicha)
 ];
 
 [$opt, $un] = cli_get_params(
@@ -186,9 +180,9 @@ if ($opt['tekshir'] !== '') {
     }
 
     cli_writeln('');
-    cli_writeln("`viewallpayroll` va `site:config` YO'Q bo'lishi TO'G'RI:");
-    cli_writeln("psixolog oyliklarni va sayt sozlamalarini ko'rmaydi (o'quvchi ko'rsatkich + imtihon — BOR).");
-    foreach (['local/targetzenit:viewallpayroll',
+    cli_writeln("`viewteachers`, `viewallpayroll` va `site:config` YO'Q bo'lishi TO'G'RI:");
+    cli_writeln("psixolog direktor panelini, oyliklarni va sayt sozlamalarini ko'rmaydi.");
+    foreach (['local/targetzenit:viewteachers', 'local/targetzenit:viewallpayroll',
               'moodle/site:config'] as $cap) {
         cli_writeln('  ' . (has_capability($cap, $syscontext, $user)
             ? '[BOR!]   ' : "[yo'q]   ") . $cap);

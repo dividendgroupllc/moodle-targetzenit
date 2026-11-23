@@ -471,6 +471,85 @@ class psixolog {
      * Tashqi test = Moodle'dan TASHQARIDA o'tkazilgan (qog'oz metodika);
      * natijasi panelda qo'lda kiritiladi. Moodle quiz/feedback'ka teginmaydi.
      */
+    /**
+     * ONLAYN SO'ROVNOMA — Moodle `feedback` moduli (anonim) markaziy kursda.
+     * Test (ballik) esa imtihon::yarat (quiz) orqali — bitta tizim.
+     *
+     * @return int|null yaratilgan coursemodule id (cmid) yoki null
+     */
+    public static function sorov_yarat(int $courseid, string $nomi, int $open,
+                                       int $close, bool $anonim, array $guruhlar = []): ?int {
+        global $CFG, $DB;
+
+        self::require_psixolog();
+        require_once($CFG->dirroot . '/course/lib.php');
+
+        $info = new \stdClass();
+        $info->course = $courseid;
+        $info->section = 0;
+        $info->visible = 1;
+        $info->modulename = 'feedback';
+        $info->name = \core_text::substr(trim($nomi), 0, 255);
+        if ($info->name === '') {
+            $info->name = get_string('psix_nav_tests', 'local_targetzenit');
+        }
+        $info->intro = '';
+        $info->introformat = FORMAT_HTML;
+        // create_module MAJBURIY: introeditor massivi (imtihon moduli saboqi).
+        $info->introeditor = ['text' => '', 'format' => FORMAT_HTML, 'itemid' => 0];
+        // FEEDBACK_ANONYMOUS_YES = 1, FEEDBACK_ANONYMOUS_NO = 2.
+        $info->anonymous = $anonim ? 1 : 2;
+        $info->multiple_submit = 0;
+        $info->email_notification = 0;
+        $info->autonumbering = 1;
+        $info->publish_stats = 0;
+        $info->site_after_submit = '';
+        $info->page_after_submit = '';
+        $info->page_after_submiteditor = ['text' => '', 'format' => FORMAT_HTML, 'itemid' => 0];
+        $info->timeopen = $open;
+        $info->timeclose = $close;
+
+        try {
+            $cm = create_module($info);
+            if ($guruhlar) {
+                self::qamrov_qoy((int) $cm->coursemodule, $courseid, $guruhlar);
+            }
+            return (int) $cm->coursemodule;
+        } catch (\Throwable $e) {
+            debugging('local_targetzenit sorov yaratilmadi: ' . $e->getMessage(),
+                DEBUG_DEVELOPER);
+            return null;
+        }
+    }
+
+    /**
+     * QAMROV — tanlangan sinf-guruhlar a'zolariga cheklaydi (availability).
+     * Hech biri tanlanmasa — butun kurs (hamma o'quvchi). Best-effort: xato
+     * bo'lsa jim o'tadi, modul baribir yaratilgan bo'ladi.
+     */
+    public static function qamrov_qoy(int $cmid, int $courseid, array $guruhlar): void {
+        global $DB;
+
+        $guruhlar = array_values(array_filter(array_map('intval', $guruhlar)));
+        if (!$guruhlar) {
+            return;
+        }
+        try {
+            $c = array_map(fn($g) => (object) ['type' => 'group', 'id' => $g], $guruhlar);
+            // AND(root) -> OR(guruhlar): yadro availability daraxti qoidasi.
+            $tree = (object) [
+                'op' => '&', 'show' => true,
+                'c' => [(object) ['op' => '|', 'c' => $c]],
+            ];
+            $DB->set_field('course_modules', 'availability', json_encode($tree),
+                ['id' => $cmid]);
+            rebuild_course_cache($courseid, true);
+        } catch (\Throwable $e) {
+            debugging('local_targetzenit qamrov qo\'yilmadi: ' . $e->getMessage(),
+                DEBUG_DEVELOPER);
+        }
+    }
+
     public static function test_qosh(string $nomi, int $sana, string $izoh): int {
         global $DB, $USER;
 

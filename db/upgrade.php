@@ -1442,25 +1442,46 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112120, 'local', 'targetzenit');
     }
 
-    if ($oldversion < 2026112130) {
+    if ($oldversion < 2026112140) {
 
-        // ====== PSIXOLOGGA O'QITUVCHIDEK RUXSATLAR (2026-11-23)
-        // Mavjud `tzpsixolog` roliga: o'quvchi baho ko'rsatkichlari, dars tahlili,
-        // imtihon moduli (test/so'rov), imtihon natijalari. CLI bilan ham beriladi
-        // (cli/psixolog_rol.php), bu qadam deploy'da avtomatik qo'llaydi.
+        // ====== PSIXOLOG O'ZGARISHLARINI QAYTARISH (2026-11-23)
+        // Avval (2026112130) psixolog roliga berilgan o'qituvchidek ruxsatlar
+        // OLIB TASHLANADI — foydalanuvchi qarori: psixolog alohida kengaytmasiz,
+        // asl holicha qoladi. Granted bo'lmagan bo'lsa — no-op (xavfsiz).
         $rol = $DB->get_record('role', ['shortname' => 'tzpsixolog']);
         if ($rol) {
             $syscontext = context_system::instance();
             foreach (['local/targetzenit:viewteachers', 'local/targetzenit:viewanalysis',
                       'local/targetzenit:manageexams', 'local/targetzenit:viewexamresults'] as $cap) {
-                if (get_capability_info($cap)) {
-                    assign_capability($cap, CAP_ALLOW, (int) $rol->id, $syscontext->id, true);
-                }
+                unassign_capability($cap, (int) $rol->id, $syscontext->id);
             }
             $syscontext->mark_dirty();
         }
 
-        upgrade_plugin_savepoint(true, 2026112130, 'local', 'targetzenit');
+        upgrade_plugin_savepoint(true, 2026112140, 'local', 'targetzenit');
+    }
+
+    if ($oldversion < 2026112150) {
+
+        // ====== SUSPEND QILINGAN O'QUVCHILAR O'QITUVCHIGA KO'RINMASIN (2026-11-23)
+        // Guruhdan chiqqan o'quvchi sinxronda suspend qilinadi (baholari qoladi),
+        // lekin Participants/gradebook ro'yxatlarida o'qituvchiga ko'rinib turardi
+        // (masalan 6-7 ENGLISH Middle: 18 faol + 18 suspend = 36). Foydalanuvchi
+        // qarori: ma'lumot saqlansin, o'qituvchi ro'yxatida ko'rinmasin.
+        // Yechim: o'qituvchi rollaridan moodle/course:viewsuspendedusers olinadi —
+        // standart sahifalar shunda faqat faollarni ko'rsatadi. Manager/admin
+        // ko'raveradi. Plagin sahifalari lesson::students() da filtrlanadi.
+        $syscontext = context_system::instance();
+        foreach (['editingteacher', 'teacher'] as $shortname) {
+            $rol = $DB->get_record('role', ['shortname' => $shortname]);
+            if ($rol) {
+                unassign_capability('moodle/course:viewsuspendedusers',
+                    (int) $rol->id, $syscontext->id);
+            }
+        }
+        $syscontext->mark_dirty();
+
+        upgrade_plugin_savepoint(true, 2026112150, 'local', 'targetzenit');
     }
 
     return true;

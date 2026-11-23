@@ -22,23 +22,14 @@ class imtihon {
      *        (koordinator butun maktabni ko'radi)
      */
     public static function royxat(int $userid, ?array $courseids = null): array {
-        global $DB;
-        // Koordinator/psixolog (manageexams yoki viewteachers) — BUTUN MAKTAB
-        // imtihonlarini ko'radi (o'z kursiga yozilmagan bo'lsa ham).
-        $syscontext = \context_system::instance();
-        $hammasi = has_capability('local/targetzenit:manageexams', $syscontext, $userid)
-            || has_capability('local/targetzenit:viewteachers', $syscontext, $userid);
-        if ($hammasi) {
-            $rows = topshiriq::royxat(null, null);
-        } else {
-            if ($courseids === null) {
-                $courseids = topshiriq::mening_kurslarim($userid);
-            }
-            if (!$courseids) {
-                return [];
-            }
-            $rows = topshiriq::royxat(null, $courseids);
+        if ($courseids === null) {
+            $courseids = topshiriq::mening_kurslarim($userid);
         }
+        if (!$courseids) {
+            return [];
+        }
+        global $DB;
+        $rows = topshiriq::royxat(null, $courseids);
         // Nizom bog'lanishlari (BSB/CHSB/LI tegi) — bitta so'rovda.
         $nizom = [];
         if ($rows) {

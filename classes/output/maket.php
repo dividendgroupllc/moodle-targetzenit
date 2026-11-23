@@ -27,16 +27,17 @@ class maket {
     protected static function tablar(): array {
         global $USER;
 
-        // PSIXOLOG — xuddi shu yangi UI (maket), lekin o'ziga mos navi
-        // (o'qituvchi darslari/jurnali emas). Foydalanuvchi qarori 2026-11-23.
+        // PSIXOLOG — xuddi shu maket dizayni, o'ziga xos navi (psixolog-portal-ui.html).
         if (has_capability('local/targetzenit:psixolog', \context_system::instance())) {
+            $pu = fn(string $v) => '/local/targetzenit/psixolog.php?view=' . $v;
             return [
-                'psixolog' => ['psix_panel', '/local/targetzenit/psixolog.php'],
-                'jadval' => ['timetable', '/local/targetzenit/index.php'],
-                's360' => ['s360_title', '/local/targetzenit/oquvchi360.php'],
-                'imtihon' => ['im_nav', '/local/targetzenit/imtihonlar.php'],
-                'elon' => ['elon_nav', '/local/targetzenit/elon.php'],
-                'muloqot' => ['chat_nav', '/local/targetzenit/muloqot.php'],
+                'bugun' => ['psix_nav_today', $pu('bugun')],
+                'oquvchilar' => ['psix_nav_people', $pu('oquvchilar')],
+                'suhbatlar' => ['psix_nav_talks', $pu('suhbatlar')],
+                'caselar' => ['psix_nav_cases', $pu('caselar')],
+                'testlar' => ['psix_nav_tests', $pu('testlar')],
+                'uchrashuvlar' => ['psix_nav_meet', $pu('uchrashuvlar')],
+                'stat' => ['psix_nav_stat', $pu('stat')],
             ];
         }
 
@@ -93,8 +94,7 @@ class maket {
      */
     public static function portalmi(): bool {
         $ctx = \context_system::instance();
-        // Psixolog ham yangi UI (maket) ni ko'radi — garchi viewteachers/
-        // manageexams ruxsati bo'lsa ham (foydalanuvchi qarori 2026-11-23).
+        // Psixolog ham maket (yangi UI) ni ko'radi.
         if (has_capability('local/targetzenit:psixolog', $ctx)) {
             return true;
         }

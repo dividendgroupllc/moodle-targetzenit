@@ -118,7 +118,9 @@ class chat {
         if (!$role || !$ctx) {
             return 0;
         }
-        $kerak = array_keys(get_role_users($role->id, $ctx, false, 'u.id'));
+        // lesson::students() faqat faol yozilganlarni beradi — guruhdan
+        // chiqqan (suspend) o'quvchi chatga qo'shilmaydi.
+        $kerak = array_keys(lesson::students($ctx));
         $bor = $DB->get_fieldset_select('message_conversation_members', 'userid',
             'conversationid = :c', ['c' => (int) $chat->conversationid]);
         $qosh = array_diff($kerak, $bor);
