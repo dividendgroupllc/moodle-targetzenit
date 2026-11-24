@@ -382,3 +382,48 @@ function local_targetzenit_murojaat_nav(global_navigation $navigation, stdClass 
         $navigation->add_node($mm);
     }
 }
+
+/**
+ * Login'dan keyin ROL bo'yicha bosh sahifa.
+ *
+ * O'quvchi Moodle'ning standart `/my/` dashboardiga (kurslar/fanlar ro'yxati)
+ * emas, O'Z portaliga (oquvchi_portal.php?view=bugun — bugungi ishlar) tushadi.
+ * UI bizniki, orqada Moodle. FAQAT dashboard yoki sayt bosh sahifasida ishga
+ * tushadi; boshqa sahifalarga (deep-link, faoliyat, admin) tegmaydi va
+ * xodim/ma'murga ta'sir qilmaydi.
+ */
+function local_targetzenit_after_config() {
+    global $CFG, $USER, $FULLME;
+
+    if (CLI_SCRIPT || (defined('AJAX_SCRIPT') && AJAX_SCRIPT)
+            || (defined('WS_SERVER') && WS_SERVER)) {
+        return;
+    }
+    if (during_initial_install() || !empty($CFG->upgraderunning)) {
+        return;
+    }
+    if (empty($USER->id) || isguestuser()) {
+        return;
+    }
+
+    // Faqat Moodle dashboard (/my/) yoki sayt bosh sahifasi.
+    $url = $FULLME ?? qualified_me();
+    if (!$url) {
+        return;
+    }
+    $path = (string) parse_url($url, PHP_URL_PATH);
+    $wroot = (string) parse_url($CFG->wwwroot, PHP_URL_PATH);
+    if ($wroot !== '' && $wroot !== '/' && strpos($path, $wroot) === 0) {
+        $path = substr($path, strlen($wroot));
+    }
+    $path = '/' . ltrim($path, '/');
+    if (!in_array($path, ['/my/', '/my/index.php', '/', '/index.php'], true)) {
+        return;
+    }
+
+    // Faqat O'QUVCHI (xodim/ma'mur emas).
+    if (\local_targetzenit\output\maket::oquvchimi()) {
+        redirect(new moodle_url('/local/targetzenit/oquvchi_portal.php',
+            ['view' => 'bugun']));
+    }
+}

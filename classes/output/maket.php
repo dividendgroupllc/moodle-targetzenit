@@ -41,6 +41,23 @@ class maket {
             ];
         }
 
+        // O'QUVCHI — o'z portali (oquvchi-portal-ui.html): faqat o'z ma'lumoti,
+        // reyting yo'q. Muloqot o'qituvchilarnikidek umumiy chat sahifasida.
+        if (self::oquvchimi()) {
+            $ou = fn(string $v) => '/local/targetzenit/oquvchi_portal.php?view=' . $v;
+            return [
+                'bugun' => ['oq_nav_bugun', $ou('bugun')],
+                'jadval' => ['timetable', $ou('jadval')],
+                'baho' => ['oq_nav_baho', $ou('baho')],
+                'davomat' => ['oq_nav_davomat', $ou('davomat')],
+                'vaz' => ['oq_nav_vaz', $ou('vaz')],
+                'imt' => ['oq_nav_imt', $ou('imt')],
+                'olimp' => ['oq_nav_olimp', $ou('olimp')],
+                'elon' => ['oq_nav_elon', $ou('elon')],
+                'muloqot' => ['chat_nav', '/local/targetzenit/muloqot.php'],
+            ];
+        }
+
         $t = [
             'bosh' => ['bosh_nav', '/local/targetzenit/bosh.php'],
             'jadval' => ['timetable', '/local/targetzenit/index.php'],
@@ -94,13 +111,48 @@ class maket {
      */
     public static function portalmi(): bool {
         $ctx = \context_system::instance();
-        // Psixolog ham maket (yangi UI) ni ko'radi.
-        if (has_capability('local/targetzenit:psixolog', $ctx)) {
+        // Psixolog va o'quvchi ham maket (yangi UI) ni ko'radi.
+        if (has_capability('local/targetzenit:psixolog', $ctx) || self::oquvchimi()) {
             return true;
         }
         return !has_capability('local/targetzenit:viewteachers', $ctx)
             && !has_capability('local/targetzenit:manageexams', $ctx)
             && !has_capability('moodle/site:config', $ctx);
+    }
+
+    /**
+     * Joriy foydalanuvchi O'QUVCHImi?
+     *
+     * O'quvchining `student` roli KURS kontekstida beriladi — tizim darajasidagi
+     * capability bilan aniqlab bo'lmaydi. Shuning uchun RO'YXATGA tayanamiz:
+     * xodim/ma'mur ruxsatlari YO'Q + kamida bitta kursga yozilgan + hech qaysi
+     * kursda `teach` (o'qituvchi) ruxsati YO'Q = o'quvchi.
+     */
+    public static function oquvchimi(): bool {
+        global $USER;
+        static $natija = null;
+        if ($natija !== null) {
+            return $natija;
+        }
+        $sys = \context_system::instance();
+        if (has_capability('local/targetzenit:viewteachers', $sys)
+                || has_capability('local/targetzenit:manageexams', $sys)
+                || has_capability('local/targetzenit:psixolog', $sys)
+                || has_capability('local/targetzenit:viewalltimetable', $sys)
+                || has_capability('moodle/site:config', $sys)) {
+            return $natija = false;
+        }
+        $courses = enrol_get_all_users_courses((int) $USER->id, true, 'id');
+        if (!$courses) {
+            return $natija = false;
+        }
+        foreach ($courses as $c) {
+            if (has_capability('local/targetzenit:teach',
+                    \context_course::instance($c->id))) {
+                return $natija = false;   // o'qituvchi
+            }
+        }
+        return $natija = true;            // o'quvchi
     }
 
     /**
@@ -115,7 +167,14 @@ class maket {
         echo $OUTPUT->header();
 
         // ------- Yashil top-bar (maket .top)
-        $bosh = new moodle_url('/local/targetzenit/bosh.php');
+        // Logotip havolasi — rolga mos bosh sahifa (o'quvchi/psixolog/o'qituvchi).
+        if (self::oquvchimi()) {
+            $bosh = new moodle_url('/local/targetzenit/oquvchi_portal.php', ['view' => 'bugun']);
+        } else if (has_capability('local/targetzenit:psixolog', \context_system::instance())) {
+            $bosh = new moodle_url('/local/targetzenit/psixolog.php', ['view' => 'bugun']);
+        } else {
+            $bosh = new moodle_url('/local/targetzenit/bosh.php');
+        }
         $chiqish = new moodle_url('/login/logout.php', ['sesskey' => sesskey()]);
         $ism = trim((string) $USER->firstname . ' ' . (string) $USER->lastname);
         $bosh_harflar = \core_text::strtoupper(

@@ -159,6 +159,26 @@ if ($amal !== '' && $psixologmi && confirm_sesskey()) {
             }
             break;
 
+        // ----------------- uchrashuv belgilash (chat _uchrashuv ustida)
+        case 'uchrashuvbelgila':
+            $uid = required_param('userid', PARAM_INT);
+            core_user::get_user($uid, '*', MUST_EXIST);
+            $sana = strtotime((string) optional_param('usana', '', PARAM_TEXT)) ?: 0;
+            if ($sana) {
+                $convid = \local_targetzenit\chat::shaxsiy($uid);
+                \local_targetzenit\chat::uchrashuv_yarat($convid, (int) $USER->id, $sana,
+                    optional_param('ujoy', '', PARAM_TEXT),
+                    optional_param('uizoh', '', PARAM_TEXT));
+            }
+            $qayt->params(['view' => 'uchrashuvlar']);
+            break;
+
+        case 'uchrashuvbekor':
+            \local_targetzenit\chat::uchrashuv_holat(
+                required_param('id', PARAM_INT), 'bekor');
+            $qayt->params(['view' => 'uchrashuvlar']);
+            break;
+
         case 'natijasaqla':
             $testid = required_param('test', PARAM_INT);
             if (!psixolog::test_get($testid)) {
@@ -335,27 +355,75 @@ case 'bugun':
 
 // ============================================================ UCHRASHUVLAR
 case 'uchrashuvlar':
+    $sarbar($t('psix_nav_meet'), $t('psix_sub_talks'));
+
+    // Belgilash — odam ro'yxatdan tanlab kelinganda (suhbat/case naqshi).
+    $uid = optional_param('userid', 0, PARAM_INT);
+    if ($uid && ($odam = core_user::get_user($uid))) {
+        $f = html_writer::start_tag('form', ['method' => 'post', 'class' => 'tz-fb-form']);
+        $f .= tz_psix_hidden('uchrashuvbelgila', ['userid' => $uid, 'qayt' => 'uchrashuvlar']);
+        $f .= html_writer::div(html_writer::tag('b',
+            $t('psix_meet_with', s(fullname($odam)))), 'tz-mur-ism');
+        $f .= html_writer::start_div('tz-mur-filtr');
+        $f .= html_writer::empty_tag('input', ['type' => 'datetime-local',
+            'name' => 'usana', 'required' => 'required']);
+        $f .= html_writer::empty_tag('input', ['type' => 'text', 'name' => 'ujoy',
+            'placeholder' => $t('psix_meet_place')]);
+        $f .= html_writer::end_div();
+        $f .= html_writer::tag('textarea', '', ['name' => 'uizoh', 'rows' => 2,
+            'class' => 'tz-fb-ctext', 'placeholder' => $t('psix_meet_note2')]);
+        $f .= html_writer::tag('button', $t('psix_meet_schedule'),
+            ['type' => 'submit', 'class' => 'tz-fb-csend']);
+        $f .= html_writer::end_tag('form');
+        echo html_writer::tag('details',
+            html_writer::tag('summary', $t('psix_meet_schedule'), ['class' => 'tz-mur-sum'])
+            . $f, ['open' => 'open', 'class' => 'tz-mur-blok']);
+    } else {
+        echo html_writer::div($t('psix_meet_pick') . ' '
+            . html_writer::link($selfurl(['view' => 'oquvchilar']),
+                $t('psix_nav_people'), ['class' => 'tz-dir-chip']), 'tz-mur-ogoh');
+    }
+
+    // Kelayotgan uchrashuvlar — psixolog a'zo bo'lgan, bekor qilinmaganlari.
     $t0 = strtotime('today');
     $uchr = $DB->get_records_sql("
-        SELECT u.*
+        SELECT u.*,
+               (SELECT " . $DB->sql_concat('usr.firstname', "' '", 'usr.lastname') . "
+                  FROM {message_conversation_members} mm
+                  JOIN {user} usr ON usr.id = mm.userid
+                 WHERE mm.conversationid = u.conversationid AND mm.userid <> :me2
+                 ORDER BY mm.id LIMIT 1) AS boshqa
           FROM {local_targetzenit_uchrashuv} u
           JOIN {message_conversation_members} m ON m.conversationid = u.conversationid
          WHERE m.userid = :me AND u.sana >= :a AND u.holat <> 'bekor'
-      ORDER BY u.sana", ['me' => (int) $USER->id, 'a' => $t0]);
-    echo html_writer::div($t('psix_nav_meet'), 'tzp-h1');
+      ORDER BY u.sana",
+        ['me' => (int) $USER->id, 'me2' => (int) $USER->id, 'a' => $t0]);
+
     echo html_writer::start_div('tzp-card');
     echo html_writer::div($t('psix_meet_upcoming'), 'tzp-h3');
     if (!$uchr) {
         echo html_writer::div($t('psix_meet_none'), 'tzp-sub');
     }
     foreach ($uchr as $u) {
+        $pillh = $u->holat === 'tasdiq'
+            ? $pill($t('psix_meet_confirmed'), 'tz-mur-p-ok')
+            : $pill($t('psix_meet_pending'), 'tz-mur-p-warn');
+        $bekor = html_writer::start_tag('form', ['method' => 'post',
+            'style' => 'display:inline',
+            'onsubmit' => "return confirm(" . json_encode($t('psix_meet_cancel') . '?') . ")"]);
+        $bekor .= tz_psix_hidden('uchrashuvbekor', ['id' => $u->id, 'qayt' => 'uchrashuvlar']);
+        $bekor .= html_writer::tag('button', $t('psix_meet_cancel'),
+            ['type' => 'submit', 'class' => 'tz-dir-chip']);
+        $bekor .= html_writer::end_tag('form');
         echo html_writer::div(
             html_writer::tag('b', userdate((int) $u->sana,
                 get_string('strftimedaydatetime', 'langconfig')))
+            . (trim((string) $u->boshqa) !== '' ? ' · ' . s(trim($u->boshqa)) : '')
             . ((string) $u->joy !== '' ? ' · ' . s($u->joy) : '')
-            . ' · ' . html_writer::link(
-                new moodle_url('/local/targetzenit/muloqot.php', ['conv' => (int) $u->conversationid]),
-                $t('psix_open_chat')), 'tz-kv');
+            . ' ' . $pillh
+            . ' · ' . html_writer::link(new moodle_url('/local/targetzenit/muloqot.php',
+                ['conv' => (int) $u->conversationid]), $t('psix_open_chat'))
+            . ' ' . $bekor, 'tz-kv');
     }
     echo html_writer::end_div();
     break;
@@ -407,7 +475,9 @@ default:
             html_writer::link($selfurl(['view' => 'suhbatlar', 'userid' => $o->id]),
                 $t('psix_talk_add'), ['class' => 'tz-dir-chip'])
             . ' ' . html_writer::link($selfurl(['view' => 'caselar', 'userid' => $o->id]),
-                $t('psix_case_add'), ['class' => 'tz-dir-chip']);
+                $t('psix_case_add'), ['class' => 'tz-dir-chip'])
+            . ' ' . html_writer::link($selfurl(['view' => 'uchrashuvlar', 'userid' => $o->id]),
+                $t('psix_meet_add'), ['class' => 'tz-dir-chip']);
         if (psixolog::persontype($o) === 'student') {
             $amallar .= ' ' . html_writer::link(
                 new moodle_url('/local/targetzenit/oquvchi360.php', ['userid' => $o->id]),

@@ -105,4 +105,114 @@ class student_view {
         }
         return $rows;
     }
+
+    /** O'quvchi yozilgan shu yilgi kurslar id'lari (idnumber <YIL>::...). */
+    public static function courseids(int $userid, string $year): array {
+        global $DB;
+        return $DB->get_fieldset_sql("
+            SELECT DISTINCT c.id
+              FROM {course} c
+              JOIN {enrol} e ON e.courseid = c.id
+              JOIN {user_enrolments} ue ON ue.enrolid = e.id
+             WHERE ue.userid = :uid AND ue.status = 0 AND c.idnumber LIKE :p",
+            ['uid' => $userid, 'p' => $year . '::%']);
+    }
+
+    /**
+     * Bir kundagi darslar — o'quvchining shu kungi para'lari, har biriga
+     * o'z yozuvi (baho/davomat/uy vazifa) biriktirilgan.
+     * @return stdClass[] lessonno bo'yicha tartibda
+     */
+    public static function kun(int $userid, string $year, string $date): array {
+        global $DB;
+        $cids = self::courseids($userid, $year);
+        if (!$cids) {
+            return [];
+        }
+        list($in, $p) = $DB->get_in_or_equal($cids, SQL_PARAMS_NAMED);
+        $p['d'] = $date;
+        $p['uid'] = $userid;
+        $rows = $DB->get_records_sql("
+            SELECT l.id, l.courseid, l.lessonno, l.topic, l.homework,
+                   c.fullname AS coursename,
+                   r.grade, r.attendance
+              FROM {local_targetzenit_lesson} l
+              JOIN {course} c ON c.id = l.courseid
+         LEFT JOIN {local_targetzenit_record} r
+                ON r.lessonid = l.id AND r.userid = :uid
+             WHERE l.courseid $in AND l.lessondate = :d
+          ORDER BY l.lessonno", $p);
+        return array_values($rows);
+    }
+
+    /**
+     * O'quvchining IMTIHON/YOZMA ISHLARI — Moodle `mod_quiz` + `mod_assign`
+     * ustida (yangi tizim qurilmaydi). get_fast_modinfo o'quvchi KO'RA
+     * OLADIGAN (availability/qamrov hisobga olingan) modullarni beradi; holat
+     * va ball yadroning o'z jadvallaridan.
+     *
+     * @return stdClass[] yaqinroq sana oldinda
+     */
+    public static function exams(int $userid, string $year): array {
+        global $DB;
+
+        $cids = self::courseids($userid, $year);
+        if (!$cids) {
+            return [];
+        }
+        $out = [];
+        foreach ($cids as $cid) {
+            $modinfo = get_fast_modinfo((int) $cid, $userid);
+            foreach (['quiz', 'assign'] as $mod) {
+                foreach ($modinfo->get_instances_of($mod) as $cm) {
+                    if (!$cm->uservisible) {
+                        continue;
+                    }
+                    $inst = $DB->get_record($mod, ['id' => $cm->instance]);
+                    if (!$inst) {
+                        continue;
+                    }
+                    $o = (object) [
+                        'cmid' => (int) $cm->id,
+                        'mod' => $mod,
+                        'name' => $cm->get_formatted_name(),
+                        'coursename' => $modinfo->get_course()->fullname,
+                        'url' => (new \moodle_url("/mod/$mod/view.php",
+                            ['id' => $cm->id]))->out(false),
+                        'max' => (float) $inst->grade,
+                        'grade' => null,
+                    ];
+                    if ($mod === 'quiz') {
+                        $o->open = (int) $inst->timeopen;
+                        $o->close = (int) $inst->timeclose;
+                        $att = $DB->count_records('quiz_attempts',
+                            ['quiz' => $cm->instance, 'userid' => $userid,
+                             'state' => 'finished']);
+                        $g = $DB->get_field('quiz_grades', 'grade',
+                            ['quiz' => $cm->instance, 'userid' => $userid],
+                            IGNORE_MISSING);
+                        $o->grade = ($g !== false) ? round((float) $g, 1) : null;
+                        $o->status = ($g !== false) ? 'graded' : ($att ? 'done' : 'open');
+                    } else {
+                        $o->open = (int) $inst->allowsubmissionsfromdate;
+                        $o->close = (int) $inst->duedate;
+                        $sub = $DB->get_field('assign_submission', 'status',
+                            ['assignment' => $cm->instance, 'userid' => $userid,
+                             'latest' => 1], IGNORE_MISSING);
+                        $g = $DB->get_field_sql(
+                            "SELECT MAX(grade) FROM {assign_grades}
+                              WHERE assignment = ? AND userid = ?",
+                            [$cm->instance, $userid]);
+                        $graded = ($g !== null && $g !== false && (float) $g >= 0);
+                        $o->grade = $graded ? round((float) $g, 1) : null;
+                        $o->status = $graded ? 'graded'
+                            : ($sub === 'submitted' ? 'done' : 'open');
+                    }
+                    $out[] = $o;
+                }
+            }
+        }
+        usort($out, fn($a, $b) => (($b->open ?: $b->close) <=> ($a->open ?: $a->close)));
+        return $out;
+    }
 }
