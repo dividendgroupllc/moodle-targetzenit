@@ -56,6 +56,7 @@ class get_murojaat extends external_api {
             array_map(fn($r) => (int) $r->qarorkim, $rows)
         ));
         $izohsoni = self::izoh_sonlari(array_map(fn($r) => (int) $r->id, $rows));
+        $izohlar = self::moodle_izohlar(array_map(fn($r) => (int) $r->id, $rows));
 
         $nom = function (int $userid) use ($ismlar): string {
             $u = $ismlar[$userid] ?? null;
@@ -76,11 +77,19 @@ class get_murojaat extends external_api {
                 'korildivaqti' => (int) $r->korildivaqti,
                 'qarorturi' => (string) ($r->qarorturi ?? ''),
                 'qaror' => (string) ($r->qaror ?? ''),
-                'qarorism' => $nom((int) $r->qarorkim),
+                // Avval ism matni (Frappe'dan kelgan qarorda Moodle useri
+                // bo'lmasligi mumkin), bo'lmasa user jadvalidan
+                'qarorism' => trim((string) ($r->qarorkimname ?? ''))
+                    ?: $nom((int) $r->qarorkim),
                 'qarorvaqti' => (int) $r->qarorvaqti,
                 'otaonakordi' => (int) $r->otaonakordi,
                 'yopilganvaqti' => (int) $r->yopilganvaqti,
                 'izohsoni' => $izohsoni[(int) $r->id] ?? 0,
+                // MOODLE'DA tug'ilgan kommentlar (frappeid bo'sh) — Frappe
+                // child jadvalga qo'shib boradi. JSON satr: suhbatlar bilan
+                // bir xil sabab (REST forma maydonlari chegarasi).
+                'izohlar' => json_encode($izohlar[(int) $r->id] ?? [],
+                    JSON_UNESCAPED_UNICODE),
                 'timemodified' => (int) $r->timemodified,
             ];
         }
@@ -91,6 +100,41 @@ class get_murojaat extends external_api {
             // Yana qolgan bo'lsa Frappe darhol keyingi sahifani so'raydi
             'yana' => count($out) >= $limit ? 1 : 0,
         ];
+    }
+
+    /**
+     * murojaatid -> Moodle'da TUG'ILGAN kommentlar (Frappe'ga qaytariladi).
+     *
+     * Faqat `frappeid` bo'sh va turi = 'komment' qatorlar: Frappe'dan kelganini
+     * qaytarib yuborish aylanish (loop) va dublikat tug'diradi; 'qaror'/'holat'
+     * qatorlari esa tizim yozuvlari — Frappe o'zinikini o'zi yozadi.
+     */
+    protected static function moodle_izohlar(array $ids): array {
+        global $DB;
+
+        $ids = array_values(array_unique(array_filter($ids)));
+        if (!$ids) {
+            return [];
+        }
+        [$sql, $p] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'mi');
+        $rows = $DB->get_records_select('local_targetzenit_murojaat_izoh',
+            "murojaatid $sql AND turi = 'komment'
+             AND (frappeid IS NULL OR frappeid = '')",
+            $p, 'timecreated ASC');
+        $ismlar = \local_targetzenit\murojaat::ismlar(
+            array_map(fn($r) => (int) $r->userid, $rows));
+        $out = [];
+        foreach ($rows as $r) {
+            $u = $ismlar[(int) $r->userid] ?? null;
+            $out[(int) $r->murojaatid][] = [
+                'moodleid' => (int) $r->id,
+                'vaqt' => (int) $r->timecreated,
+                'kim' => $u ? fullname($u)
+                    : (trim((string) ($r->muallif ?? '')) ?: '—'),
+                'matn' => (string) $r->body,
+            ];
+        }
+        return $out;
     }
 
     /** murojaatid -> izohlar soni. Bitta so'rov. */
@@ -132,6 +176,8 @@ class get_murojaat extends external_api {
                     'otaonakordi' => new external_value(PARAM_INT, "Ota-ona ko'rgan vaqti"),
                     'yopilganvaqti' => new external_value(PARAM_INT, 'Yopilgan vaqt'),
                     'izohsoni' => new external_value(PARAM_INT, 'Izohlar soni'),
+                    'izohlar' => new external_value(PARAM_RAW,
+                        "Moodle'da yozilgan kommentlar JSON"),
                     'timemodified' => new external_value(PARAM_INT, "O'zgargan vaqt"),
                 ]),
                 'Qatorlar'

@@ -3987,4 +3987,8 @@ S = {
     "oq_all_grades": ("All my grades", "Barcha baholarim", "Все мои оценки"),
     "oq_perf": ("My quarter performance", "Chorak o'zlashtirishim", "Моя успеваемость за четверть"),
     "oq_graded_lessons": ("Graded lessons", "Baholangan darslar", "Оценённые уроки"),
+    "ds_teacher": ("Teacher", "O'qituvchi", "Учитель"),
+    "oq_hw_given": ("HW given", "UV berildi", "ДЗ задано"),
+    "oq_view": ("View", "Ko'rish", "Открыть"),
+    "oq_due_today": ("due: today", "muddat: bugun", "срок: сегодня"),
 }

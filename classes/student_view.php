@@ -146,6 +146,38 @@ class student_view {
     }
 
     /**
+     * BUGUNGI DARSLAR — `_slot` (materiallashtirilgan jadval: kurs, o'qituvchi,
+     * xona, vaqt + rejalashtirilgan MAVZU/KTP) ustida, o'quvchining o'z yozuvi
+     * (fakt mavzu, uy vazifa, baho, davomat) bilan birlashtirilgan.
+     *
+     * `topic` = fakt (o'tilgan) mavzu bo'lsa o'sha, bo'lmasa reja (KTP) mavzusi.
+     *
+     * @return stdClass[] para bo'yicha tartibda
+     */
+    public static function bugun_darslar(int $userid, string $year, string $date): array {
+        global $DB;
+        $cids = self::courseids($userid, $year);
+        if (!$cids) {
+            return [];
+        }
+        list($in, $p) = $DB->get_in_or_equal($cids, SQL_PARAMS_NAMED);
+        $p['y'] = $year; $p['d'] = $date; $p['uid'] = $userid;
+        return array_values($DB->get_records_sql("
+            SELECT s.id, s.courseid, s.lessonno, s.lessondate,
+                   s.subjectname, s.room, s.starttime, s.endtime, s.teacheruserid,
+                   COALESCE(NULLIF(l.topic, ''), s.mavzu) AS topic,
+                   l.id AS lessonid, l.homework, r.grade, r.attendance
+              FROM {local_targetzenit_slot} s
+         LEFT JOIN {local_targetzenit_lesson} l
+                ON l.courseid = s.courseid AND l.lessondate = s.lessondate
+                   AND l.lessonno = s.lessonno
+         LEFT JOIN {local_targetzenit_record} r
+                ON r.lessonid = l.id AND r.userid = :uid
+             WHERE s.academicyear = :y AND s.lessondate = :d AND s.courseid $in
+          ORDER BY s.lessonno, s.starttime", $p));
+    }
+
+    /**
      * O'quvchining IMTIHON/YOZMA ISHLARI — Moodle `mod_quiz` + `mod_assign`
      * ustida (yangi tizim qurilmaydi). get_fast_modinfo o'quvchi KO'RA
      * OLADIGAN (availability/qamrov hisobga olingan) modullarni beradi; holat

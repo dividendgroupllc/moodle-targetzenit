@@ -14,12 +14,31 @@ require(__DIR__ . '/../../config.php');
 
 use local_targetzenit\lesson;
 use local_targetzenit\lessonres;
+use local_targetzenit\output\maket;
 
-$lessonid = required_param('id', PARAM_INT);
+// Dars yozuvi `id` bilan, YOKI jadval koordinatasi (kurs+sana+para) bilan
+// ochiladi. Koordinata bilan — yozuv hali bo'lmasa ham jadval + o'qituvchi
+// ko'rsatiladi (BUGUN'dagi HAR BIR dars bosiladi).
+$lessonid = optional_param('id', 0, PARAM_INT);
+$courseid = optional_param('course', 0, PARAM_INT);
+$lessondate = optional_param('date', '', PARAM_TEXT);
+$lessonno = optional_param('lessonno', 0, PARAM_INT);
 
-$dars = $DB->get_record('local_targetzenit_lesson', ['id' => $lessonid],
-    '*', MUST_EXIST);
-$course = get_course((int) $dars->courseid);
+if ($lessonid) {
+    $dars = $DB->get_record('local_targetzenit_lesson', ['id' => $lessonid], '*', MUST_EXIST);
+    $course = get_course((int) $dars->courseid);
+    $lessondate = (string) $dars->lessondate;
+    $lessonno = (int) $dars->lessonno;
+} else if ($courseid && $lessondate !== '' && $lessonno) {
+    $course = get_course($courseid);
+    $dars = $DB->get_record('local_targetzenit_lesson',
+        ['courseid' => $courseid, 'lessondate' => $lessondate, 'lessonno' => $lessonno]) ?: null;
+    if ($dars) {
+        $lessonid = (int) $dars->id;
+    }
+} else {
+    throw new moodle_exception('invalidrecord', 'error');
+}
 require_login($course);
 $context = context_course::instance($course->id);
 
@@ -32,130 +51,238 @@ if (!$oquvchimi
         get_string('ds_title', 'local_targetzenit'));
 }
 
+// O'quvchi — yashil portal qobig'i (maket); o'qituvchi/rahbariyat — standart.
+$portalmi = $oquvchimi && maket::oquvchimi();
+
 $PAGE->set_context($context);
-$PAGE->set_url(new moodle_url('/local/targetzenit/darsim.php', ['id' => $lessonid]));
-$PAGE->set_pagelayout('incourse');
-$PAGE->set_title(format_string($course->fullname));
-$PAGE->set_heading(format_string($course->fullname));
-
-echo $OUTPUT->header();
-
-// ------------------------------------------------------------------ SARLAVHA
-echo html_writer::div(
-    html_writer::tag('span',
-        userdate(strtotime($dars->lessondate), '%A, %d-%B %Y'),
-        ['class' => 'tz-dars-sana']) . ' · ' .
-    html_writer::tag('span',
-        get_string('ck_lessonno', 'local_targetzenit', (int) $dars->lessonno),
-        ['class' => 'tz-dars-raqam']),
-    'tz-dars-bosh mb-2');
-
-echo html_writer::div(
-    html_writer::link(new moodle_url('/local/targetzenit/baholarim.php'),
-        '← ' . get_string('mygrades', 'local_targetzenit'),
-        ['class' => 'btn btn-sm btn-outline-secondary']),
-    'mb-3');
-
-// ------------------------------------------------------- MAVZU VA UY VAZIFA
-echo html_writer::start_div('card mb-3');
-echo html_writer::start_div('card-body');
-echo html_writer::tag('h5', get_string('topic', 'local_targetzenit'),
-    ['class' => 'card-title h6']);
-echo html_writer::tag('p',
-    trim((string) $dars->topic) !== ''
-        ? format_string($dars->topic)
-        : html_writer::tag('span', get_string('ds_notopic', 'local_targetzenit'),
-            ['class' => 'text-muted']));
-
-echo html_writer::tag('h5', get_string('homework', 'local_targetzenit'),
-    ['class' => 'card-title h6 mt-3']);
-if (trim((string) $dars->homework) !== '') {
-    echo html_writer::tag('p', format_string($dars->homework));
-    // Fayl topshirish talab qilingan bo'lsa — STANDART assign sahifasiga.
-    if (!empty($dars->assigncmid) && $oquvchimi) {
-        echo html_writer::div(
-            html_writer::link(new moodle_url('/mod/assign/view.php',
-                ['id' => (int) $dars->assigncmid]),
-                get_string('ds_submit', 'local_targetzenit'),
-                ['class' => 'btn btn-sm btn-primary']),
-            'mb-1');
-    }
+$PAGE->set_url(new moodle_url('/local/targetzenit/darsim.php',
+    $lessonid ? ['id' => $lessonid]
+        : ['course' => $course->id, 'date' => $lessondate, 'lessonno' => $lessonno]));
+if ($portalmi) {
+    $PAGE->set_pagelayout('embedded');
+    $PAGE->set_title(format_string($course->fullname));
+    $PAGE->requires->css('/local/targetzenit/styles.css');
+    maket::boshla('bugun');
+    echo html_writer::start_div('tz-oqp', ['style' => 'max-width:1180px;margin:0 auto']);
 } else {
-    echo html_writer::tag('p', get_string('ds_nohomework', 'local_targetzenit'),
-        ['class' => 'text-muted']);
+    $PAGE->set_pagelayout('incourse');
+    $PAGE->set_title(format_string($course->fullname));
+    $PAGE->set_heading(format_string($course->fullname));
+    echo $OUTPUT->header();
 }
-echo html_writer::end_div();
-echo html_writer::end_div();
 
-// ----------------------------------------------------------- MATERIALLAR
-// Faqat `koringan=1` qatorlar — o'qituvchi yashirgani chiqmaydi.
+// ------------------------------------------------------ UMUMIY MA'LUMOTLAR
+// Fan nomi + sinf + o'qituvchi + xona/vaqt — jadvaldan (_slot).
+$slot = $DB->get_record_sql(
+    "SELECT subjectname, teachername, room, starttime, groupname
+       FROM {local_targetzenit_slot}
+      WHERE academicyear = :y AND courseid = :cid
+        AND lessonno = :l AND lessondate = :d
+   ORDER BY id",
+    ['y' => \local_targetzenit\timetable::current_year(),
+        'cid' => (int) $course->id, 'l' => (int) $lessonno, 'd' => (string) $lessondate],
+    IGNORE_MULTIPLE);
+$oqituvchi = '';
+if ($dars && !empty($dars->teacherid) && ($tu = core_user::get_user((int) $dars->teacherid))) {
+    $oqituvchi = fullname($tu);
+} else if ($slot && trim((string) $slot->teachername) !== '') {
+    $oqituvchi = $slot->teachername;
+}
+$fan = format_string(($slot && $slot->subjectname) ? $slot->subjectname : $course->fullname);
+$metaparts = [];
+if ($slot && trim((string) $slot->groupname) !== '') {
+    $metaparts[] = s($slot->groupname);
+}
+$metaparts[] = get_string('ck_lessonno', 'local_targetzenit', (int) $lessonno);
+if ($slot && $slot->starttime) {
+    $metaparts[] = s($slot->starttime);
+}
+if ($slot && $slot->room) {
+    $metaparts[] = s($slot->room);
+}
+if ($oqituvchi !== '') {
+    $metaparts[] = get_string('ds_teacher', 'local_targetzenit') . ': ' . s($oqituvchi);
+}
 $resurslar = lessonres::rows($lessonid, true);
-echo html_writer::start_div('card mb-3');
-echo html_writer::start_div('card-body');
-echo html_writer::tag('h5', get_string('ds_resources', 'local_targetzenit'),
-    ['class' => 'card-title h6']);
-if ($resurslar) {
-    echo html_writer::start_tag('ul', ['class' => 'list-unstyled tz-res-list mb-0']);
-    foreach ($resurslar as $res) {
+$y = $oquvchimi
+    ? $DB->get_record('local_targetzenit_record',
+        ['lessonid' => $lessonid, 'userid' => (int) $USER->id])
+    : false;
+$bugunmi = ($lessondate === date('Y-m-d'));
+$bormavzu = ($dars && trim((string) $dars->topic) !== '');
+$borhw = ($dars && trim((string) $dars->homework) !== '');
+
+if ($portalmi) {
+    // =============================== MAKET (o'quvchi portali dizayni)
+    $card = fn(string $sarlavha, string $body) => html_writer::div(
+        html_writer::div($sarlavha, 'tzp-h3') . $body, 'tzp-card');
+
+    echo html_writer::link(new moodle_url('/local/targetzenit/oquvchi_portal.php',
+        ['view' => 'bugun']), '← ' . get_string('oq_nav_bugun', 'local_targetzenit'),
+        ['class' => 'tzp-btn']);
+    echo html_writer::div($fan . ' · ' . userdate(strtotime($lessondate), '%d-%B'), 'tzp-h1');
+    echo html_writer::div(implode(' · ', $metaparts), 'tzp-sub');
+
+    // ---- CHAP: mavzu · uy vazifa · materiallar
+    $mavzub = $bormavzu
+        ? html_writer::tag('p', format_string($dars->topic))
+        : html_writer::div(get_string('ds_notopic', 'local_targetzenit'), 'tzp-sub');
+    $chap = $card(get_string('topic', 'local_targetzenit'), $mavzub);
+
+    $hwbody = '';
+    if ($borhw) {
+        $hwbody .= html_writer::tag('p', format_string($dars->homework));
+        if (!empty($dars->assigncmid) && $oquvchimi) {
+            $hwbody .= html_writer::link(new moodle_url('/mod/assign/view.php',
+                ['id' => (int) $dars->assigncmid]),
+                get_string('ds_submit', 'local_targetzenit'), ['class' => 'tzp-btn tzp-btn-pri']);
+        }
+    } else {
+        $hwbody = html_writer::div(get_string('ds_nohomework', 'local_targetzenit'), 'tzp-sub');
+    }
+    $hwtitle = get_string('homework', 'local_targetzenit')
+        . (($borhw && $bugunmi) ? ' ' . html_writer::tag('span',
+            get_string('oq_due_today', 'local_targetzenit'), ['class' => 'tz-pill tz-pill-a']) : '');
+    $chap .= $card($hwtitle, $hwbody);
+
+    $resb = '';
+    foreach (($resurslar ?: []) as $res) {
         $rurl = lessonres::url_for($res, $context);
         if (!$rurl) {
             continue;
         }
-        echo html_writer::tag('li',
-            html_writer::tag('span', s(lessonres::tur_belgisi($res, $context)),
-                ['class' => 'badge text-bg-secondary tz-res-badge me-2'])
+        $resb .= html_writer::div(
+            html_writer::tag('span', s(lessonres::tur_belgisi($res, $context)) . ' ')
             . html_writer::link($rurl, s(lessonres::nom($res, $context)),
-                ['target' => '_blank', 'rel' => 'noopener']),
-            ['class' => 'mb-1']);
+                ['target' => '_blank', 'rel' => 'noopener']), 'tz-kv');
     }
-    echo html_writer::end_tag('ul');
-} else {
-    echo html_writer::tag('div', get_string('ds_noresources', 'local_targetzenit'),
-        ['class' => 'text-muted small']);
-}
-echo html_writer::end_div();
-echo html_writer::end_div();
+    if ($resb === '') {
+        $resb = html_writer::div(get_string('ds_noresources', 'local_targetzenit'), 'tzp-sub');
+    }
+    $chap .= $card(get_string('ds_resources', 'local_targetzenit'), $resb);
 
-// ------------------------------------------------------------ MENING NATIJAM
-if ($oquvchimi) {
-    $y = $DB->get_record('local_targetzenit_record',
-        ['lessonid' => $lessonid, 'userid' => (int) $USER->id]);
+    // ---- O'NG: mening holatim
+    $kv = fn(string $lab, string $val) => html_writer::div(
+        html_writer::tag('span', $lab) . html_writer::tag('b', $val), 'tz-kv');
+    $ong = '';
+    if ($oquvchimi) {
+        if ($y) {
+            $dp = $y->attendance === 'present' ? 'tz-pill-g'
+                : ($y->attendance === 'absent' ? 'tz-pill-r' : 'tz-pill-a');
+            $hbody = $kv(get_string('attendance', 'local_targetzenit'),
+                html_writer::tag('span', lesson::attend_label((string) $y->attendance),
+                    ['class' => 'tz-pill ' . $dp]));
+            if ($y->grade !== null) {
+                $hbody .= $kv(get_string('grade', 'local_targetzenit'), (string) $y->grade);
+            }
+            if ($y->hwstatus !== null) {
+                $uv = get_string('hw_' . $y->hwstatus, 'local_targetzenit')
+                    . ($y->hwgrade !== null ? ' · ' . $y->hwgrade : '');
+                $hbody .= $kv(get_string('ck_hwcol', 'local_targetzenit'), $uv);
+            }
+            if (trim((string) $y->comment) !== '') {
+                $hbody .= $kv(get_string('comment', 'local_targetzenit'),
+                    format_string($y->comment));
+            }
+        } else {
+            $hbody = html_writer::div(get_string('ds_norecord', 'local_targetzenit'), 'tzp-sub');
+        }
+        $ong = $card(get_string('ds_myresult', 'local_targetzenit'), $hbody);
+    }
+
+    echo html_writer::start_div('tzp-cols');
+    echo html_writer::div($chap);
+    echo html_writer::div($ong);
+    echo html_writer::end_div();
+} else {
+    // =============================== STANDART (o'qituvchi/rahbariyat)
+    echo html_writer::div(
+        html_writer::tag('span', userdate(strtotime($lessondate), '%A, %d-%B %Y'),
+            ['class' => 'tz-dars-sana']) . ' · '
+        . html_writer::tag('span',
+            get_string('ck_lessonno', 'local_targetzenit', (int) $lessonno),
+            ['class' => 'tz-dars-raqam']), 'tz-dars-bosh mb-2');
+    echo html_writer::tag('h4', $fan, ['class' => 'mb-1']);
+    echo html_writer::div(implode(' · ', array_slice($metaparts, 1)), 'text-muted mb-2');
+    echo html_writer::div(
+        html_writer::link(new moodle_url('/local/targetzenit/baholarim.php'),
+            '← ' . get_string('mygrades', 'local_targetzenit'),
+            ['class' => 'btn btn-sm btn-outline-secondary']), 'mb-3');
 
     echo html_writer::start_div('card mb-3');
     echo html_writer::start_div('card-body');
-    echo html_writer::tag('h5', get_string('ds_myresult', 'local_targetzenit'),
-        ['class' => 'card-title h6']);
-
-    if ($y) {
-        $qatorlar = [];
-        $davomat = lesson::attend_label((string) $y->attendance);
-        $qatorlar[] = [get_string('attendance', 'local_targetzenit'), $davomat];
-        if ($y->grade !== null) {
-            $qatorlar[] = [get_string('grade', 'local_targetzenit'), (string) $y->grade];
-        }
-        if ($y->hwstatus !== null) {
-            $uv = get_string('hw_' . $y->hwstatus, 'local_targetzenit');
-            if ($y->hwgrade !== null) {
-                $uv .= ' · ' . $y->hwgrade;
-            }
-            $qatorlar[] = [get_string('ck_hwcol', 'local_targetzenit'), $uv];
-        }
-        if (trim((string) $y->comment) !== '') {
-            $qatorlar[] = [get_string('comment', 'local_targetzenit'),
-                format_string($y->comment)];
-        }
-        $t = new html_table();
-        $t->attributes['class'] = 'generaltable tz-ds-natija';
-        foreach ($qatorlar as $q) {
-            $t->data[] = [html_writer::tag('b', $q[0]), $q[1]];
-        }
-        echo html_writer::table($t);
+    echo html_writer::tag('h5', get_string('topic', 'local_targetzenit'), ['class' => 'card-title h6']);
+    echo html_writer::tag('p', $bormavzu ? format_string($dars->topic)
+        : html_writer::tag('span', get_string('ds_notopic', 'local_targetzenit'),
+            ['class' => 'text-muted']));
+    echo html_writer::tag('h5', get_string('homework', 'local_targetzenit'),
+        ['class' => 'card-title h6 mt-3']);
+    if ($borhw) {
+        echo html_writer::tag('p', format_string($dars->homework));
     } else {
-        echo html_writer::tag('div', get_string('ds_norecord', 'local_targetzenit'),
+        echo html_writer::tag('p', get_string('ds_nohomework', 'local_targetzenit'),
             ['class' => 'text-muted']);
     }
     echo html_writer::end_div();
     echo html_writer::end_div();
+
+    echo html_writer::start_div('card mb-3');
+    echo html_writer::start_div('card-body');
+    echo html_writer::tag('h5', get_string('ds_resources', 'local_targetzenit'),
+        ['class' => 'card-title h6']);
+    if ($resurslar) {
+        echo html_writer::start_tag('ul', ['class' => 'list-unstyled tz-res-list mb-0']);
+        foreach ($resurslar as $res) {
+            $rurl = lessonres::url_for($res, $context);
+            if (!$rurl) {
+                continue;
+            }
+            echo html_writer::tag('li',
+                html_writer::tag('span', s(lessonres::tur_belgisi($res, $context)),
+                    ['class' => 'badge text-bg-secondary tz-res-badge me-2'])
+                . html_writer::link($rurl, s(lessonres::nom($res, $context)),
+                    ['target' => '_blank', 'rel' => 'noopener']), ['class' => 'mb-1']);
+        }
+        echo html_writer::end_tag('ul');
+    } else {
+        echo html_writer::tag('div', get_string('ds_noresources', 'local_targetzenit'),
+            ['class' => 'text-muted small']);
+    }
+    echo html_writer::end_div();
+    echo html_writer::end_div();
+
+    if ($oquvchimi) {
+        echo html_writer::start_div('card mb-3');
+        echo html_writer::start_div('card-body');
+        echo html_writer::tag('h5', get_string('ds_myresult', 'local_targetzenit'),
+            ['class' => 'card-title h6']);
+        if ($y) {
+            $tbl = new html_table();
+            $tbl->attributes['class'] = 'generaltable tz-ds-natija';
+            $tbl->data[] = [html_writer::tag('b', get_string('attendance', 'local_targetzenit')),
+                lesson::attend_label((string) $y->attendance)];
+            if ($y->grade !== null) {
+                $tbl->data[] = [html_writer::tag('b', get_string('grade', 'local_targetzenit')),
+                    (string) $y->grade];
+            }
+            if ($y->hwstatus !== null) {
+                $tbl->data[] = [html_writer::tag('b', get_string('ck_hwcol', 'local_targetzenit')),
+                    get_string('hw_' . $y->hwstatus, 'local_targetzenit')
+                    . ($y->hwgrade !== null ? ' · ' . $y->hwgrade : '')];
+            }
+            echo html_writer::table($tbl);
+        } else {
+            echo html_writer::tag('div', get_string('ds_norecord', 'local_targetzenit'),
+                ['class' => 'text-muted']);
+        }
+        echo html_writer::end_div();
+        echo html_writer::end_div();
+    }
 }
 
-echo $OUTPUT->footer();
+if ($portalmi) {
+    echo html_writer::end_div();   // .tz-oqp
+    maket::tugat();
+} else {
+    echo $OUTPUT->footer();
+}

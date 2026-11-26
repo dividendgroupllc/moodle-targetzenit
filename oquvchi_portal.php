@@ -94,25 +94,16 @@ default:
     $umumiy = $ortachalar ? round(array_sum($ortachalar) / count($ortachalar), 1) : null;
     $davpct = $jami ? round(($jami - $yoq) / $jami * 100) : null;
 
-    $kunlik = student_view::kun($uid, $year, date('Y-m-d'));
     $vaznear = student_view::homework($uid, $year, 7);
     $elonlar = elon::for_student($uid);
 
-    // Bugungi dars jadvali (TIMETABLE — vaqt/xona/fan shu yerda).
-    $dayno = timetable::bugun_dayno();
-    $slots = [];
-    foreach (timetable::groups_of($uid, $year) as $gk) {
-        foreach (timetable::for_group($year, $gk) as $sl) {
-            if ((int) $sl->dayno === $dayno) {
-                $slots[(int) $sl->id] = $sl;
-            }
-        }
-    }
-    usort($slots, fn($a, $b) =>
-        [(int) $a->lessonno, (string) $a->starttime] <=> [(int) $b->lessonno, (string) $b->starttime]);
+    // Bugungi darslar — _slot (jadval + reja MAVZU) + o'z yozuvi (fakt/baho).
+    $darslar = student_view::bugun_darslar($uid, $year, date('Y-m-d'));
     $nowmin = (int) date('G') * 60 + (int) date('i');
     $tomin = fn($s) => preg_match('/(\d{1,2}):(\d{2})/', (string) $s, $m)
         ? (int) $m[1] * 60 + (int) $m[2] : -1;
+    $darsurl = fn($d) => new moodle_url('/local/targetzenit/darsim.php',
+        ['course' => (int) $d->courseid, 'date' => date('Y-m-d'), 'lessonno' => (int) $d->lessonno]);
 
     echo html_writer::start_div('tzp-cols');
 
@@ -120,22 +111,29 @@ default:
     echo html_writer::start_div('tz-oqp-left');
     echo html_writer::start_div('tzp-card');
     echo html_writer::div($t('oq_today_lessons'), 'tzp-h3');
-    if (!$slots) {
+    if (!$darslar) {
         echo html_writer::div($t('oq_no_lessons'), 'tzp-sub');
     } else {
-        foreach ($slots as $sl) {
-            $bosh = $tomin($sl->starttime); $oxir = $tomin($sl->endtime);
+        foreach ($darslar as $d) {
+            $bosh = $tomin($d->starttime); $oxir = $tomin($d->endtime);
             $hozir = ($bosh >= 0 && $oxir >= 0 && $nowmin >= $bosh && $nowmin < $oxir);
+            $hw = (trim((string) $d->homework) !== '');
+            // Mavzu — fakt (o'tilgan) bo'lmasa reja (KTP), ikkalasi ham yo'q bo'lsa bo'sh.
+            $mavzu = (trim((string) $d->topic) !== '')
+                ? html_writer::div(format_string($d->topic), 'tz-dl-topic') : '';
             echo html_writer::div(
                 html_writer::div(
-                    html_writer::tag('b', $sl->starttime ? s($sl->starttime) : (string) $sl->lessonno)
-                    . html_writer::tag('small', $t('oq_para') . ' ' . (int) $sl->lessonno),
+                    html_writer::tag('b', $d->starttime ? s($d->starttime) : (string) $d->lessonno)
+                    . html_writer::tag('small', $t('oq_para') . ' ' . (int) $d->lessonno),
                     'tzp-time')
                 . html_writer::div(
-                    html_writer::tag('b', format_string($sl->subjectname))
-                    . ($sl->room ? ' · ' . html_writer::tag('span', s($sl->room), ['class' => 'tzp-sub']) : '')
-                    . ($hozir ? ' ' . html_writer::tag('span', $t('oq_now'), ['class' => 'tzp-nowtag']) : ''),
-                    'tzp-what'),
+                    html_writer::tag('b', format_string($d->subjectname))
+                    . ($d->room ? ' · ' . html_writer::tag('span', s($d->room), ['class' => 'tzp-sub']) : '')
+                    . ($hozir ? ' ' . html_writer::tag('span', $t('oq_now'), ['class' => 'tzp-nowtag']) : '')
+                    . $mavzu, 'tzp-what')
+                . ($hw ? html_writer::tag('span', $t('oq_hw_given'),
+                    ['class' => 'tz-pill tz-pill-a']) : '')
+                . html_writer::link($darsurl($d), $t('oq_view'), ['class' => 'tzp-btn']),
                 'tzp-lesson' . ($hozir ? ' tzp-now' : ''));
         }
     }
@@ -172,16 +170,16 @@ default:
     echo html_writer::end_div();
 
     // --- Bugungi baholarim
-    $bugbaho = array_filter($kunlik, fn($l) => $l->grade !== null && $l->grade !== '');
+    $bugbaho = array_filter($darslar, fn($d) => $d->grade !== null && $d->grade !== '');
     echo html_writer::start_div('tzp-card');
     echo html_writer::div($t('oq_today_grades'), 'tzp-h3');
     if (!$bugbaho) {
         echo html_writer::div($t('oq_no_today_grades'), 'tzp-sub');
     } else {
-        foreach ($bugbaho as $l) {
+        foreach ($bugbaho as $d) {
             echo html_writer::div(
-                html_writer::tag('span', format_string($l->coursename))
-                . html_writer::tag('span', $katak($l)), 'tz-kv');
+                html_writer::link($darsurl($d), format_string($d->subjectname))
+                . html_writer::tag('span', $katak($d)), 'tz-kv');
         }
     }
     echo html_writer::div(html_writer::link(

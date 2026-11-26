@@ -330,8 +330,11 @@ class murojaat {
             }
         }
         foreach ($rows as $r) {
+            // Frappe'dan kelgan izohda Moodle useri bo'lmasligi mumkin —
+            // unda `muallif` (matn ism) ko'rsatiladi
             $r->ism = $ismlar[(int) $r->userid]
-                ?? get_string('mur_system', 'local_targetzenit');
+                ?? (trim((string) ($r->muallif ?? '')) ?:
+                    get_string('mur_system', 'local_targetzenit'));
         }
         return array_values($rows);
     }
@@ -400,19 +403,32 @@ class murojaat {
             return 0;
         }
         $id = self::izoh_yoz($m->id, $USER->id, $body, 'komment', $korinish);
+        // timemodified HAR DOIM yangilanadi: Frappe pull o'zgarganlarni shu
+        // maydon bo'yicha so'raydi — aks holda yangi izoh Frappe panelida
+        // hech qachon ko'rinmaydi (2026-11-26, ikki tomonlama izoh sinxroni).
+        $yangi = ['id' => $m->id, 'timemodified' => time()];
         if ($m->holat === 'Yangi') {
-            $DB->update_record('local_targetzenit_murojaat',
-                (object) ['id' => $m->id, 'holat' => "Ko'rib chiqilmoqda",
-                          'timemodified' => time()]);
+            $yangi['holat'] = "Ko'rib chiqilmoqda";
             $m->holat = "Ko'rib chiqilmoqda";
         }
+        $DB->update_record('local_targetzenit_murojaat', (object) $yangi);
         return $id;
     }
 
-    /** Timeline qatori (ruxsat tekshirmaydi — chaqiruvchi tekshiradi). */
+    /**
+     * Timeline qatori (ruxsat tekshirmaydi — chaqiruvchi tekshiradi).
+     *
+     * `$muallif` — Frappe'dan kelgan izohda Moodle useri bo'lmasa (userid=0)
+     * ko'rsatiladigan ism; `$frappeid` — Frappe child-row nomi (dublikat
+     * to'sig'i); `$vaqt` — Frappe'dagi asl yozilgan vaqt (timeline tartibi
+     * buzilmasligi uchun timecreated shu bo'ladi).
+     */
     public static function izoh_yoz(int $murojaatid, int $userid, string $body,
                                      string $turi = 'komment',
-                                     string $korinish = 'rahbar'): int {
+                                     string $korinish = 'rahbar',
+                                     string $muallif = '',
+                                     string $frappeid = '',
+                                     int $vaqt = 0): int {
         global $DB;
         return (int) $DB->insert_record('local_targetzenit_murojaat_izoh', (object) [
             'murojaatid' => $murojaatid,
@@ -420,7 +436,9 @@ class murojaat {
             'turi' => $turi,
             'korinish' => $korinish,
             'body' => \core_text::substr(trim($body), 0, self::MAX),
-            'timecreated' => time(),
+            'timecreated' => $vaqt ?: time(),
+            'muallif' => \core_text::substr(trim($muallif), 0, 255),
+            'frappeid' => \core_text::substr(trim($frappeid), 0, 140),
         ]);
     }
 
@@ -445,6 +463,10 @@ class murojaat {
             'qarorturi' => $qarorturi,
             'qaror' => \core_text::substr($qaror, 0, self::MAX),
             'qarorkim' => $USER->id,
+            // Ism matn ko'rinishida ham saqlanadi: Frappe pull'da aynan shu
+            // qiymatni oladi (user jadvalini qidirmaydi), Frappe tomonida esa
+            // uning to'la-to'kisligi "qaror Moodle'da bor" belgisi bo'ladi
+            'qarorkimname' => \core_text::substr(fullname($USER), 0, 255),
             'qarorvaqti' => $now,
             'holat' => 'Yopildi',
             'yopilganvaqti' => $now,
@@ -459,6 +481,101 @@ class murojaat {
             self::xabar_ber($m);
         }
         return true;
+    }
+
+    /**
+     * FRAPPE'DA YOZILGAN QARORNI QABUL QILISH (2026-11-26: rahbar qarorni
+     * ikki joyda — Frappe panelida ham, shu yerda ham yoza oladi).
+     *
+     * Birinchi yozilgan qaror g'olib: bu yerda qaror allaqachon bo'lsa
+     * Frappe'niki QABUL QILINMAYDI (Frappe uni pull bilan oladi). Ruxsatni
+     * chaqiruvchi (push WS tokeni) tekshirgan, $USER ishlatilmaydi.
+     * Ota-onaga bildirishnoma shu yerdan ketadi — ilova faqat Moodle'ni
+     * biladi, qaror qayerda yozilgani uning uchun farqsiz.
+     */
+    public static function frappe_qaror(\stdClass $m, string $qarorturi,
+                                        string $qaror, int $qarorkim,
+                                        string $qarorkimname,
+                                        int $qarorvaqti = 0): bool {
+        global $DB;
+
+        $qaror = trim($qaror);
+        if (trim((string) ($m->qarorturi ?? '')) !== '' || $qaror === '') {
+            return false;
+        }
+        if (!in_array($qarorturi, self::QARORLAR, true)) {
+            $qarorturi = 'Hal qilindi';
+        }
+        $now = time();
+        $DB->update_record('local_targetzenit_murojaat', (object) [
+            'id' => $m->id,
+            'qarorturi' => $qarorturi,
+            'qaror' => \core_text::substr($qaror, 0, self::MAX),
+            'qarorkim' => $qarorkim,
+            'qarorkimname' => \core_text::substr(trim($qarorkimname), 0, 255),
+            'qarorvaqti' => $qarorvaqti ?: $now,
+            'holat' => 'Yopildi',
+            'yopilganvaqti' => $now,
+            'masuluserid' => $m->masuluserid ?: $qarorkim,
+            'timemodified' => $now,
+        ]);
+        // Ota-ona javob matnini ilovada ko'radi (murojaatim.php)
+        self::izoh_yoz($m->id, $qarorkim, "$qarorturi: $qaror", 'qaror',
+            'otaona', $qarorkimname);
+        $m = self::get((int) $m->id);
+        if (!in_array($qarorturi, self::JIM_QARORLAR, true)) {
+            self::xabar_ber($m);
+        }
+        return true;
+    }
+
+    /**
+     * Frappe'da tug'ilgan kommentlarni qabul qiladi (append-only).
+     *
+     * Dublikat `frappeid` bilan to'siladi, hech narsa o'chirilmaydi —
+     * suhbatlardan farqli ravishda izoh TARIX, u almashtirilmaydi.
+     * Qaytaradi: nechta yangi izoh qo'shildi (0 bo'lsa timemodified ham
+     * tegilmaydi — bekorga pull aylanishi boshlanmasin).
+     */
+    public static function frappe_izohlar(int $murojaatid, string $json): int {
+        global $DB;
+
+        $json = trim($json);
+        if ($json === '') {
+            return 0;
+        }
+        $rows = json_decode($json, true);
+        if (!is_array($rows) || !$rows) {
+            return 0;
+        }
+        $bor = [];
+        foreach ($DB->get_records_select('local_targetzenit_murojaat_izoh',
+                "murojaatid = :m AND frappeid IS NOT NULL AND frappeid <> ''",
+                ['m' => $murojaatid], '', 'id, frappeid') as $r) {
+            $bor[(string) $r->frappeid] = true;
+        }
+        $yangi = 0;
+        foreach ($rows as $q) {
+            if (!is_array($q)) {
+                continue;
+            }
+            $fid = trim((string) ($q['frappeid'] ?? ''));
+            $matn = trim((string) ($q['matn'] ?? ''));
+            if ($fid === '' || $matn === '' || isset($bor[$fid])) {
+                continue;
+            }
+            $userid = 0;
+            $idn = trim((string) ($q['kimidnumber'] ?? ''));
+            if ($idn !== '') {
+                $userid = (int) $DB->get_field_select('user', 'id',
+                    'idnumber = :idn AND deleted = 0', ['idn' => $idn],
+                    IGNORE_MULTIPLE);
+            }
+            self::izoh_yoz($murojaatid, $userid, $matn, 'komment', 'rahbar',
+                (string) ($q['kimname'] ?? ''), $fid, (int) ($q['vaqt'] ?? 0));
+            $yangi++;
+        }
+        return $yangi;
     }
 
     /** Murojaatni o'ziga olish. */
@@ -617,7 +734,8 @@ class murojaat {
         $out = array_fill_keys($ids, []);
         foreach ($rows as $r) {
             $u = $ismlar[(int) $r->userid] ?? null;
-            $r->ism = $u ? fullname($u) : $tizim;
+            $r->ism = $u ? fullname($u)
+                : (trim((string) ($r->muallif ?? '')) ?: $tizim);
             $out[(int) $r->murojaatid][] = $r;
         }
         return $out;

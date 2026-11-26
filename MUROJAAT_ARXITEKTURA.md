@@ -1,22 +1,35 @@
 # Murojaatlar — Moodle arxitekturasi
 
 Ota-onalarning shikoyat / taklif / muammolari: sotuv bo'limida tug'iladi,
-**rahbariyat tomonidan Moodle'da hal qilinadi**, javob ota-onaga bolasining
-ilovasi orqali boradi.
+**rahbariyat tomonidan Frappe'da YOKI Moodle'da hal qilinadi** (2026-11-26
+qarori), javob ota-onaga bolasining ilovasi orqali boradi.
 
-## 1. Egalik taqsimoti (2026-11-04 qarori)
+## 1. Egalik taqsimoti (2026-11-26 da qayta ko'rildi)
 
 | Qism | Egasi | Nega |
 |---|---|---|
 | Murojaatning TUG'ILISHI: kim qachon gaplashdi, kim shikoyat qildi, nima dedi | **Frappe** | Qo'ng'iroq yozuvi, AI tahlili va qarzdorlik ishi Frappe'da |
-| Murojaatning YURITILISHI: ko'rish, komment, qaror | **Moodle** | CEO, direktor va zavuch kundalik ishni Moodle'da/ilovada qiladi |
-| Ota-onaga yetkazish | **Moodle** | Moodle'ning bildirishnoma + mobil ilovasi bor, Frappe'da yo'q |
+| YURITILISHI: ko'rish, komment, qaror | **ikkala tomon** | CEO amalda Frappe'da ishlaydi, Moodle/mobil ham ochiq — qaysi qulay bo'lsa |
+| Ota-onaga yetkazish | **Moodle** | Moodle'ning bildirishnoma + mobil ilovasi bor, Frappe'da yo'q — Frappe'da yozilgan qaror ham push orqali kelib, bildirishnoma SHU yerdan ketadi |
 | Frappe panellarida javobni ko'rsatish | Frappe (nusxa) | Investor paneli, sotuv nazorati va qarzdorlik paneli uchun |
 
-Ya'ni **ikki tomonlama yozish YO'Q**. Har maydonning bitta egasi bor:
-Frappe manba maydonlarini yuboradi, Moodle yuritish maydonlarini o'zi yozadi.
-Frappe esa yuritish maydonlarini faqat **o'qib** ko'rsatadi. Shuning uchun
-"kim ustun" degan savol hech qachon tug'ilmaydi.
+2026-11-04 dagi «yuritish faqat Moodle'da» taqsimoti prodda ishlamadi:
+rahbarlar Frappe panelida ishlayverdi, pull esa Moodle'ning bo'sh («Yangi»)
+qatorlari bilan Frappe'dagi qarorlarni har 15 daqiqada O'CHIRIB turdi.
+
+**Ziddiyat qoidalari** (ikki tomonlama yozishda tartibni saqlaydi):
+
+* **Qaror — birinchi yozilgan g'olib.** push qarorni Moodle'ga faqat bu yerda
+  qaror YO'Q bo'lsa yozadi (`murojaat::frappe_qaror`); pull qarorni Frappe'ga
+  faqat u yerda qaror YO'Q bo'lsa yozadi. Keyin kelgani e'tiborsiz qoladi.
+* **Holat faqat OLDINGA siljiydi.** Frappe pull'da holat darajasi
+  (Yangi < Ko'rib chiqilmoqda < Yopildi) pasaymaydi.
+* **Izohlar append-only.** Dublikat `frappeid` (Frappe→Moodle) va
+  `moodle_id` (Moodle→Frappe) belgilari bilan to'siladi, hech narsa
+  o'chirilmaydi. Frappe'dan kelgan izohda Moodle useri bo'lmasa `muallif`
+  (matn ism) ko'rsatiladi.
+* **Yopiq murojaatning MANBASIGA tegilmaydi** (ota-ona o'qigan matn
+  o'zgarmaydi), lekin izoh va yetib kelmagan qaror yopiqqa ham qabul qilinadi.
 
 ## 2. Ma'lumot oqimi
 
@@ -24,9 +37,11 @@ Frappe esa yuritish maydonlarini faqat **o'qib** ko'rsatadi. Shuning uchun
 Sotuvchi / AI (Frappe)
    │  Murojaat yaratiladi (MR-YYYY-#####)
    ▼
-local_targetzenit_push_murojaat          (Frappe -> Moodle, 15 daqiqada)
-   │  faqat MANBA maydonlari: matn, turi, kategoriya, yo'nalish,
+local_targetzenit_push_murojaat   (Frappe -> Moodle, darhol + 15 daqiqada)
+   │  MANBA maydonlari: matn, turi, kategoriya, yo'nalish,
    │  o'quvchi, sinf, ota-ona, menejer, suhbat vaqti
+   │  + Frappe'da yozilgan QAROR (bizda yo'q bo'lsa qabul qilinadi,
+   │    bildirishnoma shu yerdan ketadi) va KOMMENTLAR (frappeid dedup)
    ▼
 Moodle: local_targetzenit_murojaat
    │
@@ -38,7 +53,8 @@ Moodle: local_targetzenit_murojaat
    │      shikoyat matni + rahbar javobi; ko'rgani qayd etiladi
    │
    └─► local_targetzenit_get_murojaat    (Moodle -> Frappe, so'rab olish)
-          Frappe nusxaga yozadi: holat, qaror, qaror kim/qachon, ko'rildi
+          Frappe MERGE qiladi: holat (faqat oldinga), qaror (o'zida yo'q
+          bo'lsa), ko'rildi (bo'sh bo'lsa) + Moodle kommentlari (dedup)
           └─► /app/murojaatlar · sotuv nazorati · qarzdorlik paneli
 ```
 

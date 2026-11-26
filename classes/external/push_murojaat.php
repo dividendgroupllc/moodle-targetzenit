@@ -1,10 +1,12 @@
 <?php
 // Frappe -> Moodle: ota-ona murojaatlarini qabul qilish.
 //
-// FAQAT MANBA MAYDONLARI YOZILADI (matn, turi, kategoriya, yo'nalish,
-// o'quvchi, menejer, vaqt). Yuritish maydonlari — holat, masul, qaror,
-// ko'rildi — Moodle'ning O'ZIGA tegishli va bu yerda hech qachon
-// tegilmaydi. Aks holda rahbarning qarori keyingi push'da yo'qolardi.
+// MANBA MAYDONLARI (matn, turi, kategoriya, yo'nalish, o'quvchi, menejer,
+// vaqt) har push'da yangilanadi. 2026-11-26 dan YURITISH ham qisman keladi:
+// rahbar qaror va izohni Frappe panelida ham yoza oladi — qaror bu yerda
+// FAQAT O'ZIMIZDA QAROR YO'Q bo'lsa qabul qilinadi (birinchi yozilgan
+// g'olib), izohlar esa `frappeid` dublikat to'sig'i bilan QO'SHILADI.
+// Moodle'da yozilgan qaror/izoh bu yerda hech qachon o'chmaydi.
 //
 // BOG'LANISH: `studentidnumber` = Frappe `Student.name`,
 // `manageridnumber` = Frappe `Employee.name`. Moodle foydalanuvchisi shu
@@ -56,6 +58,19 @@ class push_murojaat extends external_api {
                     'suhbatvaqti' => new external_value(PARAM_INT, 'Suhbat vaqti (unix)', VALUE_DEFAULT, 0),
                     'ochilgan' => new external_value(PARAM_INT, 'Ochilgan vaqt (unix)', VALUE_DEFAULT, 0),
                     'slasana' => new external_value(PARAM_INT, 'Javob muddati (unix)', VALUE_DEFAULT, 0),
+                    // 2026-11-26: rahbar qarorni Frappe'da ham yozadi. Bo'sh
+                    // bo'lmasa va bizda qaror YO'Q bo'lsa — qabul qilinadi,
+                    // murojaat yopiladi, ota-onaga bildirishnoma ketadi.
+                    'qarorturi' => new external_value(PARAM_TEXT, "Frappe'da yozilgan qaror turi", VALUE_DEFAULT, ''),
+                    'qaror' => new external_value(PARAM_RAW, "Frappe'da yozilgan yechim matni", VALUE_DEFAULT, ''),
+                    'qarorkimidnumber' => new external_value(PARAM_TEXT, 'Qaror beruvchi Frappe Employee.name', VALUE_DEFAULT, ''),
+                    'qarorkimname' => new external_value(PARAM_TEXT, 'Qaror beruvchining ismi', VALUE_DEFAULT, ''),
+                    'qarorvaqti' => new external_value(PARAM_INT, 'Qaror vaqti (unix)', VALUE_DEFAULT, 0),
+                    // Frappe'da tug'ilgan kommentlar JSON (suhbatlar bilan bir
+                    // xil sabab: forma maydonlari soni cheklangan):
+                    // [{frappeid, vaqt, kimidnumber, kimname, matn}]
+                    'izohlar' => new external_value(PARAM_RAW,
+                        "Frappe kommentlari JSON", VALUE_DEFAULT, ''),
                 ]),
                 'Murojaat qatorlari',
                 VALUE_DEFAULT,
@@ -119,16 +134,20 @@ class push_murojaat extends external_api {
 
             $bor = $DB->get_record('local_targetzenit_murojaat', ['frappename' => $kalit]);
             if ($bor) {
-                // Yopilgan murojaatning manbasiga tegilmaydi: ota-ona
+                // Yopilgan murojaatning MANBASIGA tegilmaydi: ota-ona
                 // ilovada o'qigan matn keyin o'zgarib ketmasligi kerak.
-                if ($bor->holat === 'Yopildi') {
+                // Lekin izoh va (bizda yo'q bo'lsa) qaror baribir qabul
+                // qilinadi — rahbar Frappe'da ishlashda davom etishi mumkin.
+                if ($bor->holat !== 'Yopildi') {
+                    $yangilash = array_merge(['id' => $bor->id, 'timemodified' => $now], $manba);
+                    $DB->update_record('local_targetzenit_murojaat', (object) $yangilash);
+                    self::suhbatlar_yoz((int) $bor->id, (string) $r['suhbatlar']);
+                    $yangilandi++;
+                } else {
                     $otkazildi++;
-                    continue;
                 }
-                $yangilash = array_merge(['id' => $bor->id, 'timemodified' => $now], $manba);
-                $DB->update_record('local_targetzenit_murojaat', (object) $yangilash);
-                self::suhbatlar_yoz((int) $bor->id, (string) $r['suhbatlar']);
-                $yangilandi++;
+                murojaat::frappe_izohlar((int) $bor->id, (string) $r['izohlar']);
+                self::frappe_qaror_qabul($bor, $r);
                 continue;
             }
 
@@ -143,6 +162,11 @@ class push_murojaat extends external_api {
             murojaat::izoh_yoz($id, $manageruserid,
                 get_string('mur_fromsales', 'local_targetzenit',
                     (string) ($r['manba'] ?: '—')), 'holat');
+            murojaat::frappe_izohlar($id, (string) $r['izohlar']);
+            $yangilangan = $DB->get_record('local_targetzenit_murojaat', ['id' => $id]);
+            if ($yangilangan) {
+                self::frappe_qaror_qabul($yangilangan, $r);
+            }
             $yangi++;
         }
 
@@ -238,6 +262,23 @@ class push_murojaat extends external_api {
             ];
         }
         return self::suhbat_imzosi($qatorlar);
+    }
+
+    /** Frappe'dan kelgan qarorni (bo'lsa) murojaat klassiga uzatadi. */
+    protected static function frappe_qaror_qabul(\stdClass $bor, array $r): void {
+        $qarorturi = trim((string) ($r['qarorturi'] ?? ''));
+        $qaror = trim((string) ($r['qaror'] ?? ''));
+        if ($qarorturi === '' || $qaror === '') {
+            return;
+        }
+        murojaat::frappe_qaror(
+            $bor,
+            $qarorturi,
+            $qaror,
+            self::userid_by_idnumber((string) ($r['qarorkimidnumber'] ?? '')),
+            (string) ($r['qarorkimname'] ?? ''),
+            (int) ($r['qarorvaqti'] ?? 0)
+        );
     }
 
     /** idnumber -> Moodle user.id. Bir nechta bo'lsa birinchisi (idnumber unique). */

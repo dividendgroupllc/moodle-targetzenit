@@ -504,6 +504,7 @@
         <FIELD NAME="qarorturi" TYPE="char" LENGTH="32" NOTNULL="false" SEQUENCE="false" COMMENT="Hal qilindi|Inobatga olindi|Keyinroq ko'riladi|Rad etildi|Ahamiyatsiz"/>
         <FIELD NAME="qaror" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Qanday hal qilindi — ota-ona shuni o'qiydi"/>
         <FIELD NAME="qarorkim" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="qarorkimname" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Qaror beruvchining ismi matn ko'rinishida — Frappe'dan kelgan qarorda Moodle useri bo'lmasligi mumkin (userid=0)"/>
         <FIELD NAME="qarorvaqti" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="otaonakordi" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Ota-ona javobni ilovada ko'rgan vaqti"/>
         <FIELD NAME="yopilganvaqti" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
@@ -531,12 +532,15 @@
         <FIELD NAME="korinish" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="rahbar" SEQUENCE="false" COMMENT="rahbar|otaona"/>
         <FIELD NAME="body" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="muallif" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Frappe'dan kelgan izoh muallifining ismi (userid topilmaganda ko'rsatiladi)"/>
+        <FIELD NAME="frappeid" TYPE="char" LENGTH="140" NOTNULL="false" SEQUENCE="false" COMMENT="Frappe'da tug'ilgan izohning child-row nomi — ikki tomonlama sinxronda dublikat/loop to'sig'i. Bo'sh = izoh Moodle'da yozilgan (Frappe'ga qaytariladi)"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
       </KEYS>
       <INDEXES>
         <INDEX NAME="murojaat_time" UNIQUE="false" FIELDS="murojaatid, timecreated"/>
+        <INDEX NAME="murojaat_frappeid" UNIQUE="false" FIELDS="murojaatid, frappeid"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="local_targetzenit_murojaat_suhbat" COMMENT="Sotuv bo'limining shu o'quvchi bo'yicha aloqa tarixi (Frappe Aloqa Yozuvi nusxasi). Rahbar «kim qachon gaplashgan» ni ko'rmasa, ota-onaga ikkinchi marta bir xil javob beriladi.">

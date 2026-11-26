@@ -1484,6 +1484,48 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112150, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026112610) {
+
+        // ====== MUROJAAT IKKI TOMONLAMA YOZISH (2026-11-26 qarori)
+        // CEO/Direktor qarorni Frappe panelida ham, Moodle'da ham yoza oladi,
+        // izohlar ikki tomonlama sinxron bo'ladi. Buning uchun:
+        //   * murojaat.qarorkimname — qaror beruvchining ismi MATN ko'rinishida:
+        //     Frappe'dan kelgan qarorda Moodle useri bo'lmasligi mumkin
+        //     (userid=0), Frappe esa pull'da aynan shu ismni oladi va shu
+        //     maydon to'la-to'kisligi "qaror Moodle'ga yetib bordi" belgisi;
+        //   * izoh.muallif — Frappe'dan kelgan izoh muallifining ismi
+        //     (userid topilmaganda shu ko'rsatiladi);
+        //   * izoh.frappeid — Frappe child-row nomi: dublikat/loop to'sig'i.
+        //     Bo'sh frappeid = izoh Moodle'da tug'ilgan (Frappe'ga qaytariladi).
+        $t = new xmldb_table('local_targetzenit_murojaat');
+        $f = new xmldb_field('qarorkimname', XMLDB_TYPE_CHAR, '255', null,
+            null, null, null, 'qarorkim');
+        if ($dbman->table_exists($t) && !$dbman->field_exists($t, $f)) {
+            $dbman->add_field($t, $f);
+        }
+
+        $t = new xmldb_table('local_targetzenit_murojaat_izoh');
+        if ($dbman->table_exists($t)) {
+            $f = new xmldb_field('muallif', XMLDB_TYPE_CHAR, '255', null,
+                null, null, null, 'timecreated');
+            if (!$dbman->field_exists($t, $f)) {
+                $dbman->add_field($t, $f);
+            }
+            $f = new xmldb_field('frappeid', XMLDB_TYPE_CHAR, '140', null,
+                null, null, null, 'muallif');
+            if (!$dbman->field_exists($t, $f)) {
+                $dbman->add_field($t, $f);
+            }
+            $i = new xmldb_index('murojaat_frappeid', XMLDB_INDEX_NOTUNIQUE,
+                ['murojaatid', 'frappeid']);
+            if (!$dbman->index_exists($t, $i)) {
+                $dbman->add_index($t, $i);
+            }
+        }
+
+        upgrade_plugin_savepoint(true, 2026112610, 'local', 'targetzenit');
+    }
+
     return true;
 }
 
