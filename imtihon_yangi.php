@@ -30,8 +30,31 @@ if (optional_param('yarat', 0, PARAM_INT) && confirm_sesskey()) {
     $oila = optional_param('oila', 'test', PARAM_ALPHA);
     $courseid = optional_param('courseid', 0, PARAM_INT);
 
-    if (!isset($kurslar[$courseid]) || !in_array($oila, ['test', 'yozma'], true)) {
+    if (!isset($kurslar[$courseid]) || !in_array($oila, ['test', 'yozma', 'paper'], true)) {
         $yaratxato = $t('im_w_err') . ' — guruh yoki tur noto\'g\'ri tanlandi.';
+    } else if ($oila === 'paper') {
+        // PAPER (qog'oz) — Moodle moduli YO'Q, savol bosqichi yo'q. Nizom turi
+        // (BSB/CHSB/LI) + chorak majburiy; yaratilgach baho qo'yish ochiladi.
+        $turi = optional_param('nizom', '', PARAM_ALPHA);
+        $termname = trim(optional_param('termname', '', PARAM_TEXT));
+        if (!in_array($turi, ['BSB', 'CHSB', 'LI'], true) || $termname === '') {
+            $yaratxato = $t('im_w_paper_needterm');
+        } else {
+            $res = imtihon::yarat_paper([
+                'courseid' => $courseid,
+                'name' => optional_param('name', '', PARAM_TEXT),
+                'turi' => $turi,
+                'termname' => $termname,
+                'maxscore' => optional_param('grade', 100, PARAM_INT),
+                'examdate' => strtotime((string) optional_param('timeopen', '', PARAM_TEXT)) ?: 0,
+            ], (int) $USER->id);
+            if ($res) {
+                redirect(new moodle_url('/local/targetzenit/imtihon_paper.php',
+                    ['sitting' => $res['sittingid']]),
+                    $t('im_w_created'), null, \core\output\notification::NOTIFY_SUCCESS);
+            }
+            $yaratxato = $t('im_w_err') . (imtihon::$xato !== '' ? ' — ' . imtihon::$xato : '');
+        }
     } else {
         $d = [
             'oila' => $oila,
@@ -118,7 +141,8 @@ echo html_writer::start_div('tzp-card');
 echo html_writer::tag('div', '1 · ' . $t('im_w_type'), ['class' => 'tzp-h3']);
 echo html_writer::start_div('tz-wtur');
 foreach (['test' => ['📝', 'im_type_test_f', 'im_w_test_d'],
-          'yozma' => ['📄', 'im_type_yoz_f', 'im_w_yoz_d']] as $k => [$ic, $nom, $desc]) {
+          'yozma' => ['📄', 'im_type_yoz_f', 'im_w_yoz_d'],
+          'paper' => ['🧾', 'im_type_paper_f', 'im_w_paper_d']] as $k => [$ic, $nom, $desc]) {
     echo html_writer::start_tag('label', ['class' => 'tz-wturc']);
     echo html_writer::empty_tag('input', ['type' => 'radio', 'name' => 'oila', 'value' => $k]
         + ($k === 'test' ? ['checked' => 'checked'] : []));
@@ -232,6 +256,12 @@ echo html_writer::tag('label',
 echo html_writer::div($t('im_w_yoz_note'), 'tzp-note');
 echo html_writer::end_div();
 
+// ---- PAPER (qog'oz) — savol/sozlama yo'q, faqat izoh. Nizom+chorak yuqorida.
+echo html_writer::start_div('tzp-card tz-only-paper');
+echo html_writer::tag('div', '3 · ' . $t('im_type_paper_f'), ['class' => 'tzp-h3']);
+echo html_writer::div($t('im_w_paper_note'), 'tzp-note');
+echo html_writer::end_div();
+
 echo html_writer::div(
     html_writer::tag('button', $t('im_w_create'),
         ['type' => 'submit', 'class' => 'btn btn-primary']), 'mt-2');
@@ -273,7 +303,9 @@ echo html_writer::end_tag('form');
 // Test/Yozma almashtirish + jonli xulosa
 $jslabels = json_encode([
     'turtest' => $t('im_type_test_f'), 'turyoz' => $t('im_type_yoz_f'),
+    'turpaper' => $t('im_type_paper_f'),
     'behindtest' => $t('im_w_behind'), 'behindyoz' => $t('im_w_behind_yoz'),
+    'behindpaper' => $t('im_w_paper_d'),
     'dash' => '—',
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT);
 $PAGE->requires->js_amd_inline("
@@ -286,18 +318,20 @@ $PAGE->requires->js_amd_inline("
         function sett(id, v){ var e = document.getElementById(id); if (e) { e.textContent = v; } }
         function upd() {
             var ch = form.querySelector('input[name=oila]:checked');
-            var ist = ch && ch.value === 'test';
+            var v = ch ? ch.value : 'test';
+            var ist = v === 'test', isy = v === 'yozma', isp = v === 'paper';
             document.querySelectorAll('.tz-only-test').forEach(function(e){ e.hidden = !ist; });
-            document.querySelectorAll('.tz-only-yoz').forEach(function(e){ e.hidden = ist; });
-            sett('sum-tur', ist ? L.turtest : L.turyoz);
+            document.querySelectorAll('.tz-only-yoz').forEach(function(e){ e.hidden = !isy; });
+            document.querySelectorAll('.tz-only-paper').forEach(function(e){ e.hidden = !isp; });
+            sett('sum-tur', ist ? L.turtest : (isp ? L.turpaper : L.turyoz));
             sett('sum-guruh', seltext('courseid') || L.dash);
             var s = val('timeopen'); sett('sum-sana', s ? s.replace('T', ' · ') : L.dash);
             sett('sum-dav', ist ? ((val('duration') || '0') + ' daqiqa')
-                : (val('duedate') ? val('duedate').replace('T', ' · ') : L.dash));
+                : (isy && val('duedate') ? val('duedate').replace('T', ' · ') : L.dash));
             sett('sum-urin', ist ? (seltext('attempts') || L.dash) : L.dash);
             sett('sum-xavf', ist ? (seltext('xavf') || L.dash) : L.dash);
             sett('sum-nizom', seltext('nizom') || L.dash);
-            sett('sum-behind', ist ? L.behindtest : L.behindyoz);
+            sett('sum-behind', ist ? L.behindtest : (isp ? L.behindpaper : L.behindyoz));
         }
         form.addEventListener('input', upd);
         form.addEventListener('change', upd);

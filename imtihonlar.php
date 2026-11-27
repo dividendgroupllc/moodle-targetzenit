@@ -93,7 +93,8 @@ if (!$rows) {
 
         $hujayra = html_writer::tag('td',
             html_writer::tag('b', s($r->name)));
-        $hujayra .= html_writer::tag('td', s($r->guruh));
+        $hujayra .= html_writer::tag('td',
+            s($r->guruh) . (!empty($r->fan) ? ' — ' . s($r->fan) : ''));
         $turcell = html_writer::tag('span',
             $r->tur === 'test' ? $t('im_type_test') : $t('im_type_yoz'),
             ['class' => 'tz-extype tz-extype-' . $r->tur]);
@@ -114,6 +115,40 @@ if (!$rows) {
     }
     echo html_writer::end_tag('tbody');
     echo html_writer::end_tag('table');
+    echo html_writer::end_div();
+}
+
+// --------- PAPER (qog'oz) imtihonlar — Moodle moduli yo'q, alohida ro'yxat.
+$paperlar = imtihon::paper_royxat((int) $USER->id);
+if ($paperlar) {
+    echo html_writer::tag('div', '🧾 ' . $t('im_paper_sec'), ['class' => 'tzp-h3 mt-3']);
+    echo html_writer::start_div('tzp-card p-0 tz-scroll');
+    echo html_writer::start_tag('table', ['class' => 'tz-im-table']);
+    echo html_writer::start_tag('thead') . html_writer::start_tag('tr');
+    foreach (['im_col_exam', 'im_col_group', 'im_col_type', 'im_col_date',
+              'im_col_max', 'im_col_progress', ''] as $h) {
+        echo html_writer::tag('th', $h === '' ? '' : $t($h));
+    }
+    echo html_writer::end_tag('tr') . html_writer::end_tag('thead');
+    echo html_writer::start_tag('tbody');
+    foreach ($paperlar as $pr) {
+        $hu = html_writer::tag('td', html_writer::tag('b', s($pr->name)));
+        list($pg, $pf) = \local_targetzenit\topshiriq::guruh_fan(
+            (string) $pr->courseidnumber, (string) $pr->coursefullname);
+        $hu .= html_writer::tag('td', s($pg . ($pf !== '' ? ' — ' . $pf : '')));
+        $hu .= html_writer::tag('td', html_writer::tag('span', s($pr->turi),
+            ['class' => 'tz-extype tz-extype-nizom']));
+        $hu .= html_writer::tag('td', s(userdate(strtotime($pr->examdate), '%d-%b')),
+            ['class' => 'tz-nowrap']);
+        $hu .= html_writer::tag('td', (string) (int) $pr->maxscore, ['class' => 'tz-nowrap']);
+        $hu .= html_writer::tag('td', $t('im_p_graded_n', (int) $pr->baholangan),
+            ['class' => 'tz-nowrap']);
+        $hu .= html_writer::tag('td', html_writer::link(
+            new moodle_url('/local/targetzenit/imtihon_paper.php', ['sitting' => (int) $pr->sittingid]),
+            $t('im_paper_grade') . ' →', ['class' => 'btn btn-sm btn-primary']));
+        echo html_writer::tag('tr', $hu);
+    }
+    echo html_writer::end_tag('tbody') . html_writer::end_tag('table');
     echo html_writer::end_div();
 }
 

@@ -208,7 +208,7 @@ class topshiriq {
 	 * (`moodle_kurs.py`). Qo'lda yaratilgan kursda idnumber bo'lmaydi —
 	 * unda to'liq nom qaytariladi.
 	 */
-	protected static function guruh_fan(string $idnumber, string $coursename): array {
+	public static function guruh_fan(string $idnumber, string $coursename): array {
 		$q = explode('::', $idnumber);
 		if (count($q) === 3) {
 			return [$q[1], $q[2]];

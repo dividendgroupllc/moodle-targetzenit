@@ -412,4 +412,101 @@ class imtihon {
         }
         return ['n' => $n, 'jami' => count($rows), 'xato' => ''];
     }
+
+    /**
+     * PAPER (qog'oz) imtihon YARATADI — Moodle moduli YO'Q. Faqat nizom
+     * _exam (shakli=qogoz) + _sitting (quizcmid=NULL). Baho qo'lda kiritiladi
+     * (imtihon_paper.php) va exam::result_save/term_score_save bilan chorakka
+     * o'tadi. Savol bosqichi yo'q.
+     *
+     * @param array $d courseid, name, turi(BSB|CHSB|LI), termname, maxscore, examdate
+     * @return array|null ['examid','sittingid','courseid'] yoki null ($xato bilan)
+     */
+    public static function yarat_paper(array $d, int $userid): ?array {
+        global $DB;
+        $turi = (string) ($d['turi'] ?? '');
+        if (!in_array($turi, ['BSB', 'CHSB', 'LI'], true)) {
+            self::$xato = 'turi'; return null;
+        }
+        $courseid = (int) ($d['courseid'] ?? 0);
+        $course = $DB->get_record('course', ['id' => $courseid], 'id, idnumber, fullname');
+        if (!$course) {
+            self::$xato = 'nocourse'; return null;
+        }
+        $ctx = \context_course::instance($courseid, IGNORE_MISSING);
+        if (!$ctx || !has_capability('local/targetzenit:teach', $ctx, $userid)) {
+            self::$xato = 'noperm'; return null;
+        }
+        $q = explode('::', (string) ($course->idnumber ?? ''));
+        $year = trim($q[0] ?? '');
+        $groupname = trim($q[1] ?? '');
+        $subjectkey = trim($q[2] ?? '');
+        if ($year === '' || $subjectkey === '') {
+            self::$xato = 'idnumber'; return null;
+        }
+        $examdate = !empty($d['examdate']) ? date('Y-m-d', (int) $d['examdate']) : date('Y-m-d');
+        $maxscore = max(1, (int) ($d['maxscore'] ?? 100));
+        $name = \core_text::substr(trim((string) ($d['name'] ?? '')), 0, 255);
+        if ($name === '') {
+            $name = get_string('im_type_paper_f', 'local_targetzenit');
+        }
+
+        $examid = (int) $DB->insert_record('local_targetzenit_exam', (object) [
+            'turi' => $turi,
+            'academicyear' => $year,
+            'termname' => (string) ($d['termname'] ?? ''),
+            'subjectkey' => $subjectkey,
+            'gradelevel' => exam::daraja($groupname),
+            'name' => $name,
+            'shakli' => 'qogoz',
+            'examdate' => $examdate,
+            'starttime' => null,
+            'room' => null,
+            'duration' => 45,
+            'maxscore' => $maxscore,
+            'randomcount' => 0,
+            'retro' => 0,
+            'status' => 'tasdiqlangan',
+            'createdby' => $userid,
+            'timecreated' => time(),
+            'timemodified' => time(),
+        ]);
+        $sittingid = (int) $DB->insert_record('local_targetzenit_exam_sitting', (object) [
+            'examid' => $examid,
+            'courseid' => $courseid,
+            'groupkey' => $groupname,
+            'groupname' => $groupname,
+            'examdate' => $examdate,
+            'starttime' => null,
+            'room' => null,
+            'quizcmid' => null,
+            'status' => 'otkazildi',
+            'timegenerated' => time(),
+        ]);
+        return ['examid' => $examid, 'sittingid' => $sittingid, 'courseid' => $courseid];
+    }
+
+    /**
+     * O'qituvchining PAPER (qog'oz) imtihonlari — Moodle moduli yo'q, shuning
+     * uchun royxat() (cmid asosida) ularni ko'rsatmaydi; alohida olinadi.
+     */
+    public static function paper_royxat(int $userid): array {
+        global $DB;
+        $courseids = topshiriq::mening_kurslarim($userid);
+        if (!$courseids) {
+            return [];
+        }
+        list($in, $p) = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
+        return $DB->get_records_sql("
+            SELECT s.id AS sittingid, s.courseid, s.groupname, e.id AS examid,
+                   e.name, e.turi, e.termname, e.maxscore, e.examdate,
+                   c.idnumber AS courseidnumber, c.fullname AS coursefullname,
+                   (SELECT COUNT(*) FROM {local_targetzenit_exam_result} r
+                     WHERE r.sittingid = s.id AND r.score IS NOT NULL) AS baholangan
+              FROM {local_targetzenit_exam_sitting} s
+              JOIN {local_targetzenit_exam} e ON e.id = s.examid
+              JOIN {course} c ON c.id = s.courseid
+             WHERE e.shakli = 'qogoz' AND s.quizcmid IS NULL AND s.courseid $in
+          ORDER BY e.examdate DESC, e.id DESC", $p);
+    }
 }
