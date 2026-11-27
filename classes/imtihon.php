@@ -499,7 +499,7 @@ class imtihon {
         list($in, $p) = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
         return $DB->get_records_sql("
             SELECT s.id AS sittingid, s.courseid, s.groupname, e.id AS examid,
-                   e.name, e.turi, e.termname, e.maxscore, e.examdate,
+                   e.name, e.turi, e.termname, e.maxscore, e.examdate, e.createdby,
                    c.idnumber AS courseidnumber, c.fullname AS coursefullname,
                    (SELECT COUNT(*) FROM {local_targetzenit_exam_result} r
                      WHERE r.sittingid = s.id AND r.score IS NOT NULL) AS baholangan
@@ -508,5 +508,99 @@ class imtihon {
               JOIN {course} c ON c.id = s.courseid
              WHERE e.shakli = 'qogoz' AND s.quizcmid IS NULL AND s.courseid $in
           ORDER BY e.examdate DESC, e.id DESC", $p);
+    }
+
+    /**
+     * Paper imtihonni boshqarish huquqi: admin/koordinator (manageexams) YOKI
+     * imtihonni yaratgan o'qituvchi.
+     */
+    public static function paper_boshqara(\stdClass $exam, int $userid): bool {
+        if (has_capability('local/targetzenit:manageexams', \context_system::instance(), $userid)) {
+            return true;
+        }
+        return (int) $exam->createdby === $userid;
+    }
+
+    /**
+     * Paper imtihonni O'CHIRADI — natijalar + sitting + exam. So'ng ta'sirlangan
+     * o'quvchilarning chorak bali qayta hisoblanadi (imtihonsiz).
+     */
+    public static function paper_ochir(int $sittingid, int $userid): bool {
+        global $DB;
+        $sitting = $DB->get_record('local_targetzenit_exam_sitting', ['id' => $sittingid]);
+        if (!$sitting || $sitting->quizcmid !== null) {
+            return false;    // faqat paper (quizcmid=NULL)
+        }
+        $exam = exam::get((int) $sitting->examid);
+        if (!$exam || !self::paper_boshqara($exam, $userid)) {
+            return false;
+        }
+        // Ta'sirlangan o'quvchilar — qayta hisoblash uchun.
+        $studentids = $DB->get_fieldset_select('local_targetzenit_exam_result',
+            'studentid', 'sittingid = :s', ['s' => $sittingid]);
+
+        $DB->delete_records('local_targetzenit_exam_result', ['sittingid' => $sittingid]);
+        $DB->delete_records('local_targetzenit_exam_sitting', ['id' => $sittingid]);
+        // Imtihonning boshqa sitting'i yo'q bo'lsa — examni ham o'chiramiz.
+        if (!$DB->record_exists('local_targetzenit_exam_sitting', ['examid' => $exam->id])) {
+            $DB->delete_records('local_targetzenit_exam', ['id' => $exam->id]);
+        }
+        foreach (array_unique(array_map('intval', $studentids)) as $sid) {
+            try {
+                exam::term_score_save($sid, (int) $sitting->courseid,
+                    (string) $exam->academicyear, (string) $exam->termname);
+            } catch (\Throwable $e) {
+                debugging('paper_ochir term: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Paper imtihon maydonlarini (nom, turi, maxscore, chorak, sana) yangilaydi
+     * va ta'sirlangan o'quvchilar chorak balini qayta hisoblaydi.
+     */
+    public static function paper_update(int $sittingid, array $d, int $userid): bool {
+        global $DB;
+        $sitting = $DB->get_record('local_targetzenit_exam_sitting', ['id' => $sittingid]);
+        if (!$sitting || $sitting->quizcmid !== null) {
+            return false;
+        }
+        $exam = exam::get((int) $sitting->examid);
+        if (!$exam || !self::paper_boshqara($exam, $userid)) {
+            return false;
+        }
+        $turi = (string) ($d['turi'] ?? $exam->turi);
+        if (!in_array($turi, ['BSB', 'CHSB', 'LI'], true)) {
+            $turi = $exam->turi;
+        }
+        $eskitermname = (string) $exam->termname;
+        $yangi = [
+            'id' => (int) $exam->id,
+            'name' => \core_text::substr(trim((string) ($d['name'] ?? $exam->name)), 0, 255),
+            'turi' => $turi,
+            'maxscore' => max(1, (int) ($d['maxscore'] ?? $exam->maxscore)),
+            'termname' => trim((string) ($d['termname'] ?? $exam->termname)) ?: $exam->termname,
+            'examdate' => !empty($d['examdate']) ? date('Y-m-d', (int) $d['examdate']) : $exam->examdate,
+            'timemodified' => time(),
+        ];
+        $DB->update_record('local_targetzenit_exam', (object) $yangi);
+        $DB->set_field('local_targetzenit_exam_sitting', 'examdate',
+            $yangi['examdate'], ['id' => $sittingid]);
+
+        // Chorakni qayta hisoblash — eski va yangi chorak uchun ham.
+        $studentids = $DB->get_fieldset_select('local_targetzenit_exam_result',
+            'studentid', 'sittingid = :s', ['s' => $sittingid]);
+        foreach (array_unique(array_map('intval', $studentids)) as $sid) {
+            foreach (array_unique([$eskitermname, $yangi['termname']]) as $tn) {
+                try {
+                    exam::term_score_save($sid, (int) $sitting->courseid,
+                        (string) $exam->academicyear, (string) $tn);
+                } catch (\Throwable $e) {
+                    debugging('paper_update term: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                }
+            }
+        }
+        return true;
     }
 }

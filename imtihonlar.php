@@ -120,6 +120,7 @@ if (!$rows) {
 
 // --------- PAPER (qog'oz) imtihonlar — Moodle moduli yo'q, alohida ro'yxat.
 $paperlar = imtihon::paper_royxat((int) $USER->id);
+$cankoord = has_capability('local/targetzenit:manageexams', context_system::instance());
 if ($paperlar) {
     echo html_writer::tag('div', '🧾 ' . $t('im_paper_sec'), ['class' => 'tzp-h3 mt-3']);
     echo html_writer::start_div('tzp-card p-0 tz-scroll');
@@ -143,9 +144,24 @@ if ($paperlar) {
         $hu .= html_writer::tag('td', (string) (int) $pr->maxscore, ['class' => 'tz-nowrap']);
         $hu .= html_writer::tag('td', $t('im_p_graded_n', (int) $pr->baholangan),
             ['class' => 'tz-nowrap']);
-        $hu .= html_writer::tag('td', html_writer::link(
-            new moodle_url('/local/targetzenit/imtihon_paper.php', ['sitting' => (int) $pr->sittingid]),
-            $t('im_paper_grade') . ' →', ['class' => 'btn btn-sm btn-primary']));
+        $purl = new moodle_url('/local/targetzenit/imtihon_paper.php',
+            ['sitting' => (int) $pr->sittingid]);
+        $amal = html_writer::link($purl, $t('im_paper_grade') . ' →',
+            ['class' => 'btn btn-sm btn-primary']);
+        // Admin/koordinator yoki yaratuvchi — o'chirish (tahrir baho ekranida).
+        if ($cankoord || (int) $pr->createdby === (int) $USER->id) {
+            $df = html_writer::start_tag('form', ['method' => 'post',
+                'action' => $purl->out(false), 'style' => 'display:inline',
+                'onsubmit' => 'return confirm(' . json_encode($t('im_p_confirm_del')) . ')']);
+            $df .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+            $df .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'ochir', 'value' => 1]);
+            $df .= html_writer::tag('button', '🗑',
+                ['type' => 'submit', 'class' => 'btn btn-sm btn-outline-danger',
+                 'title' => $t('im_p_delete')]);
+            $df .= html_writer::end_tag('form');
+            $amal .= ' ' . $df;
+        }
+        $hu .= html_writer::tag('td', $amal);
         echo html_writer::tag('tr', $hu);
     }
     echo html_writer::end_tag('tbody') . html_writer::end_tag('table');
