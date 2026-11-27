@@ -579,18 +579,18 @@ $PAGE->requires->js_amd_inline("
 
         var boshlangich = " . (int) $bugunci . ";
 
-        // BAHO RANGI: katak qiymatiga qarab yashil/ko'k/sariq/qizil. Raqam
-        // baho (9-10=a'lo, 7-8=yaxshi, 5-6=o'rta, past=qizil); «k» kelmadi
-        // (qizil), «s» sababli (neytral), «kech» kechikdi (sariq).
+        // BAHO RANGI: katak qiymatiga qarab yashil/ko'k/sariq/qizil. 5 ballik:
+        // 5=a'lo (yashil), 4=yaxshi (ko'k), 3=qoniqarli (sariq), 2=qoniqarsiz
+        // (qizil); «k» kelmadi (qizil), «s» sababli (neytral), «kech» (sariq).
         var rangla = function(inp) {
             var v = (inp.value || '').trim().toLowerCase();
             inp.classList.remove('tz-g5', 'tz-g4', 'tz-g3', 'tz-gN');
             if (v === '') { return; }
             var n = parseInt(v, 10);
             if (!isNaN(n) && String(n) === v) {
-                if (n >= 9) { inp.classList.add('tz-g5'); }
-                else if (n >= 7) { inp.classList.add('tz-g4'); }
-                else if (n >= 5) { inp.classList.add('tz-g3'); }
+                if (n >= 5) { inp.classList.add('tz-g5'); }
+                else if (n >= 4) { inp.classList.add('tz-g4'); }
+                else if (n >= 3) { inp.classList.add('tz-g3'); }
                 else { inp.classList.add('tz-gN'); }
             } else if (v === 'k') {
                 inp.classList.add('tz-gN');

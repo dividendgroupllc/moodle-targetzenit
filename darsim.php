@@ -74,7 +74,7 @@ if ($portalmi) {
 // ------------------------------------------------------ UMUMIY MA'LUMOTLAR
 // Fan nomi + sinf + o'qituvchi + xona/vaqt — jadvaldan (_slot).
 $slot = $DB->get_record_sql(
-    "SELECT subjectname, teachername, room, starttime, groupname
+    "SELECT subjectname, teacheruserid, room, starttime, groupname
        FROM {local_targetzenit_slot}
       WHERE academicyear = :y AND courseid = :cid
         AND lessonno = :l AND lessondate = :d
@@ -85,8 +85,9 @@ $slot = $DB->get_record_sql(
 $oqituvchi = '';
 if ($dars && !empty($dars->teacherid) && ($tu = core_user::get_user((int) $dars->teacherid))) {
     $oqituvchi = fullname($tu);
-} else if ($slot && trim((string) $slot->teachername) !== '') {
-    $oqituvchi = $slot->teachername;
+} else if ($slot && !empty($slot->teacheruserid)
+        && ($tu = core_user::get_user((int) $slot->teacheruserid))) {
+    $oqituvchi = fullname($tu);
 }
 $fan = format_string(($slot && $slot->subjectname) ? $slot->subjectname : $course->fullname);
 $metaparts = [];

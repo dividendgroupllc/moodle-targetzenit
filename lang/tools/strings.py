@@ -3991,4 +3991,8 @@ S = {
     "oq_hw_given": ("HW given", "UV berildi", "ДЗ задано"),
     "oq_view": ("View", "Ko'rish", "Открыть"),
     "oq_due_today": ("due: today", "muddat: bugun", "срок: сегодня"),
+    "oq_due_tomorrow": ("due: tomorrow", "muddat: ertaga", "срок: завтра"),
+    "oq_due_on": ("due: {$a}", "muddat: {$a}", "срок: {$a}"),
+    "oq_show_all": ("All", "Hammasi", "Все"),
+    "oq_pick_date": ("Date", "Sana", "Дата"),
 }

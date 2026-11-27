@@ -27,7 +27,9 @@ class lesson {
         'excused' => 'sab',
     ];
 
-    const MAX_GRADE = 10;
+    // Kundalik baho shkalasi — 5 ballik (O'zbekiston: 5=a'lo, 4=yaxshi,
+    // 3=qoniqarli, 2=qoniqarsiz). Ilgari 10 ballik edi (2026-11-27 o'zgardi).
+    const MAX_GRADE = 5;
 
     /** UV tekshiruvi holatlari (kalitlar bazada saqlanadi). */
     const HWSTATUS = ['bajardi', 'qisman', 'bajarmadi'];

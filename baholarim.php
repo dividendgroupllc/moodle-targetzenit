@@ -150,7 +150,7 @@ if (!$fanlar) {
             $izoh = $sana . ($it->topic ? ' · ' . format_string($it->topic) : '');
 
             if ($it->grade !== null && $it->grade !== '') {
-                $sinf = $it->grade >= 7 ? 'ok' : ($it->grade >= 5 ? 'mid' : 'low');
+                $sinf = $it->grade >= 4 ? 'ok' : ($it->grade >= 3 ? 'mid' : 'low');
                 $kataklar .= html_writer::tag('span', $it->grade,
                     ['class' => 'tz-g tz-g-' . $sinf, 'title' => $izoh]);
             } else if ($it->attendance !== 'present') {

@@ -4,7 +4,7 @@
 // Uch zona: chapda o'quvchilar, o'rtada baholar setkasi (chorakdagi dars
 // kunlari bo'yicha), o'ngda shu chorakning mavzulari va uy vazifalari.
 //
-// KATAK QIYMATI bitta: bo'sh (keldi, baho yo'q) | raqam 1-10 (keldi, baho) |
+// KATAK QIYMATI bitta: bo'sh (keldi, baho yo'q) | raqam 1-5 (keldi, baho) |
 // k (kelmadi) | s (sababli) | kech (kechikdi). Yo'qlama alohida ustun emas.
 //
 // DARS KUNLARI saqlanmaydi — ular jadval (timetable) + chorak oralig'i +

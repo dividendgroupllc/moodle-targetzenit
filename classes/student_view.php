@@ -106,6 +106,28 @@ class student_view {
         return $rows;
     }
 
+    /** Bitta sanadagi uy vazifalari (sana filtri uchun). */
+    public static function homework_on(int $userid, string $year, string $date): array {
+        global $DB;
+        $cids = self::courseids($userid, $year);
+        if (!$cids) {
+            return [];
+        }
+        list($in, $p) = $DB->get_in_or_equal($cids, SQL_PARAMS_NAMED);
+        $p['d'] = $date;
+        $rows = $DB->get_records_select('local_targetzenit_lesson',
+            "courseid $in AND lessondate = :d AND homework IS NOT NULL AND homework <> ''",
+            $p, 'lessonno');
+        if (!$rows) {
+            return [];
+        }
+        $courses = $DB->get_records_list('course', 'id', $cids, '', 'id, fullname');
+        foreach ($rows as $r) {
+            $r->coursename = $courses[$r->courseid]->fullname ?? '';
+        }
+        return array_values($rows);
+    }
+
     /** O'quvchi yozilgan shu yilgi kurslar id'lari (idnumber <YIL>::...). */
     public static function courseids(int $userid, string $year): array {
         global $DB;

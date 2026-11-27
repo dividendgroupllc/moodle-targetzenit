@@ -890,7 +890,7 @@ if ($jurnal['lessons'] && $students) {
                 $qator[] = '';
             } else if ($r->grade !== null) {
                 $qator[] = html_writer::tag('strong', $r->grade,
-                    ['class' => 'tz-g tz-g-' . ($r->grade >= 7 ? 'ok' : ($r->grade >= 5 ? 'mid' : 'low'))]);
+                    ['class' => 'tz-g tz-g-' . ($r->grade >= 4 ? 'ok' : ($r->grade >= 3 ? 'mid' : 'low'))]);
             } else {
                 $qator[] = html_writer::tag('span', lesson::ATTEND_SHORT[$r->attendance] ?? '',
                     ['class' => 'tz-meta']);

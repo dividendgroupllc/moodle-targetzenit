@@ -54,7 +54,7 @@ $katak = function ($it) {
     $sana = userdate(strtotime($it->lessondate ?? date('Y-m-d')), '%d.%m');
     $izoh = $sana . (!empty($it->topic) ? ' · ' . format_string($it->topic) : '');
     if ($it->grade !== null && $it->grade !== '') {
-        $sinf = $it->grade >= 7 ? 'ok' : ($it->grade >= 5 ? 'mid' : 'low');
+        $sinf = $it->grade >= 4 ? 'ok' : ($it->grade >= 3 ? 'mid' : 'low');
         return html_writer::tag('span', $it->grade,
             ['class' => 'tz-g tz-g-' . $sinf, 'title' => $izoh]);
     }
@@ -151,19 +151,25 @@ default:
         echo html_writer::div($t('mg_nohomework'), 'tzp-sub');
     } else {
         $vazurl = new moodle_url('/local/targetzenit/oquvchi_portal.php', ['view' => 'vaz']);
+        $bugun = date('Y-m-d');
+        $erta = date('Y-m-d', strtotime('+1 day'));
         echo html_writer::start_tag('ul', ['class' => 'tzp-todo']);
         foreach (array_slice($vaznear, 0, 5) as $h) {
-            $bugunmi = ($h->lessondate === date('Y-m-d'));
-            // Sarlavha bosiladi — Vazifalar bo'limiga o'tadi (mockupdagidek).
+            // Rang va muddat matni — bugun=qizil, ertaga=sariq, keyin=ko'k.
+            if ($h->lessondate === $bugun) {
+                $rang = 'tzp-r'; $muddat = $t('oq_due_today');
+            } else if ($h->lessondate === $erta) {
+                $rang = 'tzp-a'; $muddat = $t('oq_due_tomorrow');
+            } else {
+                $rang = 'tzp-b';
+                $muddat = $t('oq_due_on', userdate(strtotime($h->lessondate), '%d-%B'));
+            }
             echo html_writer::tag('li',
-                html_writer::tag('span', '!',
-                    ['class' => 'tzp-n ' . ($bugunmi ? 'tz-todo-r' : 'tz-todo-a')])
+                html_writer::tag('span', '!', ['class' => 'tzp-n ' . $rang])
                 . html_writer::div(
-                    html_writer::link($vazurl,
-                        html_writer::tag('b', format_string($h->coursename)))
-                    . html_writer::tag('small', userdate(strtotime($h->lessondate), '%d-%B')
-                        . ' · ' . s(shorten_text((string) $h->homework, 80)),
-                        ['style' => 'display:block'])));
+                    html_writer::link($vazurl, html_writer::tag('b',
+                        format_string($h->coursename) . ' — ' . $muddat))
+                    . html_writer::tag('small', s(shorten_text((string) $h->homework, 90)))));
         }
         echo html_writer::end_tag('ul');
     }
@@ -335,9 +341,26 @@ case 'davomat':
 
 // ================================================================= VAZIFALAR
 case 'vaz':
+    $sana = optional_param('sana', '', PARAM_TEXT);
     echo html_writer::div($t('oq_nav_vaz'), 'tzp-h1');
     echo html_writer::div($t('mg_homeworkhint'), 'tzp-sub');
-    $vaz = student_view::homework($uid, $year, 14);
+
+    // Sana filtri (GET) — tanlangan kun uy vazifalari, yoki yaqin 2 hafta.
+    echo html_writer::start_tag('form', ['method' => 'get', 'class' => 'tz-mur-filtr',
+        'style' => 'margin-bottom:12px']);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'view', 'value' => 'vaz']);
+    echo html_writer::tag('label', $t('oq_pick_date') . ': ');
+    echo html_writer::empty_tag('input', ['type' => 'date', 'name' => 'sana', 'value' => $sana]);
+    echo html_writer::tag('button', $t('mur_apply'), ['type' => 'submit', 'class' => 'tzp-btn']);
+    if ($sana !== '') {
+        echo html_writer::link(new moodle_url('/local/targetzenit/oquvchi_portal.php',
+            ['view' => 'vaz']), $t('oq_show_all'), ['class' => 'tzp-btn']);
+    }
+    echo html_writer::end_tag('form');
+
+    $vaz = ($sana !== '')
+        ? student_view::homework_on($uid, $year, $sana)
+        : student_view::homework($uid, $year, 14);
     if (!$vaz) {
         echo html_writer::div($t('mg_nohomework'), 'tz-dir-none');
         break;
@@ -345,7 +368,7 @@ case 'vaz':
     echo html_writer::start_div('tzp-card');
     foreach ($vaz as $h) {
         echo html_writer::div(
-            html_writer::tag('b', userdate(strtotime($h->lessondate), '%d.%m') . ' · '
+            html_writer::tag('b', userdate(strtotime($h->lessondate), '%d-%B') . ' · '
                 . format_string($h->coursename))
             . html_writer::div(format_text((string) $h->homework, FORMAT_PLAIN), 'tz-mur-qisqa'),
             'tz-dlrow');

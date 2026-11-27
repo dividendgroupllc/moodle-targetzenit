@@ -71,8 +71,9 @@ class exam {
     const KUN_FAN_CHEGARA = 3;
     const KUN_DAQIQA_CHEGARA = 300;      // 5 soat
 
-    /** Kundalik bahoning maksimumi — FB ning 10 balliga mos (6 + 4). */
-    const FB_MAX = 10;
+    /** Kundalik bahoning maksimumi — dars baho shkalasi (lesson::MAX_GRADE = 5).
+     *  FB ulushi (vazn) alohida: nizom bo'yicha 10 (ishtirok 6 + uy vazifa 4). */
+    const FB_MAX = lesson::MAX_GRADE;
 
     // =========================================================== SOZLAMALAR
 

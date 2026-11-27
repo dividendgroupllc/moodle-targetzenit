@@ -143,9 +143,21 @@ class gradebook {
                 return null;
             }
             $DB->set_field('local_targetzenit_lesson', 'gradeitemid', $item->id, ['id' => $dars->id]);
-        } else if ($item->itemname !== $nom) {
-            $item->itemname = $nom;
-            $item->update(self::SOURCE);
+        } else {
+            // Mavjud item — nom yoki SHKALA (grademax) o'zgargan bo'lsa yangilaymiz.
+            // 10 ballikdan 5 ballikka o'tishda eski itemlar ham moslanadi.
+            $ozgardi = false;
+            if ($item->itemname !== $nom) {
+                $item->itemname = $nom;
+                $ozgardi = true;
+            }
+            if ((float) $item->grademax != (float) lesson::MAX_GRADE) {
+                $item->grademax = lesson::MAX_GRADE;
+                $ozgardi = true;
+            }
+            if ($ozgardi) {
+                $item->update(self::SOURCE);
+            }
         }
 
         return $item;
