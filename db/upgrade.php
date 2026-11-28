@@ -1526,6 +1526,41 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112610, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026112810) {
+
+        // ====== TURNIKET KIRDI-CHIQDI (2026-11-28)
+        // Frappe webhook har hodisani push_checkin orqali uzatadi; bu jadval
+        // tarix nusxasi + bildirishnoma dublikat eshigi (checkinid unique).
+        $t = new xmldb_table('local_targetzenit_checkin');
+        $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $t->add_field('checkinid', XMLDB_TYPE_CHAR, '140', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('useridnumber', XMLDB_TYPE_CHAR, '140', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('yonalish', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, 'otdi');
+        $t->add_field('vaqt', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('terminal', XMLDB_TYPE_CHAR, '100', null, null, null, null);
+        $t->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $t->add_index('checkinid', XMLDB_INDEX_UNIQUE, ['checkinid']);
+        $t->add_index('user_vaqt', XMLDB_INDEX_NOTUNIQUE, ['userid', 'vaqt']);
+        $t->add_index('vaqt', XMLDB_INDEX_NOTUNIQUE, ['vaqt']);
+        if (!$dbman->table_exists($t)) {
+            $dbman->create_table($t);
+        }
+
+        // Yangi push_checkin funksiyasini Frappe servisiga biriktirish —
+        // aks holda Frappe «accessexception» oladi (servis.php ga qarang).
+        // TRY/CATCH SHART: qulaylik qadami majburiy ishni (jadval) to'smasin.
+        try {
+            \local_targetzenit\servis::sinxronla();
+        } catch (\Throwable $e) {
+            mtrace('  OGOHLANTIRISH: web-servis sinxroni o\'tmadi — '
+                . $e->getMessage());
+        }
+
+        upgrade_plugin_savepoint(true, 2026112810, 'local', 'targetzenit');
+    }
+
     return true;
 }
 

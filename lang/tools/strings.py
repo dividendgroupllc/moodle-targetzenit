@@ -4022,5 +4022,44 @@ S = {
     "im_p_maxscore": ("Max score", "Max ball", "Макс балл"),
     "im_p_term": ("Quarter", "Chorak", "Четверть"),
     "im_p_save2": ("Save changes", "O'zgarishlarni saqlash", "Сохранить изменения"),
+    # ------------------------------------------------ turniket kirdi-chiqdi
+    # Hodisa Frappe webhook'idan real vaqtda keladi (push_checkin), xabar
+    # egasining O'Z tilida yuboriladi — shuning uchun uchala til ham shart.
+    "messageprovider:turniket": (
+        "Turnstile entry and exit",
+        "Turniket kirdi-chiqdisi",
+        "Вход и выход через турникет",
+    ),
+    "tz_turniket_subject_kirdi": (
+        "Entered school at {$a->soat}",
+        "Maktabga kirdingiz — {$a->soat}",
+        "Вход в школу — {$a->soat}",
+    ),
+    "tz_turniket_subject_chiqdi": (
+        "Left school at {$a->soat}",
+        "Maktabdan chiqdingiz — {$a->soat}",
+        "Выход из школы — {$a->soat}",
+    ),
+    "tz_turniket_subject_otdi": (
+        "Passed the turnstile at {$a->soat}",
+        "Turniketdan o'tdingiz — {$a->soat}",
+        "Проход через турникет — {$a->soat}",
+    ),
+    "tz_turniket_body_kirdi": (
+        "You entered school on {$a->sana} at {$a->soat}.",
+        "Siz {$a->sana} kuni soat {$a->soat} da maktabga kirdingiz.",
+        "Вы вошли в школу {$a->sana} в {$a->soat}.",
+    ),
+    "tz_turniket_body_chiqdi": (
+        "You left school on {$a->sana} at {$a->soat}.",
+        "Siz {$a->sana} kuni soat {$a->soat} da maktabdan chiqdingiz.",
+        "Вы вышли из школы {$a->sana} в {$a->soat}.",
+    ),
+    "tz_turniket_body_otdi": (
+        "You passed the turnstile on {$a->sana} at {$a->soat}.",
+        "Siz {$a->sana} kuni soat {$a->soat} da turniketdan o'tdingiz.",
+        "Вы прошли через турникет {$a->sana} в {$a->soat}.",
+    ),
+
     "im_p_noperm": ("You cannot manage this exam.", "Bu imtihonni boshqarish huquqingiz yo'q.", "У вас нет прав управлять этим экзаменом."),
 }

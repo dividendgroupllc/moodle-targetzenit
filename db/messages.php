@@ -42,6 +42,17 @@ $messageproviders = [
     // E'LON — guruh/maktab e'loni o'quvchining akkauntiga (ota-ona farzand
     // logini bilan kiradi). `capability` ATAYLAB YO'Q (sharh/murojaat bilan
     // bir xil sabab: o'quvchida maxsus ruxsat yo'q).
+    // TURNIKET — kirdi-chiqdi xabari egasining O'Z akkauntiga (xodim yoki
+    // o'quvchi; ota-ona bolasining logini bilan kiradi). `capability` ATAYLAB
+    // YO'Q — sharh/murojaat bilan bir xil sabab. Pochta ATAYLAB O'CHIQ:
+    // har o'tishda xat yuborish pochta qutisini bosib tashlaydi, qo'ng'iroqcha
+    // va mobil push yetarli (xohlagan foydalanuvchi o'zi yoqib oladi).
+    'turniket' => [
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED,
+        ],
+    ],
     'elon' => [
         'defaults' => [
             'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,

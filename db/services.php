@@ -55,6 +55,16 @@ $functions = [
         'capabilities' => 'local/targetzenit:push',
         'ajax'        => false,
     ],
+    // Turniket kirdi-chiqdi — Frappe webhook'idan real vaqtda keladi,
+    // egasiga standart bildirishnoma ketadi (classes/turniket.php).
+    'local_targetzenit_push_checkin' => [
+        'classname'   => 'local_targetzenit\\external\\push_checkin',
+        'methodname'  => 'execute',
+        'description' => "Frappe'dan turniket kirdi-chiqdi hodisalarini qabul qiladi va egasiga bildirishnoma yuboradi",
+        'type'        => 'write',
+        'capabilities' => 'local/targetzenit:push',
+        'ajax'        => false,
+    ],
     'local_targetzenit_push_murojaat' => [
         'classname'   => 'local_targetzenit\\external\\push_murojaat',
         'methodname'  => 'execute',

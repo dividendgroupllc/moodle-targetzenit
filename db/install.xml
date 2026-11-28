@@ -828,5 +828,25 @@
         <INDEX NAME="userid" UNIQUE="false" FIELDS="userid"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="local_targetzenit_checkin" COMMENT="Turniket kirdi-chiqdi — Frappe webhook'idan real vaqtda keladi. Frappe YAGONA MANBA; bu yerda tarix nusxasi + bildirishnoma dublikat eshigi (checkinid unique).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="checkinid" TYPE="char" LENGTH="140" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="useridnumber" TYPE="char" LENGTH="140" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="yonalish" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="otdi" SEQUENCE="false"/>
+        <FIELD NAME="vaqt" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="terminal" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="checkinid" UNIQUE="true" FIELDS="checkinid"/>
+        <INDEX NAME="user_vaqt" UNIQUE="false" FIELDS="userid, vaqt"/>
+        <INDEX NAME="vaqt" UNIQUE="false" FIELDS="vaqt"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>
