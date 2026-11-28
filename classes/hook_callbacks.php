@@ -160,6 +160,17 @@ class hook_callbacks {
             'tzgrades'
         );
 
+        // "KIRDI-CHIQDILARIM" — HAMMAGA (foydalanuvchi talabi, 2026-11-28):
+        // xodim, o'quvchi, direktor — har kim o'z turniket tarixini ko'radi.
+        // Yozuvi yo'q odam sahifada "bu oyda o'tish yo'q" xabarini ko'radi.
+        $nav->add(
+            get_string('kc_title', 'local_targetzenit'),
+            '/local/targetzenit/kirdi_chiqdi.php',
+            \navigation_node::TYPE_CUSTOM,
+            null,
+            'tzkirdichiqdi'
+        );
+
         // "O'qituvchilar sharhi" — o'quvchining (ota-onaning) sahifasi.
         //
         // Shart: shu odam haqida OCHIQ sharh bor. Xodimda bunday qator
@@ -242,6 +253,25 @@ class hook_callbacks {
             get_string('mypayroll', 'local_targetzenit'),
             null,
             new \core\output\pix_icon('i/payment', '')
+        ));
+    }
+
+    /**
+     * Avatar menyusiga "Kirdi-chiqdilarim" — HAMMAGA.
+     *
+     * Odam shaxsiy narsani shu ro'yxatdan qidiradi (oylik izohiga qarang);
+     * turniket tarixi esa oylikdan farqli HAR KIMDA bor bo'lishi mumkin
+     * (xodim ham, o'quvchi ham), shuning uchun shartsiz.
+     */
+    public static function extend_user_menu_kc(\core_user\hook\extend_user_menu $hook): void {
+        if (!isloggedin() || isguestuser()) {
+            return;
+        }
+        $hook->add_menu_item(new \core_user\output\user_action_menu\link(
+            new \core\url('/local/targetzenit/kirdi_chiqdi.php'),
+            get_string('kc_title', 'local_targetzenit'),
+            null,
+            new \core\output\pix_icon('i/duration', '')
         ));
     }
 }

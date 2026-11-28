@@ -121,6 +121,21 @@ function local_targetzenit_extend_navigation(global_navigation $navigation) {
     //
     // Shart: oylik ma'lumoti BOR odam. O'quvchi va ota-onada bunday qator
     // bo'lmaydi, shuning uchun ularga havola chiqmaydi.
+    // "Kirdi-chiqdilarim" — har kimning O'Z turniket tarixi (xodim ham,
+    // o'quvchi ham, ma'mur ham). HAMMAGA ko'rinadi (foydalanuvchi talabi,
+    // 2026-11-28): yozuvi yo'q odam sahifada "bu oyda o'tish yo'q" xabarini
+    // ko'radi — havolani yashirish uni "panel yo'q" deb o'ylashga majbur qilardi.
+    $kc = navigation_node::create(
+        get_string('kc_title', 'local_targetzenit'),
+        new moodle_url('/local/targetzenit/kirdi_chiqdi.php'),
+        navigation_node::TYPE_CUSTOM,
+        null,
+        'tzkirdichiqdi',
+        new pix_icon('i/duration', '')
+    );
+    $kc->showinflatnavigation = true;
+    $navigation->add_node($kc);
+
     if (\local_targetzenit\payroll::has_any((int) $USER->id)) {
         $oylik = navigation_node::create(
             get_string('mypayroll', 'local_targetzenit'),

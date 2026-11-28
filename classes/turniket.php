@@ -94,6 +94,32 @@ class turniket {
                 'topilmadi' => $topilmadi, 'xabar' => $xabar];
     }
 
+    // =============================================================== O'QISH
+
+    /** Bu odamning turniket yozuvi bormi — menyu havolasi sharti. */
+    public static function has_any(int $userid): bool {
+        global $DB;
+        return $DB->record_exists('local_targetzenit_checkin', ['userid' => $userid]);
+    }
+
+    /**
+     * Bitta odamning BIR OYLIK o'tishlari — vaqt bo'yicha o'sib boradi.
+     *
+     * Oy chegaralari FOYDALANUVCHI vaqt mintaqasida olinadi (epoch'lar UTC,
+     * lekin "26-noyabr" odam uchun o'z mintaqasidagi kun).
+     */
+    public static function oy_rows(int $userid, int $yil, int $oy, \stdClass $user): array {
+        global $DB;
+        $tz = \core_date::get_user_timezone_object($user);
+        $boshi = (new \DateTime(sprintf('%04d-%02d-01 00:00:00', $yil, $oy), $tz))->getTimestamp();
+        $keyin = $oy == 12 ? [$yil + 1, 1] : [$yil, $oy + 1];
+        $oxiri = (new \DateTime(sprintf('%04d-%02d-01 00:00:00', $keyin[0], $keyin[1]), $tz))->getTimestamp();
+        return $DB->get_records_select('local_targetzenit_checkin',
+            'userid = :u AND vaqt >= :b AND vaqt < :o',
+            ['u' => $userid, 'b' => $boshi, 'o' => $oxiri],
+            'vaqt ASC, id ASC');
+    }
+
     /**
      * Moodle'ning STANDART bildirishnoma tizimi orqali xabar — egasining
      * O'Z akkauntiga (o'quvchida ota-ona bolasining logini bilan kiradi).

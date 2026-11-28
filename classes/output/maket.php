@@ -227,8 +227,13 @@ class maket {
                 get_string($satr, 'local_targetzenit'),
                 ['class' => 'tz-nav-tab' . ($kalit === $faol ? ' tz-on' : '')]);
         }
-        // O'ngda — oylik (maketdagi shaxsiy burchak)
+        // O'ngda — kirdi-chiqdi va oylik (maketdagi shaxsiy burchak).
+        // Kirdi-chiqdi HAMMAGA ko'rinadi (foydalanuvchi talabi, 2026-11-28).
         echo html_writer::tag('span', '', ['class' => 'tz-top-sp']);
+        echo html_writer::link(
+            new moodle_url('/local/targetzenit/kirdi_chiqdi.php'),
+            get_string('kc_title', 'local_targetzenit'),
+            ['class' => 'tz-nav-tab' . ($faol === 'kirdichiqdi' ? ' tz-on' : '')]);
         echo html_writer::link(new moodle_url('/local/targetzenit/oylik.php'),
             get_string('mypayroll', 'local_targetzenit'),
             ['class' => 'tz-nav-tab' . ($faol === 'oylik' ? ' tz-on' : '')]);

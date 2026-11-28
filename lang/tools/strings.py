@@ -4030,6 +4030,143 @@ S = {
         "Turniket kirdi-chiqdisi",
         "Вход и выход через турникет",
     ),
+    "kc_title": (
+        "My entries and exits",
+        "Kirdi-chiqdilarim",
+        "Мои входы и выходы",
+    ),
+    "kc_sub": (
+        "Every turnstile pass appears here and in a notification the moment it happens",
+        "Turniketdagi har bir o'tishingiz — kelgan zahoti shu yerda va bildirishnomada",
+        "Каждый проход через турникет появляется здесь и в уведомлении сразу же",
+    ),
+    "kc_bugun": (
+        "Today — {$a}",
+        "Bugun — {$a}",
+        "Сегодня — {$a}",
+    ),
+    "kc_bugun_ichkari": (
+        "You are at school now",
+        "Hozir maktabdasiz",
+        "Вы сейчас в школе",
+    ),
+    "kc_bugun_chiqdi": (
+        "You left school today at {$a}",
+        "Bugun maktabdan {$a} da chiqqansiz",
+        "Сегодня вы вышли из школы в {$a}",
+    ),
+    "kc_bugun_yoq": (
+        "You have not passed the turnstile yet today.",
+        "Bugun turniketda hali ko'rinmadingiz.",
+        "Сегодня вы ещё не проходили через турникет.",
+    ),
+    "kc_dan_beri": (
+        "since {$a->vaqt} · inside for {$a->soat}",
+        "{$a->vaqt} dan beri · ichkarida {$a->soat}",
+        "с {$a->vaqt} · внутри {$a->soat}",
+    ),
+    "kc_soatdaq": (
+        "{$a->s} h {$a->d} min",
+        "{$a->s} s {$a->d} d",
+        "{$a->s} ч {$a->d} мин",
+    ),
+    "kc_oy_boyicha": (
+        "{$a} summary",
+        "{$a} bo'yicha",
+        "Итоги за {$a}",
+    ),
+    "kc_kun": (
+        "{$a} days",
+        "{$a} kun",
+        "{$a} дн.",
+    ),
+    "kc_marta": (
+        "{$a} times",
+        "{$a} marta",
+        "{$a} раз",
+    ),
+    "kc_l_kelgan": (
+        "days at school",
+        "maktabda bo'ldingiz",
+        "дней в школе",
+    ),
+    "kc_l_ortkirish": (
+        "average entry",
+        "o'rtacha kirish",
+        "средний вход",
+    ),
+    "kc_l_ortchiqish": (
+        "average exit",
+        "o'rtacha chiqish",
+        "средний выход",
+    ),
+    "kc_l_kech": (
+        "entries after 09:00",
+        "09:00 dan kech kirish",
+        "входов после 09:00",
+    ),
+    "kc_l_ortich": (
+        "average time inside",
+        "o'rtacha ichkarida",
+        "в среднем внутри",
+    ),
+    "kc_t_sana": ("Date", "Sana", "Дата"),
+    "kc_t_otishlar": ("Passes", "O'tishlar", "Проходы"),
+    "kc_t_birinchi": ("First entry", "Birinchi kirish", "Первый вход"),
+    "kc_t_oxirgi": ("Last exit", "Oxirgi chiqish", "Последний выход"),
+    "kc_t_ichkarida": ("Inside", "Ichkarida", "Внутри"),
+    "kc_t_holat": ("Status", "Holat", "Статус"),
+    "kc_b_kech": (
+        "late entry {$a}",
+        "kech kirish {$a}",
+        "поздний вход {$a}",
+    ),
+    "kc_b_erta": (
+        "early exit {$a}",
+        "erta chiqish {$a}",
+        "ранний выход {$a}",
+    ),
+    "kc_b_dam": (
+        "day off",
+        "dam olish kuni",
+        "выходной",
+    ),
+    "kc_b_yoq": (
+        "no passes recorded",
+        "o'tish qayd etilmagan",
+        "проходов не было",
+    ),
+    "kc_b_ichkari": (
+        "at school",
+        "maktabda",
+        "в школе",
+    ),
+    "kc_hali": (
+        "still inside",
+        "hali ichkarida",
+        "ещё внутри",
+    ),
+    "kc_bugun_lbl": ("today", "bugun", "сегодня"),
+    "kc_nodata": (
+        "No turnstile passes recorded in this month.",
+        "Bu oyda turniketda o'tish qayd etilmagan.",
+        "В этом месяце проходов через турникет не было.",
+    ),
+    "kc_izoh": (
+        "Source: Face ID turnstile — every pass is recorded the moment it happens and "
+        "also arrives as a notification. History starts from 26 November 2026. "
+        "\"Inside\" is the time between the first entry and the last exit; it is not "
+        "shown for days without a recorded exit.",
+        "Manba: Face ID turniket — har o'tish kelgan zahoti yoziladi va alohida "
+        "bildirishnoma bo'lib boradi. Tarix 2026-yil 26-noyabrdan boshlab yuritiladi. "
+        "«Ichkarida» — birinchi kirish bilan oxirgi chiqish orasi; chiqish qayd "
+        "etilmagan kunda ko'rsatilmaydi.",
+        "Источник: турникет Face ID — каждый проход записывается сразу и приходит "
+        "отдельным уведомлением. История ведётся с 26 ноября 2026 года. «Внутри» — "
+        "время между первым входом и последним выходом; в дни без зафиксированного "
+        "выхода не показывается.",
+    ),
+
     "tz_turniket_subject_kirdi": (
         "Entered school at {$a->soat}",
         "Maktabga kirdingiz — {$a->soat}",
