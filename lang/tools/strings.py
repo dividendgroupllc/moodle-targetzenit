@@ -4105,6 +4105,69 @@ S = {
         "09:00 dan kech kirish",
         "входов после 09:00",
     ),
+    "kk_title": (
+        "Turnstile — day overview",
+        "Turniket — kun paneli",
+        "Турникет — панель дня",
+    ),
+    "kk_sub": (
+        "Everyone's entries and exits for one day. Click a name for the personal history.",
+        "Bir kunda hammaning kirdi-chiqdisi. Ism bosilsa — shaxsiy tarix ochiladi.",
+        "Входы и выходы всех за один день. Нажмите имя — откроется личная история.",
+    ),
+    "kk_p_jami": (
+        "seen at the turnstile: {$a}",
+        "turniketda ko'ringan: {$a}",
+        "прошли через турникет: {$a}",
+    ),
+    "kk_p_xodim": (
+        "staff: {$a}",
+        "xodim: {$a}",
+        "сотрудники: {$a}",
+    ),
+    "kk_p_oquvchi": (
+        "students: {$a}",
+        "o'quvchi: {$a}",
+        "ученики: {$a}",
+    ),
+    "kk_p_ichkari": (
+        "inside now: {$a}",
+        "hozir ichkarida: {$a}",
+        "сейчас внутри: {$a}",
+    ),
+    "kk_p_kech": (
+        "staff late: {$a}",
+        "kechikkan xodim: {$a}",
+        "опоздавших сотрудников: {$a}",
+    ),
+    "kk_qidiruv": (
+        "Search by name...",
+        "Ism bo'yicha qidiruv...",
+        "Поиск по имени...",
+    ),
+    "kk_f_hamma": ("All", "Hammasi", "Все"),
+    "kk_f_xodim": ("Staff", "Xodim", "Сотрудник"),
+    "kk_f_oquvchi": ("Student", "O'quvchi", "Ученик"),
+    "kk_f_kech": ("Late", "Kechikkan", "Опоздавшие"),
+    "kk_t_kim": ("Person", "Kim", "Кто"),
+    "kk_akkauntsiz": (
+        "no account",
+        "akkauntsiz",
+        "без аккаунта",
+    ),
+    "kk_nodata": (
+        "No turnstile passes recorded on this day.",
+        "Bu kunda turniketda o'tish qayd etilmagan.",
+        "В этот день проходов через турникет не было.",
+    ),
+    "kk_izoh": (
+        "Only people who passed the turnstile on this day are listed. Late = staff "
+        "whose first pass was after 09:00 (students are never flagged).",
+        "Ro'yxatda faqat shu kuni turniketdan o'tganlar bor. Kechikkan = birinchi "
+        "o'tishi 09:00 dan keyin bo'lgan XODIM (o'quvchiga belgi qo'yilmaydi).",
+        "В списке только те, кто проходил турникет в этот день. Опоздавший — "
+        "СОТРУДНИК с первым проходом после 09:00 (ученикам метка не ставится).",
+    ),
     "kc_l_ortich": (
         "average time inside",
         "o'rtacha ichkarida",

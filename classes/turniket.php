@@ -121,6 +121,30 @@ class turniket {
     }
 
     /**
+     * BIR KUNNING HAMMA o'tishlari — rahbariyat kun paneli uchun.
+     *
+     * Har qator user ma'lumoti bilan birga keladi (ism, idnumber). Akkaunti
+     * topilmagan (userid=0) qatorlar ham qaytadi — ular panelda "akkauntsiz"
+     * bo'lib ko'rinadi, yashirilsa rahbar ularni umuman bilmay qolardi.
+     */
+    public static function kun_rows_all(int $yil, int $oy, int $kun,
+                                        \stdClass $foruser): array {
+        global $DB;
+        $tz = \core_date::get_user_timezone_object($foruser);
+        $boshi = (new \DateTime(sprintf('%04d-%02d-%02d 00:00:00', $yil, $oy, $kun), $tz))
+            ->getTimestamp();
+        $oxiri = $boshi + 24 * 3600;
+        return $DB->get_records_sql(
+            "SELECT c.id, c.userid, c.useridnumber, c.yonalish, c.vaqt, c.terminal,
+                    u.firstname, u.lastname
+               FROM {local_targetzenit_checkin} c
+          LEFT JOIN {user} u ON u.id = c.userid AND u.deleted = 0
+              WHERE c.vaqt >= :b AND c.vaqt < :o
+           ORDER BY c.vaqt ASC, c.id ASC",
+            ['b' => $boshi, 'o' => $oxiri]);
+    }
+
+    /**
      * Moodle'ning STANDART bildirishnoma tizimi orqali xabar — egasining
      * O'Z akkauntiga (o'quvchida ota-ona bolasining logini bilan kiradi).
      *

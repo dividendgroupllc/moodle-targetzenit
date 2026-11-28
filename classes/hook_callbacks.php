@@ -64,6 +64,15 @@ class hook_callbacks {
                 null,
                 'tzdirektor'
             );
+            // Turniket kun paneli — rahbariyat bir kunda HAMMANING
+            // kirdi-chiqdisini ko'radi (shaxsiy sahifadan farqli).
+            $nav->add(
+                get_string('kk_title', 'local_targetzenit'),
+                '/local/targetzenit/kirdi_chiqdi_kun.php',
+                \navigation_node::TYPE_CUSTOM,
+                null,
+                'tzkirdikun'
+            );
         }
 
         // "OTA-ONA MUROJAATLARI" — CEO, direktor va zavuch uchun.
