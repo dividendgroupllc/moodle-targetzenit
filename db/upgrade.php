@@ -1631,6 +1631,37 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120110, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026120112) {
+
+        // --- SARF JURNALI TA'MIRI (2026-12-01 kechqurun) ---
+        //
+        // 0.77.1 parseri interactions API'ning kalitlarini (total_input_tokens,
+        // total_output_tokens, total_thought_tokens) tanimay, faqat jami
+        // tokenni yozgan — kirish/chiqish 0 qolib, taxminiy narx $0 chiqardi.
+        // Parser tuzatildi; shu paytgacha yozilgan qatorlar esa TAXMINIY
+        // taqsimlanadi (narx ustuni ishlashi uchun yetarli aniqlik):
+        //   transcribe — kirish ≈ audio soniyasi x 32 + prompt (~300);
+        //   analyse    — kirish ≈ 65% (katta prompt + transkript);
+        //   boshqalar  — kirish ≈ 80% (rasm/matn, javob qisqa).
+        // Qolgani chiqishga yoziladi (fikrlash bilan birga chiqish narxida
+        // billing bo'lgani uchun ajratish shart emas).
+        $sh = "intokens = 0 AND outtokens = 0 AND thinktokens = 0 AND totaltokens > 0";
+        $DB->execute("UPDATE {local_targetzenit_aiusage}
+                         SET intokens = LEAST(totaltokens, audiosec * 32 + 300),
+                             outtokens = GREATEST(totaltokens - (audiosec * 32 + 300), 0)
+                       WHERE maqsad = 'transcribe' AND {$sh}");
+        $DB->execute("UPDATE {local_targetzenit_aiusage}
+                         SET intokens = FLOOR(totaltokens * 0.65),
+                             outtokens = totaltokens - FLOOR(totaltokens * 0.65)
+                       WHERE maqsad = 'analyse' AND {$sh}");
+        $DB->execute("UPDATE {local_targetzenit_aiusage}
+                         SET intokens = FLOOR(totaltokens * 0.80),
+                             outtokens = totaltokens - FLOOR(totaltokens * 0.80)
+                       WHERE maqsad NOT IN ('transcribe', 'analyse') AND {$sh}");
+
+        upgrade_plugin_savepoint(true, 2026120112, 'local', 'targetzenit');
+    }
+
     return true;
 }
 

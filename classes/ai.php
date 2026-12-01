@@ -868,10 +868,17 @@ class ai {
         if (!is_array($j)) {
             return $top;
         }
+        // Interactions API (2026-12-01 da prodda tekshirilgan):
+        //   usage.total_input_tokens / total_output_tokens / total_thought_tokens
+        // generateContent: usageMetadata.promptTokenCount / candidatesTokenCount /
+        //   thoughtsTokenCount. Ikkala avlod ham shu xaritada.
         $xarita = [
             'prompttokencount' => 'in', 'inputtokens' => 'in', 'prompttokens' => 'in',
+            'totalinputtokens' => 'in',
             'candidatestokencount' => 'out', 'outputtokens' => 'out', 'completiontokens' => 'out',
+            'totaloutputtokens' => 'out',
             'thoughtstokencount' => 'think', 'thinkingtokens' => 'think', 'reasoningtokens' => 'think',
+            'totalthoughttokens' => 'think',
             'totaltokencount' => 'total', 'totaltokens' => 'total',
         ];
         $yur = function ($a) use (&$yur, &$top, $xarita) {
@@ -926,13 +933,28 @@ class ai {
         'gemini-3.5-flash-lite' => ['in' => 0.30, 'out' => 2.50],
     ];
 
-    /** Bitta yozuv (yoki yig'indi) uchun taxminiy narx, $. */
-    public static function narx(string $model, int $in, int $out, int $think): ?float {
+    /**
+     * 2027-01-01 00:00 (Asia/Tashkent) — Google e'lon qilgan tarif 2x
+     * oshishi kuni. NARXLAR 2026 tarifida turadi, shu chegaradan keyingi
+     * sarf 2 ga ko'paytiriladi. Google boshqacha o'zgartirsa — NARXLAR va
+     * shu koeffitsientni yangilash kerak.
+     */
+    const NARX_2X_DAN = 1798743600;
+
+    /**
+     * Bitta yozuv (yoki yig'indi) uchun taxminiy narx, $.
+     *
+     * @param int $vaqt sarf qachon bo'lgan (epoch) — tarif davri shundan
+     *                  aniqlanadi; 0 = hozirgi vaqt.
+     */
+    public static function narx(string $model, int $in, int $out, int $think,
+                                int $vaqt = 0): ?float {
         $t = self::NARXLAR[$model] ?? null;
         if (!$t) {
             return null;
         }
-        return $in / 1e6 * $t['in'] + ($out + $think) / 1e6 * $t['out'];
+        $koef = ($vaqt ?: time()) >= self::NARX_2X_DAN ? 2.0 : 1.0;
+        return ($in / 1e6 * $t['in'] + ($out + $think) / 1e6 * $t['out']) * $koef;
     }
 
     /**

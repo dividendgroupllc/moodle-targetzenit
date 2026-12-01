@@ -54,7 +54,8 @@ $sarf = $DB->get_records_sql("
            SUM(intokens) AS kirish,
            SUM(outtokens) AS chiqish,
            SUM(thinktokens) AS fikrlash,
-           SUM(totaltokens) AS jami
+           SUM(totaltokens) AS jami,
+           MAX(timecreated) AS oxirgi
       FROM {local_targetzenit_aiusage}
   GROUP BY FLOOR((timecreated + " . TZ_SILJISH . ") / 86400), model
   ORDER BY kun DESC");
@@ -98,7 +99,8 @@ foreach ($sarf as $s) {
     $q->chiqish += $s->chiqish;
     $q->fikrlash += $s->fikrlash;
     $q->jami += $s->jami;
-    $n = ai::narx($s->model, (int) $s->kirish, (int) $s->chiqish, (int) $s->fikrlash);
+    $n = ai::narx($s->model, (int) $s->kirish, (int) $s->chiqish, (int) $s->fikrlash,
+        (int) $s->oxirgi);
     if ($n === null) {
         $q->narxbor = false;   // noma'lum model — narx ko'rsatilmaydi
     } else {
@@ -132,12 +134,13 @@ $karta = function (int $dansek) use ($DB, $endi): \stdClass {
     $narx = 0.0;
     $bor = true;
     $modellar = $DB->get_records_sql("
-        SELECT model, SUM(intokens) i, SUM(outtokens) o, SUM(thinktokens) t
+        SELECT model, SUM(intokens) i, SUM(outtokens) o, SUM(thinktokens) t,
+               MAX(timecreated) oxirgi
           FROM {local_targetzenit_aiusage}" .
         ($dansek ? ' WHERE timecreated >= ' . ($endi - $dansek) : '') .
         ' GROUP BY model');
     foreach ($modellar as $m) {
-        $n = ai::narx($m->model, (int) $m->i, (int) $m->o, (int) $m->t);
+        $n = ai::narx($m->model, (int) $m->i, (int) $m->o, (int) $m->t, (int) $m->oxirgi);
         if ($n === null) {
             $bor = false;
         } else {
@@ -278,7 +281,8 @@ foreach ($darslar as $d) {
     }
     // Narx: dars so'rovlari turli modellarda bo'lishi mumkin, soddalik uchun
     // asosiy model tarifi bilan taxmin qilamiz (farq arzimas).
-    $n = ai::narx('gemini-3.8-flash', (int) $d->kirish, (int) $d->chiqish, (int) $d->fikrlash);
+    $n = ai::narx('gemini-3.8-flash', (int) $d->kirish, (int) $d->chiqish,
+        (int) $d->fikrlash, (int) $d->vaqt);
     echo html_writer::tag('tr',
         html_writer::tag('td', s((string) ($d->sana ?: userdate((int) $d->vaqt, '%Y-%m-%d'))))
         . html_writer::tag('td', $nom)
