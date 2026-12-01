@@ -1058,43 +1058,21 @@ class ai {
         return ['kod' => $kod] + $xarita[$kod];
     }
 
-    /** Tahlil qo'llab-quvvatlanadigan tillar. */
-    const TILLAR = ['uz', 'ru', 'en'];
-
     /**
-     * Tahlildagi ERKIN MATN maydonlarini ajratib olish (tarjima uchun).
-     *
-     * Faqat matn: ball, metrika va kodlar tarjima qilinmaydi — ular hamma
-     * tilda BIR XIL bo'lishi SHART, aks holda ingliz va o'zbek tilida
-     * boshqa-boshqa baho ko'rinardi.
+     * Tahlil qo'llab-quvvatlanadigan tillar (tahlil_tili() xaritasi bilan mos).
+     * 2026-12-01 dan tahlil FAQAT o'qituvchining interfeys tilida yoziladi,
+     * boshqa tillarga avto-tarjima yo'q.
      */
-    protected static function matn_maydonlari(array $javob): array {
-        $m = [
-            'summary' => (string) ($javob['summary'] ?? ''),
-            'learned' => array_values((array) ($javob['learned'] ?? [])),
-            'wellbeing_notes' => array_values((array) ($javob['wellbeing_notes'] ?? [])),
-            'recommendations' => array_values((array) ($javob['recommendations'] ?? [])),
-            'cats' => [],
-        ];
-        foreach ((array) ($javob['categories'] ?? []) as $c) {
-            $kod = (string) ($c['code'] ?? '');
-            if ($kod === '') {
-                continue;
-            }
-            $m['cats'][$kod] = array_filter([
-                'actual_topic' => (string) ($c['actual_topic'] ?? ''),
-                'evidence' => (string) ($c['evidence'] ?? ''),
-                'advice' => (string) ($c['advice'] ?? ''),
-            ], function ($v) {
-                return $v !== '';
-            });
-        }
-        return $m;
-    }
+    const TILLAR = ['uz', 'ru', 'en'];
 
     /**
      * Tarjima qilingan matnni tahlil massiviga qaytarib joylash.
      * Ball va metrikalar TEGILMAYDI.
+     *
+     * 2026-12-01 dan yangi tahlilga tarjima YARATILMAYDI (foydalanuvchi
+     * qarori: tahlil faqat o'qituvchining interfeys tilida — 2 ta qo'shimcha
+     * pullik so'rov tejaladi). Bu funksiya ESKI tahlillarning saqlangan
+     * `analysis_i18n` nusxalarini ko'rsatish uchun qoladi (`for_lesson()`).
      */
     protected static function matnni_joylash(array $javob, array $t): array {
         foreach (['summary', 'learned', 'wellbeing_notes', 'recommendations'] as $k) {
@@ -1115,65 +1093,6 @@ class ai {
             }
         }
         return $javob;
-    }
-
-    /**
-     * Tahlil matnini BOSHQA TILGA o'girish — ALOHIDA so'rov.
-     *
-     * NEGA ALOHIDA (asosiy so'rovga qo'shib yuborilmaydi):
-     *   - asosiy tahlil javobi hozir ham ~19 KB; uch tilni bitta javobga
-     *     siqsak, model javob uzunligi chegarasiga urilib matnni O'RTASIDAN
-     *     KESADI — transkript bilan 0.13.0 da aynan shu bo'lgan;
-     *   - bu so'rov yiqilsa tahlil ASOSIY TILIDA ishlaydi, shunchaki o'sha
-     *     til yo'q bo'ladi (xavfsiz degradatsiya);
-     *   - faqat MATN yuboriladi, ball/metrika emas — so'rov kichik va arzon.
-     *
-     * @return array|null tarjima qilingan matn maydonlari yoki null
-     */
-    protected static function tarjima(array $javob, string $maqsad): ?array {
-        $til = self::til_tavsifi($maqsad);
-        if (!$til) {
-            return null;
-        }
-        $matn = self::matn_maydonlari($javob);
-        if (($matn['summary'] ?? '') === '') {
-            return null;
-        }
-
-        $prompt = "Quyida O'ZBEKISTONdagi maktabda o'tilgan darsning metodik "
-            . "tahlili JSON ko'rinishida berilgan.\n\n"
-            . "Vazifa: QIYMATLARDAGI matnni " . $til['nom'] . " o'gir.\n\n"
-            . "QAT'IY QOIDALAR:\n"
-            . "- JSON TUZILISHI o'zgarmaydi: kalitlar, massiv uzunliklari, "
-            . "kategoriya kodlari AYNAN o'sha qoladi;\n"
-            . "- KALITLARNI tarjima qilma (summary, learned, cats, evidence... "
-            . "ingliz tilida qoladi);\n"
-            . "- raqam, foiz va [MM:SS] belgilarini O'ZGARTIRMA;\n"
-            . "- transkriptdan olingan qo'shtirnoq ichidagi KO'CHIRMA asl tilida "
-            . "qoladi, atrofidagi izoh esa " . $til['yozuv'] . " bo'ladi;\n"
-            . "- hech narsa qo'shma va tushirib qoldirma — bu TARJIMA, "
-            . "qayta yozish emas.\n\n"
-            . "FAQAT JSON qaytar:\n"
-            . json_encode($matn, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-
-        try {
-            $javobi = self::so_rov($prompt);
-            return is_array($javobi) ? $javobi : null;
-        } catch (\Throwable $e) {
-            debugging('local_targetzenit: tarjima (' . $maqsad . ') bo\'lmadi — '
-                . $e->getMessage(), DEBUG_DEVELOPER);
-            return null;
-        }
-    }
-
-    /** Til kodining tavsifi (prompt uchun). */
-    protected static function til_tavsifi(string $kod): ?array {
-        $x = [
-            'uz' => ['nom' => "O'ZBEK TILIGA (lotin yozuvida)", 'yozuv' => "o'zbek tilida"],
-            'ru' => ['nom' => 'RUS TILIGA (на русский язык)', 'yozuv' => 'на русском языке'],
-            'en' => ['nom' => 'ENGLISH (into English)', 'yozuv' => 'in English'],
-        ];
-        return $x[$kod] ?? null;
     }
 
     /** Model ro'yxati bo'yicha so'rov: biri yiqilsa keyingisi sinaladi. */
@@ -2223,29 +2142,17 @@ class ai {
         $audio->materialdesc = $materialdesc;
         $audio->analysislang = $tahliltili ?: null;
 
-        // ===== UCH TIL (2026-11-16 talabi)
+        // ===== FAQAT BITTA TIL (2026-12-01 talabi; 2026-11-16 «uch til»
+        // qarorini BEKOR qiladi)
         //
-        // Tahlil ASOSIY tilda yozildi; qolgan ikki tilga ALOHIDA so'rov bilan
-        // o'giriladi va `analysis_i18n` da saqlanadi. Ko'rsatishda
-        // `for_lesson()` ko'ruvchining tilini tanlaydi.
-        //
-        // Ball va metrikalar tarjima qilinmaydi — ular hamma tilda bir xil.
-        // Tarjima yiqilsa tahlil asosiy tilida ishlaydi (xavfsiz degradatsiya).
-        $i18n = [];
-        if ($tahliltili !== '') {
-            self::kontekst((int) $audio->lessonid, 'tarjima');
-            foreach (self::TILLAR as $t) {
-                if ($t === $tahliltili) {
-                    continue;
-                }
-                $tj = self::tarjima($javob, $t);
-                if ($tj) {
-                    $i18n[$t] = $tj;
-                }
-            }
-        }
-        $audio->analysis_i18n = $i18n
-            ? json_encode($i18n, JSON_UNESCAPED_UNICODE) : null;
+        // Tahlil o'qituvchining Moodle interfeys tilida yoziladi va SHU
+        // TILDA qoladi. Oldin qolgan ikki tilga ham alohada so'rov bilan
+        // o'girilardi — bu har darsga 2 ta qo'shimcha PULLIK so'rov edi
+        // (26$ hodisasidan keyingi tejov). Eski tahlillarning saqlangan
+        // tarjimalari (`analysis_i18n`) ko'rsatishda ishlayveradi
+        // (`for_lesson()`), yangi tahlilga esa tarjima YARATILMAYDI:
+        // boshqa tildagi ko'ruvchi tahlilni yozilgan tilida ko'radi.
+        $audio->analysis_i18n = null;
         $audio->aimodel = \core_text::substr($model, 0, 64);
         $audio->aierror = null;
         $audio->analysedat = time();

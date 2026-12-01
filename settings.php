@@ -79,7 +79,24 @@ if ($hassiteconfig) {
         get_string('ai_perrun', 'local_targetzenit'),
         get_string('ai_perrun_desc', 'local_targetzenit'), 3, PARAM_INT));
 
+    // 2026-12-01 (26$ hodisasi): xatoli dars avto-tahlilga ko'pi bilan shuncha
+    // marta olinadi, keyin doimiy yopiladi (jim dars esa 1-urinishdayoq).
+    $settings->add(new admin_setting_configtext('local_targetzenit/aimaxretries',
+        'AI: urinishlar chegarasi',
+        'Xato bergan dars avto-tahlilga ko\'pi bilan necha marta olinadi. '
+        . 'Chegaradan keyin faqat administrator qo\'lda yurgiza oladi.',
+        3, PARAM_INT));
+
     $ADMIN->add('localplugins', $settings);
+
+    // AI token sarfi hisoboti — qaysi kuni/haftada/oyda qancha token ketdi,
+    // qaysi dars qancha yedi (faqat sayt ma'muri).
+    $ADMIN->add('localplugins', new admin_externalpage(
+        'local_targetzenit_aisarf',
+        'Target Zenit: AI sarfi (token)',
+        new moodle_url('/local/targetzenit/aisarf.php'),
+        'moodle/site:config'
+    ));
 
     // Gradebook integratsiyasi holati — baholar Moodle'ning o'z gradebook'iga
     // tushayotganini tekshirish va yetishmaganlarini ko'chirish.
