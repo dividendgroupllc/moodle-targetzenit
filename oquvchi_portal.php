@@ -293,6 +293,7 @@ case 'baho':
 // ================================================================== DAVOMAT
 case 'davomat':
     echo html_writer::div($t('oq_nav_davomat'), 'tzp-h1');
+    echo html_writer::div($t('oq_privacy'), 'tzp-sub');
     $termidx = $joriy_term();
     $term = $terms[$termidx] ?? null;
     $fanlar = $term ? student_view::grades($uid, $term->startdate, $term->enddate) : [];
@@ -303,40 +304,83 @@ case 'davomat':
             $tot[$k] += (int) $v['davomat'][$k];
         }
     }
-    $keldi = $tot['jami'] - $tot['absent'] - $tot['excused'] - $tot['late'];
+    $pct = $tot['jami']
+        ? round(($tot['jami'] - $tot['absent'] - $tot['excused']) / $tot['jami'] * 100) : null;
+
+    // 4 plita: umumiy % · kelmagan · kechikkan · sababli.
     $tile = fn($n, $lab, $cls = '') => html_writer::div(
         html_writer::tag('span', (string) $n, ['class' => 'tz-stat-num'])
         . html_writer::tag('span', $lab, ['class' => 'tz-stat-lab']), 'tz-stat ' . $cls);
     echo html_writer::div(
-        $tile(max(0, $keldi), $t('att_present'), 'tz-stat-ok')
+        $tile($pct !== null ? $pct . '%' : '—', $t('oq_att_overall'),
+            $pct !== null && $pct >= 90 ? 'tz-stat-ok' : ($pct !== null && $pct < 80 ? 'tz-stat-warn' : ''))
+        . $tile($tot['absent'], $t('oq_att_missed'), $tot['absent'] ? 'tz-stat-warn' : '')
         . $tile($tot['late'], $t('att_late'))
-        . $tile($tot['excused'], $t('att_excused'))
-        . $tile($tot['absent'], $t('att_absent'), $tot['absent'] ? 'tz-stat-warn' : ''),
+        . $tile($tot['excused'], $t('att_excused')),
         'tz-statgrid');
 
-    if ($fanlar) {
+    // Holat pill ma'lumoti.
+    $attinfo = [
+        'present' => [$t('att_present'), 'tz-pill-g'],
+        'absent' => [$t('att_absent'), 'tz-pill-r'],
+        'late' => [$t('att_late'), 'tz-pill-a'],
+        'excused' => [$t('att_excused'), 'tz-pill'],
+    ];
+
+    echo html_writer::start_div('tzp-cols');
+
+    // CHAP: oxirgi yozuvlar.
+    echo html_writer::start_div('tz-oqp-left');
+    echo html_writer::start_div('tzp-card');
+    echo html_writer::div($t('oq_att_recent'), 'tzp-h3');
+    $recent = $term ? student_view::davomat_recent($uid, $term->startdate, $term->enddate, 15) : [];
+    if (!$recent) {
+        echo html_writer::div($t('mg_nogrades'), 'tzp-sub');
+    } else {
         $rows = '';
-        foreach ($fanlar as $v) {
-            $d = $v['davomat'];
+        foreach ($recent as $r) {
+            [$lab, $cls] = $attinfo[$r->attendance] ?? [$r->attendance, ''];
             $rows .= html_writer::tag('tr',
-                html_writer::tag('td', html_writer::tag('b', format_string($v['course']->fullname ?? '')))
-                . html_writer::tag('td', (string) $d['jami'])
-                . html_writer::tag('td', (string) $d['absent'])
-                . html_writer::tag('td', (string) $d['excused'])
-                . html_writer::tag('td', (string) $d['late']));
+                html_writer::tag('td', s(userdate(strtotime($r->lessondate), '%d-%b, %a')))
+                . html_writer::tag('td', (string) (int) $r->lessonno)
+                . html_writer::tag('td', format_string($r->coursename))
+                . html_writer::tag('td', html_writer::tag('span', $lab, ['class' => 'tz-pill ' . $cls])));
         }
         echo html_writer::div(html_writer::tag('table',
             html_writer::tag('thead', html_writer::tag('tr',
-                html_writer::tag('th', $t('subject'))
-                . html_writer::tag('th', $t('att_total'))
-                . html_writer::tag('th', $t('att_absent'))
-                . html_writer::tag('th', $t('att_excused'))
-                . html_writer::tag('th', $t('att_late'))))
+                html_writer::tag('th', $t('mg_date'))
+                . html_writer::tag('th', $t('oq_para'))
+                . html_writer::tag('th', $t('subject'))
+                . html_writer::tag('th', $t('oq_att_holat'))))
             . html_writer::tag('tbody', $rows),
-            ['class' => 'tz-dir-table']), 'tz-dir-tablewrap');
-    } else {
-        echo html_writer::div($t('mg_nogrades'), 'tz-dir-none');
+            ['class' => 'tz-dir-table']), 'tz-scroll');
     }
+    echo html_writer::end_div();
+    echo html_writer::end_div();   // left
+
+    // O'NG: fan bo'yicha % + eslatma.
+    echo html_writer::start_div('tz-oqp-right');
+    echo html_writer::start_div('tzp-card');
+    echo html_writer::div($t('oq_att_bysubject'), 'tzp-h3');
+    if (!$fanlar) {
+        echo html_writer::div($t('mg_nogrades'), 'tzp-sub');
+    } else {
+        foreach ($fanlar as $v) {
+            $d = $v['davomat'];
+            $sp = $d['jami']
+                ? round(($d['jami'] - $d['absent'] - $d['excused']) / $d['jami'] * 100) : 100;
+            echo html_writer::div(
+                html_writer::tag('span', format_string($v['course']->fullname ?? ''))
+                . html_writer::tag('b', $sp < 90
+                    ? html_writer::tag('span', $sp . '%', ['class' => 'tz-pill tz-pill-a'])
+                    : $sp . '%'), 'tz-kv');
+        }
+    }
+    echo html_writer::end_div();
+    echo html_writer::div($t('oq_att_note'), 'tzp-note');
+    echo html_writer::end_div();   // right
+
+    echo html_writer::end_div();   // cols
     break;
 
 // ================================================================= VAZIFALAR
@@ -378,45 +422,48 @@ case 'vaz':
 
 // ============================================================ DARS JADVALI
 case 'jadval':
-    echo html_writer::div($t('timetable'), 'tzp-h1');
-    echo html_writer::div($t('oq_jadval_sub'), 'tzp-sub');
-    $slots = [];
-    foreach (timetable::groups_of($uid, $year) as $gk) {
-        foreach (timetable::for_group($year, $gk) as $sl) {
-            $slots[(int) $sl->id] = $sl;      // id bo'yicha dedupe
-        }
-    }
-    if (!$slots) {
+    echo html_writer::div($t('oq_jadval_h1'), 'tzp-h1');
+    echo html_writer::div($t('oq_jadval_sub2'), 'tzp-sub');
+    // Joriy hafta (Du–Sh) — _slot dan (haqiqiy jadval, o'zgarishlar bilan).
+    $monday = date('Y-m-d', strtotime('monday this week'));
+    $saturday = date('Y-m-d', strtotime('monday this week +5 days'));
+    $hafta = student_view::hafta($uid, $year, $monday, $saturday);
+    if (!$hafta) {
         echo html_writer::div($t('oq_no_jadval'), 'tz-dir-none');
         break;
     }
-    $grid = []; $days = []; $maxl = 0;
-    foreach ($slots as $sl) {
-        $d = (int) $sl->dayno; $l = (int) $sl->lessonno;
+    $bugundno = (int) date('N');
+    $grid = []; $days = []; $times = [];
+    foreach ($hafta as $sl) {
+        $l = (int) $sl->lessonno; $d = (int) $sl->dayno;
         $grid[$l][$d][] = $sl;
-        $days[$d] = $sl->dayname ?: timetable::kun_nomi($d);
-        $maxl = max($maxl, $l);
+        $days[$d] = timetable::kun_nomi($d);
+        if (empty($times[$l]) && $sl->starttime) {
+            $times[$l] = $sl->starttime;
+        }
     }
-    ksort($days);
-    $head = html_writer::tag('th', $t('oq_para'));
-    foreach ($days as $dn) {
-        $head .= html_writer::tag('th', s($dn));
+    ksort($days); ksort($grid);
+    $bug = fn($d) => $d === $bugundno ? ['style' => 'background:var(--tzp-brand-bg,#e6f2ef)'] : [];
+    $head = html_writer::tag('th', $t('oq_time'));
+    foreach ($days as $d => $dn) {
+        $head .= html_writer::tag('th', s($dn), $bug($d));
     }
     $body = '';
-    for ($l = 1; $l <= $maxl; $l++) {
-        if (empty($grid[$l])) {
-            continue;
-        }
-        $tr = html_writer::tag('td', html_writer::tag('b', (string) $l));
+    foreach ($grid as $l => $perday) {
+        $tr = html_writer::tag('td',
+            html_writer::tag('b', !empty($times[$l]) ? s($times[$l]) : (string) $l)
+            . html_writer::tag('small', ' ' . $t('oq_para') . ' ' . $l));
         foreach ($days as $d => $dn) {
             $cell = '';
-            foreach ($grid[$l][$d] ?? [] as $sl) {
+            foreach ($perday[$d] ?? [] as $sl) {
                 $cell .= html_writer::div(
-                    html_writer::tag('b', format_string($sl->subjectname))
-                    . html_writer::div(trim(($sl->starttime ? s($sl->starttime) . ' · ' : '')
-                        . ($sl->room ? s($sl->room) : '')), 'tz-dl-topic'), 'tz-tt-cell');
+                    html_writer::link(new moodle_url('/local/targetzenit/darsim.php',
+                        ['course' => (int) $sl->courseid, 'date' => $sl->lessondate,
+                         'lessonno' => $l]), format_string($sl->subjectname))
+                    . ($sl->room ? html_writer::tag('small', ' · ' . s($sl->room)) : ''),
+                    'tz-dl-topic');
             }
-            $tr .= html_writer::tag('td', $cell !== '' ? $cell : '·');
+            $tr .= html_writer::tag('td', $cell !== '' ? $cell : '·', $bug($d));
         }
         $body .= html_writer::tag('tr', $tr);
     }

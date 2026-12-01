@@ -4262,4 +4262,14 @@ S = {
     ),
 
     "im_p_noperm": ("You cannot manage this exam.", "Bu imtihonni boshqarish huquqingiz yo'q.", "У вас нет прав управлять этим экзаменом."),
+    "oq_jadval_h1": ("My timetable", "Dars jadvalim", "Моё расписание"),
+    "oq_jadval_sub2": ("Current week · click a lesson to see its details", "Joriy hafta · darsni bosib tafsilotini ko'rasan", "Текущая неделя · нажми на урок для деталей"),
+    "oq_time": ("Time", "Vaqt", "Время"),
+    "oq_att_overall": ("Overall attendance", "Umumiy davomat", "Общая посещаемость"),
+    "oq_att_missed": ("Missed lessons", "Kelmagan dars", "Пропущено"),
+    "oq_att_recent": ("Recent records", "Oxirgi yozuvlar", "Последние записи"),
+    "oq_att_bymonth": ("By month", "Oy bo'yicha", "По месяцам"),
+    "oq_att_bysubject": ("By subject", "Fan bo'yicha", "По предметам"),
+    "oq_att_holat": ("Status", "Holat", "Статус"),
+    "oq_att_note": ("For an excused absence, your parent must have notified the school.", "Sababli kelmaslik uchun ota-onang maktabga xabar bergan bo'lishi kerak.", "Для уважительного пропуска родитель должен уведомить школу."),
 }

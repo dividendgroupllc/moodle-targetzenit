@@ -1561,6 +1561,76 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112810, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026120100) {
+
+        // --- AI RETRY NAZORATI (2026-12-01, 26$ kredit hodisasi) ---
+        //
+        // Ildiz sabab: jim/buzuq dars "tahlil qilinmagan" hisoblanib, har
+        // soat QAYTADAN pullik transkripsiya qilinardi (bo'lak natijalari
+        // keshlanmaydi). 23-30 noyabrda shu tsikl 26$ kreditning katta
+        // qismini yegan. Endi:
+        //   airetries — avto urinishlar soni (chegara: aimaxretries, 3);
+        //   aifinal   — 1 = avto-tahlil DOIMIY to'xtatilgan (jim dars yoki
+        //               chegara tugagan); faqat sayt ma'muri qo'lda ochadi.
+        $table = new xmldb_table('local_targetzenit_audio');
+        $field = new xmldb_field('airetries', XMLDB_TYPE_INTEGER, '5', null,
+            XMLDB_NOTNULL, null, '0', 'aierror');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $field = new xmldb_field('aifinal', XMLDB_TYPE_INTEGER, '2', null,
+            XMLDB_NOTNULL, null, '0', 'airetries');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // MA'LUMOT TA'MIRI:
+        // 1) Hodisa kunida qo'lda `failed` + 'JIM-ARXIV' deb muzlatilgan
+        //    yozuvlar yangi semantikaga o'tadi: status qaytadi, avto-tahlil
+        //    yopiq qoladi (admin tugmasi yana ko'rinadi).
+        $DB->execute("UPDATE {local_targetzenit_audio}
+                         SET status = 'ready', aifinal = 1
+                       WHERE status = 'failed' AND aierror LIKE 'JIM-ARXIV%'");
+        // 2) 2026-11-28 dan OLDIN yaratilib hanuz tahlilsiz qolgan navbat —
+        //    kredit tirik paytida ham kunlab natija bermagan jim/buzuq
+        //    yozuvlar. Ularni yopamiz, aks holda kredit to'ldirilgach tsikl
+        //    yana boshlanadi. (1795806000 = 2026-11-28 00:00 Asia/Tashkent)
+        $DB->execute("UPDATE {local_targetzenit_audio}
+                         SET aifinal = 1
+                       WHERE status = 'ready' AND (analysis IS NULL OR analysis = '')
+                         AND filesize > 0 AND timecreated < 1795806000");
+
+        upgrade_plugin_savepoint(true, 2026120100, 'local', 'targetzenit');
+    }
+
+    if ($oldversion < 2026120110) {
+
+        // --- AI TOKEN SARFI JURNALI (2026-12-01) ---
+        // Har muvaffaqiyatli Gemini so'rovi bitta qator: qaysi dars, nima
+        // maqsadda, qancha kirish/chiqish/fikrlash tokeni. 26$ hodisasidan
+        // keyin sarf endi taxmin emas, o'lchanadigan bo'ldi. Hisobot:
+        // aisarf.php (faqat sayt ma'muri).
+        $t = new xmldb_table('local_targetzenit_aiusage');
+        $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $t->add_field('lessonid', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $t->add_field('maqsad', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'boshqa');
+        $t->add_field('model', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('audiosec', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('intokens', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('outtokens', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('thinktokens', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('totaltokens', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $t->add_index('timecreated', XMLDB_INDEX_NOTUNIQUE, ['timecreated']);
+        $t->add_index('lessonid', XMLDB_INDEX_NOTUNIQUE, ['lessonid']);
+        if (!$dbman->table_exists($t)) {
+            $dbman->create_table($t);
+        }
+
+        upgrade_plugin_savepoint(true, 2026120110, 'local', 'targetzenit');
+    }
+
     return true;
 }
 

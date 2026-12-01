@@ -106,6 +106,42 @@ class student_view {
         return $rows;
     }
 
+    /**
+     * Bir haftadagi darslar — _slot (jadval) dan, o'quvchining kurslari uchun.
+     * Haftalik jadval panjarasi (vaqt × kun) uchun.
+     */
+    public static function hafta(int $userid, string $year, string $start, string $end): array {
+        global $DB;
+        $cids = self::courseids($userid, $year);
+        if (!$cids) {
+            return [];
+        }
+        list($in, $p) = $DB->get_in_or_equal($cids, SQL_PARAMS_NAMED);
+        $p['y'] = $year; $p['a'] = $start; $p['b'] = $end;
+        return array_values($DB->get_records_sql("
+            SELECT s.id, s.courseid, s.lessondate, s.dayno, s.lessonno,
+                   s.subjectname, s.room, s.starttime, s.endtime
+              FROM {local_targetzenit_slot} s
+             WHERE s.academicyear = :y AND s.courseid $in
+               AND s.lessondate >= :a AND s.lessondate <= :b
+          ORDER BY s.lessonno, s.dayno", $p));
+    }
+
+    /** Oxirgi davomat yozuvlari (sana, para, fan, holat) — o'quvchi uchun. */
+    public static function davomat_recent(int $userid, string $start, string $end,
+                                          int $limit = 15): array {
+        global $DB;
+        return array_values($DB->get_records_sql("
+            SELECT r.id, l.lessondate, l.lessonno, l.courseid,
+                   c.fullname AS coursename, r.attendance
+              FROM {local_targetzenit_record} r
+              JOIN {local_targetzenit_lesson} l ON l.id = r.lessonid
+              JOIN {course} c ON c.id = l.courseid
+             WHERE r.userid = :u AND l.lessondate >= :a AND l.lessondate <= :b
+          ORDER BY l.lessondate DESC, l.lessonno DESC",
+            ['u' => $userid, 'a' => $start, 'b' => $end], 0, $limit));
+    }
+
     /** Bitta sanadagi uy vazifalari (sana filtri uchun). */
     public static function homework_on(int $userid, string $year, string $date): array {
         global $DB;

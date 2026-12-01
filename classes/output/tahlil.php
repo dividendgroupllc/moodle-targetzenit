@@ -429,6 +429,17 @@ class tahlil {
                 return $h;
             }
 
+            // Jim/buzuq deb DOIMIY yopilgan yozuv: avto urinilmaydi, tugma
+            // faqat sayt ma'muriga — u bosganda ajax `analyse` to'siqni ochadi.
+            if (!empty($a->aifinal) && !is_siteadmin()) {
+                $h .= \html_writer::tag('div',
+                    'Bu yozuv avtomatik tahlil qilinmaydi — faqat administrator '
+                    . 'qo\'lda yurgiza oladi.', ['class' => 'text-muted small']);
+                $h .= \html_writer::end_div();
+                $h .= \html_writer::end_div();
+                return $h;
+            }
+
             $h .= \html_writer::tag('button', '🤖 Hozir tahlil qilish',
                 ['type' => 'button', 'id' => 'tz-ai-now', 'class' => 'btn btn-primary']);
             $h .= \html_writer::tag('span', '', ['id' => 'tz-ai-holat', 'class' => 'ms-3 fw-bold']);

@@ -134,6 +134,8 @@ try {
             $rec->analysislang = null;
             $rec->materialdesc = null;   // material qayta ko'rib chiqiladi
             $rec->aierror = null;
+            $rec->aifinal = 0;           // qo'lda yurgizish doimiy to'siqni ochadi
+            $rec->airetries = 0;
             $rec->status = 'ready';
             $rec->timemodified = time();
             $DB->update_record('local_targetzenit_audio', $rec);
@@ -154,6 +156,22 @@ try {
             $rec = audio::get($lessonid);
             if (!$rec || $rec->status !== 'ready') {
                 throw new moodle_exception('Tahlil qilinadigan audio yo\'q.');
+            }
+            if (!empty($rec->aifinal)) {
+                // Jim/buzuq deb DOIMIY yopilgan yozuv — faqat sayt ma'muri
+                // ataylab ochadi (2026-12-01 qaror: jim dars avto urinmaydi,
+                // admin kerak bo'lsa o'zi yurgizadi).
+                require_capability('moodle/site:config', context_system::instance());
+                $rec->aifinal = 0;
+                $rec->airetries = 0;
+                $rec->aierror = null;
+                $rec->timemodified = time();
+                $DB->update_record('local_targetzenit_audio', $rec);
+            }
+            if (is_siteadmin()) {
+                // Admin ataylab yurgizdi — kredit pauzasi (402) ochiladi:
+                // to'lov qilinganini tizimdan oldin admin biladi.
+                set_config('aipauseuntil', 0, 'local_targetzenit');
             }
             \local_targetzenit\task\analyse_one::queue($lessonid);
             echo json_encode(['ok' => true, 'navbatda' => true]);
