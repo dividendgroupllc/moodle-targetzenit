@@ -1662,6 +1662,25 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120112, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026120200) {
+
+        // --- LAVOZIMDAN TIZIM ROLLARI (2026-12-02) ---
+        // Yangi `local_targetzenit_push_roles` funksiyasi (db/services.php)
+        // Frappe servisiga biriktiriladi — aks holda Frappe birinchi
+        // chaqiruvda «accessexception» oladi. Jadval/ustun o'zgarishi yo'q.
+        //
+        // TRY/CATCH SHART: web-servis biriktirish — qulaylik, u butun
+        // migratsiyani yiqitmasligi kerak (2026-11-08 tajribasi).
+        try {
+            \local_targetzenit\servis::sinxronla();
+        } catch (\Throwable $e) {
+            mtrace('  OGOHLANTIRISH: web-servis sinxroni o\'tmadi — '
+                . $e->getMessage());
+        }
+
+        upgrade_plugin_savepoint(true, 2026120200, 'local', 'targetzenit');
+    }
+
     return true;
 }
 
