@@ -150,7 +150,11 @@ $chiplar = ['ochiq' => 'mur_f_open', 'Yangi' => 'mur_f_new', 'muddati' => 'mur_f
             'menda' => 'mur_f_mine', 'Yopildi' => 'mur_f_closed', '' => 'mur_f_all'];
 $chip = '';
 foreach ($chiplar as $kod => $kalit) {
-    $chip .= html_writer::link($u($holatlar + ['holat' => $kod]), $t($kalit),
+    // DIQQAT: array_merge, `+` EMAS. PHP'da `$a + $b` chap tomonni ustun
+    // qo'yadi, `$holatlar` ichida esa 'holat' kaliti allaqachon bor edi —
+    // natijada chip bosilganda filtr HECH QACHON o'zgarmasdi («Yopilgan»
+    // bo'sh ko'rinardi, 2026-12-03 da direktor panelida topildi).
+    $chip .= html_writer::link($u(array_merge($holatlar, ['holat' => $kod])), $t($kalit),
         ['class' => 'tz-dir-tab' . ($holat === $kod ? ' tz-on' : '')]);
 }
 echo html_writer::div($chip, 'tz-dir-tabs');

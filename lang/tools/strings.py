@@ -2328,6 +2328,19 @@ S = {
     ),
 
     "bh_actions": ("Actions", "Amallar", "Действия"),
+    "bh_createdby": ("Created by", "Kim yaratgan", "Кем создано"),
+    "bh_excel": ("Excel", "Excel", "Excel"),
+    "bh_excelhint": (
+        "Download results as Excel: group, teacher and every student's "
+        "score by name",
+        "Natijalarni Excel'ga yuklash: guruh, o'qituvchi va har bir "
+        "o'quvchining bali ism-familiyasi bilan",
+        "Скачать результаты в Excel: группа, учитель и балл каждого "
+        "ученика по имени и фамилии",
+    ),
+    "bh_xls_id": ("Student ID", "O'quvchi ID", "ID ученика"),
+    "bh_xls_percent": ("Percent", "Foiz", "Процент"),
+    "bh_xls_notentered": ("Not entered", "Kiritilmagan", "Не введено"),
     "bh_delete": ("Delete", "O'chirish", "Удалить"),
     "bh_cancel": ("Cancel", "Bekor qilish", "Отмена"),
     "bh_deleteq": (
