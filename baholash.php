@@ -380,8 +380,11 @@ if ($amal !== '' && confirm_sesskey()) {
 // Fayl HTTP sarlavhalari bilan yuboriladi, ya'ni sahifa chizila boshlagunga
 // QADAR ishlashi shart. Qamrov sahifadagi bilan bir xil: koordinator hamma
 // guruhni, fan o'qituvchisi faqat o'z guruhlarini oladi (`$mening`).
-if ($view === 'excel' && $id) {
-    exam_export::yukla($id, $mening);   // faylni yuboradi va chiqadi
+if ($view === 'excel') {
+    if ($id) {
+        exam_export::yukla($id, $mening);   // faylni yuboradi va chiqadi
+    }
+    $view = 'royxat';                        // id yo'q — ro'yxatga qaytamiz
 }
 
 if ($portal) {
