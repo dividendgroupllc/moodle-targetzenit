@@ -2,10 +2,10 @@
 // MUROJAATLAR — ota-ona shikoyat/taklifi: ma'lumot qatlami.
 //
 // EGALIK (MUROJAAT_ARXITEKTURA.md 1-bo'lim): murojaatning TUG'ILISHI Frappe'da
-// (kim qachon gaplashdi, kim shikoyat qildi), YURITILISHI esa shu yerda —
-// rahbar ko'radi, komment yozadi, qaror qabul qiladi. Ikki tomonlama yozish
-// yo'q: Frappe manba maydonlarini yuboradi, Moodle yuritish maydonlarini
-// o'zi yozadi, Frappe ularni faqat o'qib ko'rsatadi.
+// (kim qachon gaplashdi, kim shikoyat qildi), YURITILISHI esa IKKI TOMONDA —
+// rahbar qaror/izohni shu yerda ham, Frappe panelida ham yozadi (2026-11-26).
+// Ziddiyat qoidasi (2026-12-03): qaror bo'yicha OXIRGI TAHRIR G'OLIB
+// (`qarorvaqti` solishtiriladi), izohlar append-only, holat faqat oldinga.
 //
 // QOIDA: veb sahifa ham, mobil ilova ham FAQAT shu klassdan oziqlanadi.
 // Ikkinchi SQL yozilsa ikki ko'rinish bir-biridan uzilib ketadi.
@@ -38,19 +38,25 @@ class murojaat {
     const MAX = 4000;
 
     // ------------------------------------------------------------- ruxsatlar
-    /** Joriy foydalanuvchi ko'radigan yo'nalishlar. */
+    /**
+     * Joriy foydalanuvchi ko'radigan yo'nalishlar.
+     *
+     * 2026-12-03 qarori: CEO va Direktor BIR-BIRINING yo'nalishini ham
+     * ko'radi va hal qiladi — bitta rahbar ruxsati IKKALA yo'nalishni ochadi
+     * (Frappe panelidagi `api.rolim()` bilan bir xil qoida). Yo'nalish endi
+     * faqat MARSHRUT (murojaat kimning navbatiga tushadi), to'siq emas.
+     */
     public static function yonalishlar(?\context $context = null): array {
         $context = $context ?: \context_system::instance();
         if (is_siteadmin()) {
             return array_keys(self::CAPS);
         }
-        $out = [];
-        foreach (self::CAPS as $yonalish => $cap) {
+        foreach (self::CAPS as $cap) {
             if (has_capability($cap, $context)) {
-                $out[] = $yonalish;
+                return array_keys(self::CAPS);
             }
         }
-        return $out;
+        return [];
     }
 
     public static function rahbarmi(): bool {
@@ -445,6 +451,13 @@ class murojaat {
     /**
      * RAHBAR QARORI — modulning yuragi. Qaror yozilgach murojaat yopiladi va
      * ota-onaga bildirishnoma ketadi (bolasining ilovasiga push).
+     *
+     * 2026-12-03: TAHRIR ham shu yo'ldan — qaror allaqachon bo'lsa rahbar
+     * uni qayta yoza oladi (yopilgan murojaatda ham). Tahrirda ota-onaga
+     * QAYTA bildirishnoma ketmaydi (birinchi javob allaqachon yetgan),
+     * yangi matn esa timeline'da «qaror» qatori bo'lib ko'rinadi va
+     * `qarorvaqti` yangilangani uchun Frappe pull'da ham yetib boradi
+     * (oxirgi tahrir g'olib qoidasi).
      */
     public static function qaror(\stdClass $m, string $qarorturi, string $qaror): bool {
         global $DB, $USER;
@@ -457,6 +470,7 @@ class murojaat {
         if (!in_array($qarorturi, self::QARORLAR, true)) {
             $qarorturi = 'Hal qilindi';
         }
+        $tahrir = trim((string) ($m->qarorturi ?? '')) !== '';
         $now = time();
         $DB->update_record('local_targetzenit_murojaat', (object) [
             'id' => $m->id,
@@ -469,15 +483,18 @@ class murojaat {
             'qarorkimname' => \core_text::substr(fullname($USER), 0, 255),
             'qarorvaqti' => $now,
             'holat' => 'Yopildi',
-            'yopilganvaqti' => $now,
+            // Tahrirda asl yopilgan sana saqlanadi — hisobotlar surilmasin
+            'yopilganvaqti' => $tahrir ? ((int) $m->yopilganvaqti ?: $now) : $now,
             'masuluserid' => $m->masuluserid ?: $USER->id,
             'timemodified' => $now,
         ]);
         // Ota-ona javobni ko'radi (2026-11-04 qarori: shikoyat matni + javob)
-        self::izoh_yoz($m->id, $USER->id, "$qarorturi: $qaror", 'qaror', 'otaona');
+        self::izoh_yoz($m->id, $USER->id,
+            ($tahrir ? get_string('mur_edited', 'local_targetzenit') . ' — ' : '')
+            . "$qarorturi: $qaror", 'qaror', 'otaona');
 
         $m = self::get((int) $m->id);
-        if (!in_array($qarorturi, self::JIM_QARORLAR, true)) {
+        if (!$tahrir && !in_array($qarorturi, self::JIM_QARORLAR, true)) {
             self::xabar_ber($m);
         }
         return true;
@@ -487,11 +504,15 @@ class murojaat {
      * FRAPPE'DA YOZILGAN QARORNI QABUL QILISH (2026-11-26: rahbar qarorni
      * ikki joyda — Frappe panelida ham, shu yerda ham yoza oladi).
      *
-     * Birinchi yozilgan qaror g'olib: bu yerda qaror allaqachon bo'lsa
-     * Frappe'niki QABUL QILINMAYDI (Frappe uni pull bilan oladi). Ruxsatni
-     * chaqiruvchi (push WS tokeni) tekshirgan, $USER ishlatilmaydi.
-     * Ota-onaga bildirishnoma shu yerdan ketadi — ilova faqat Moodle'ni
-     * biladi, qaror qayerda yozilgani uning uchun farqsiz.
+     * ZIDDIYAT QOIDASI (2026-12-03 dan): OXIRGI TAHRIR G'OLIB. Bizda qaror
+     * yo'q bo'lsa — qabul qilinadi; bor bo'lsa — faqat Frappe'dagi
+     * `qarorvaqti` bizdagidan QAT'IY KATTA bo'lsa yangilanadi (tahrir).
+     * Teng yoki kichik vaqt — o'zimizdan ketgan qarorning aylanib qaytishi,
+     * tegilmaydi (ping-pong to'sig'i). Bo'sh qaror HECH QACHON mavjudini
+     * o'chirmaydi. Ruxsatni chaqiruvchi (push WS tokeni) tekshirgan,
+     * $USER ishlatilmaydi. Ota-onaga bildirishnoma faqat BIRINCHI qarorda
+     * ketadi — ilova faqat Moodle'ni biladi, qaror qayerda yozilgani uning
+     * uchun farqsiz.
      */
     public static function frappe_qaror(\stdClass $m, string $qarorturi,
                                         string $qaror, int $qarorkim,
@@ -500,8 +521,12 @@ class murojaat {
         global $DB;
 
         $qaror = trim($qaror);
-        if (trim((string) ($m->qarorturi ?? '')) !== '' || $qaror === '') {
+        if ($qaror === '') {
             return false;
+        }
+        $tahrir = trim((string) ($m->qarorturi ?? '')) !== '';
+        if ($tahrir && $qarorvaqti <= (int) $m->qarorvaqti) {
+            return false;      // eski yoki o'zimizniki aylanib keldi
         }
         if (!in_array($qarorturi, self::QARORLAR, true)) {
             $qarorturi = 'Hal qilindi';
@@ -515,15 +540,17 @@ class murojaat {
             'qarorkimname' => \core_text::substr(trim($qarorkimname), 0, 255),
             'qarorvaqti' => $qarorvaqti ?: $now,
             'holat' => 'Yopildi',
-            'yopilganvaqti' => $now,
+            // Tahrirda asl yopilgan sana saqlanadi — hisobotlar surilmasin
+            'yopilganvaqti' => $tahrir ? ((int) $m->yopilganvaqti ?: $now) : $now,
             'masuluserid' => $m->masuluserid ?: $qarorkim,
             'timemodified' => $now,
         ]);
         // Ota-ona javob matnini ilovada ko'radi (murojaatim.php)
-        self::izoh_yoz($m->id, $qarorkim, "$qarorturi: $qaror", 'qaror',
-            'otaona', $qarorkimname);
+        self::izoh_yoz($m->id, $qarorkim,
+            ($tahrir ? get_string('mur_edited', 'local_targetzenit') . ' — ' : '')
+            . "$qarorturi: $qaror", 'qaror', 'otaona', $qarorkimname);
         $m = self::get((int) $m->id);
-        if (!in_array($qarorturi, self::JIM_QARORLAR, true)) {
+        if (!$tahrir && !in_array($qarorturi, self::JIM_QARORLAR, true)) {
             self::xabar_ber($m);
         }
         return true;

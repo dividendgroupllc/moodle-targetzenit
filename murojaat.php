@@ -329,6 +329,13 @@ function tz_murojaat_blok(stdClass $m, int $ochiq, array $holatlar,
                 ? $t('mur_parentseen') . ' · ' . $qisqa($m->otaonakordi)
                 : $t('mur_parentnotseen'),
                 'tz-dir-sub ' . ($m->otaonakordi ? 'tz-dir-t-pos' : 'tz-dir-t-neg'));
+        // Tahrir (2026-12-03): rahbar qarorni yopilgandan keyin ham to'g'rilay
+        // oladi. Yig'iq <details> ichida — yopiq karta «hali hal qilinmagan»
+        // bo'lib ko'rinmasligi kerak. Ota-onaga qayta bildirishnoma ketmaydi.
+        $javob .= html_writer::tag('details',
+            html_writer::tag('summary', $t('mur_edit'), ['class' => 'tz-dir-chip'])
+            . tz_murojaat_qaror_form($m, $holatlar, true),
+            ['class' => 'tz-mur-tahrir']);
         $out .= html_writer::div($javob, 'tz-mur-sec');
     } else {
         $out .= tz_murojaat_qaror_form($m, $holatlar);
@@ -442,24 +449,36 @@ function tz_murojaat_boshqalari(stdClass $m, array $holatlar,
         'tz-mur-sec');
 }
 
-/** Qaror formasi — ota-ona SHU matnni o'qiydi, shuning uchun eslatma bor. */
-function tz_murojaat_qaror_form(stdClass $m, array $holatlar): string {
+/**
+ * Qaror formasi — ota-ona SHU matnni o'qiydi, shuning uchun eslatma bor.
+ *
+ * `$tahrir = true` — mavjud qarorni to'g'rilash (2026-12-03): maydonlar
+ * joriy qiymat bilan to'ldirilgan keladi, tugma «Qarorni tahrirlash».
+ */
+function tz_murojaat_qaror_form(stdClass $m, array $holatlar, bool $tahrir = false): string {
     $t = fn(string $k) => get_string($k, 'local_targetzenit');
     $opts = '';
     foreach (murojaat::QARORLAR as $q) {
-        $opts .= html_writer::tag('option', s($q), ['value' => s($q)]);
+        $opts .= html_writer::tag('option', s($q), array_merge(['value' => s($q)],
+            $tahrir && $q === $m->qarorturi ? ['selected' => 'selected'] : []));
     }
     $form = html_writer::start_tag('form', ['method' => 'post', 'class' => 'tz-fb-form']);
     $form .= tz_murojaat_hidden($m, 'qaror', $holatlar);
     $form .= html_writer::div($t('mur_decisionhint'), 'tz-dir-sub');
     $form .= html_writer::tag('select', $opts, ['name' => 'qarorturi', 'class' => 'tz-dir-chip']);
-    $form .= html_writer::tag('textarea', '', ['name' => 'matn', 'rows' => 3,
+    $form .= html_writer::tag('textarea', $tahrir ? s((string) $m->qaror) : '',
+        ['name' => 'matn', 'rows' => 3,
         'class' => 'tz-fb-ctext', 'required' => 'required',
         'placeholder' => $t('mur_decision')]);
-    $form .= html_writer::div($t('mur_irrelevanthint'), 'tz-dir-sub');
-    $form .= html_writer::tag('button', $t('mur_decide'),
+    if (!$tahrir) {
+        $form .= html_writer::div($t('mur_irrelevanthint'), 'tz-dir-sub');
+    }
+    $form .= html_writer::tag('button', $t($tahrir ? 'mur_edit' : 'mur_decide'),
         ['type' => 'submit', 'class' => 'tz-fb-csend']);
     $form .= html_writer::end_tag('form');
+    if ($tahrir) {
+        return $form;
+    }
     return html_writer::div(
         html_writer::div($t('mur_decide'), 'tz-dir-lab') . $form, 'tz-mur-sec');
 }

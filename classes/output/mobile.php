@@ -869,9 +869,11 @@ class mobile {
             ];
             // ngModel boshlang'ich qiymatlari: har murojaat uchun alohida
             // kalit (dars kokpitidagi `tp_`/`hw_` bilan bir xil naqsh).
+            // Qaror bor bo'lsa forma TAHRIR rejimida — joriy qiymatlar bilan
+            // to'ldirilgan keladi (2026-12-03: qarorni qayta yozish mumkin).
             $otherdata['iz_' . $m->id] = '';
-            $otherdata['qm_' . $m->id] = '';
-            $otherdata['qt_' . $m->id] = murojaat::QARORLAR[0];
+            $otherdata['qm_' . $m->id] = (string) ($m->qarorturi ? $m->qaror : '');
+            $otherdata['qt_' . $m->id] = $m->qarorturi ?: murojaat::QARORLAR[0];
         }
         $data['bor'] = true;
         return self::javob('mobile_murojaat', $data, $otherdata);

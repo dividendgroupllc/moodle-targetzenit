@@ -4,9 +4,10 @@
 // MANBA MAYDONLARI (matn, turi, kategoriya, yo'nalish, o'quvchi, menejer,
 // vaqt) har push'da yangilanadi. 2026-11-26 dan YURITISH ham qisman keladi:
 // rahbar qaror va izohni Frappe panelida ham yoza oladi — qaror bu yerda
-// FAQAT O'ZIMIZDA QAROR YO'Q bo'lsa qabul qilinadi (birinchi yozilgan
-// g'olib), izohlar esa `frappeid` dublikat to'sig'i bilan QO'SHILADI.
-// Moodle'da yozilgan qaror/izoh bu yerda hech qachon o'chmaydi.
+// o'zimizda yo'q bo'lsa yoki Frappe'dagi `qarorvaqti` yangiroq bo'lsa qabul
+// qilinadi (2026-12-03: OXIRGI TAHRIR G'OLIB), izohlar esa `frappeid`
+// dublikat to'sig'i bilan QO'SHILADI. Bo'sh qaror mavjudini hech qachon
+// o'chirmaydi.
 //
 // BOG'LANISH: `studentidnumber` = Frappe `Student.name`,
 // `manageridnumber` = Frappe `Employee.name`. Moodle foydalanuvchisi shu

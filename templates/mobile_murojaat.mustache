@@ -121,6 +121,28 @@
         {{^ otaonakordi }}
         <div style="font-size:11px;color:#a4252a;margin-top:2px">{{#str}}mur_parentnotseen, local_targetzenit{{/str}}</div>
         {{/ otaonakordi }}
+        {{! Tahrir (2026-12-03): qarorni qayta yozish — yig'iq <details> ichida
+            (details-filtr naqshi), maydonlar joriy qiymat bilan to'ldirilgan.
+            Ota-onaga QAYTA bildirishnoma ketmaydi. }}
+        <details style="margin-top:6px">
+            <summary style="font-size:12px;opacity:.75">{{#str}}mur_edit, local_targetzenit{{/str}}</summary>
+            <ion-item>
+                <ion-label position="stacked">{{#str}}mur_decision, local_targetzenit{{/str}}</ion-label>
+                <ion-select [(ngModel)]="CONTENT_OTHERDATA.qt_{{ id }}" interface="popover">
+                    {{# qarorlar }}<ion-select-option value="{{ nomi }}">{{ nomi }}</ion-select-option>{{/ qarorlar }}
+                </ion-select>
+            </ion-item>
+            <ion-item>
+                <ion-textarea rows="3" [(ngModel)]="CONTENT_OTHERDATA.qm_{{ id }}"
+                    placeholder="{{#str}}mur_decision, local_targetzenit{{/str}}"></ion-textarea>
+            </ion-item>
+            <ion-button expand="block" size="small" color="medium" class="ion-margin-top"
+                core-site-plugins-call-ws
+                name="local_targetzenit_mobile_murojaat"
+                [params]="{murojaatid: {{ id }}, amal: 'qaror', qarorturi: CONTENT_OTHERDATA.qt_{{ id }}, matn: CONTENT_OTHERDATA.qm_{{ id }}}"
+                successMessage="{{#str}}mur_saved, local_targetzenit{{/str}}"
+                refreshOnSuccess="true">{{#str}}mur_edit, local_targetzenit{{/str}}</ion-button>
+        </details>
     </div>
     {{/ qarorturi }}
 

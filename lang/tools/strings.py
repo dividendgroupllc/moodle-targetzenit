@@ -1808,6 +1808,8 @@ S = {
     ),
     "mur_decision": ("Decision", "Qaror", "Решение"),
     "mur_decide": ("Make a decision", "Qaror qabul qilish", "Принять решение"),
+    "mur_edit": ("Edit decision", "Qarorni tahrirlash", "Изменить решение"),
+    "mur_edited": ("Decision edited", "Qaror tahrirlandi", "Решение изменено"),
     "mur_decisionhint": (
         "Write clearly what was done, who does it and when — the parent reads this text.",
         "Aniq yozilsin: nima qilindi, kim bajaradi, qachon — ota-ona SHU matnni o'qiydi.",
