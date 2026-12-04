@@ -1665,6 +1665,8 @@ S = {
     ),
     "mur_decision": ("Decision", "Qaror", "Решение"),
     "mur_decide": ("Make a decision", "Qaror qabul qilish", "Принять решение"),
+    "mur_edit": ("Edit decision", "Qarorni tahrirlash", "Изменить решение"),
+    "mur_edited": ("Decision edited", "Qaror tahrirlandi", "Решение изменено"),
     "mur_decisionhint": (
         "Write clearly what was done, who does it and when — the parent reads this text.",
         "Aniq yozilsin: nima qilindi, kim bajaradi, qachon — ota-ona SHU matnni o'qiydi.",
@@ -2181,6 +2183,19 @@ S = {
     ),
 
     "bh_actions": ("Actions", "Amallar", "Действия"),
+    "bh_createdby": ("Created by", "Kim yaratgan", "Кем создано"),
+    "bh_excel": ("Excel", "Excel", "Excel"),
+    "bh_excelhint": (
+        "Download results as Excel: group, teacher and every student's "
+        "score by name",
+        "Natijalarni Excel'ga yuklash: guruh, o'qituvchi va har bir "
+        "o'quvchining bali ism-familiyasi bilan",
+        "Скачать результаты в Excel: группа, учитель и балл каждого "
+        "ученика по имени и фамилии",
+    ),
+    "bh_xls_id": ("Student ID", "O'quvchi ID", "ID ученика"),
+    "bh_xls_percent": ("Percent", "Foiz", "Процент"),
+    "bh_xls_notentered": ("Not entered", "Kiritilmagan", "Не введено"),
     "bh_delete": ("Delete", "O'chirish", "Удалить"),
     "bh_cancel": ("Cancel", "Bekor qilish", "Отмена"),
     "bh_deleteq": (
@@ -4115,4 +4130,34 @@ S = {
     ),
 
     "im_p_noperm": ("You cannot manage this exam.", "Bu imtihonni boshqarish huquqingiz yo'q.", "У вас нет прав управлять этим экзаменом."),
+    "oq_jadval_h1": ("My timetable", "Dars jadvalim", "Моё расписание"),
+    "oq_jadval_sub2": ("Current week · click a lesson to see its details", "Joriy hafta · darsni bosib tafsilotini ko'rasan", "Текущая неделя · нажми на урок для деталей"),
+    "oq_time": ("Time", "Vaqt", "Время"),
+    "oq_att_overall": ("Overall attendance", "Umumiy davomat", "Общая посещаемость"),
+    "oq_att_missed": ("Missed lessons", "Kelmagan dars", "Пропущено"),
+    "oq_att_recent": ("Recent records", "Oxirgi yozuvlar", "Последние записи"),
+    "oq_att_bymonth": ("By month", "Oy bo'yicha", "По месяцам"),
+    "oq_att_bysubject": ("By subject", "Fan bo'yicha", "По предметам"),
+    "oq_att_holat": ("Status", "Holat", "Статус"),
+    "oq_att_note": ("For an excused absence, your parent must have notified the school.", "Sababli kelmaslik uchun ota-onang maktabga xabar bergan bo'lishi kerak.", "Для уважительного пропуска родитель должен уведомить школу."),
+    "oq_baho_sub": ("Quarter breakdown per subject: FB (10%) · BSB+LI (50%) · CHSB (40%)", "Har fan bo'yicha chorak hisobi: FB (10%) · BSB+LI (50%) · CHSB (40%)", "Итог четверти по предметам: FB (10%) · BSB+LI (50%) · CHSB (40%)"),
+    "oq_baho_note": ("Only your own grades. Click a subject name — all its grades open by date.", "Faqat o'z baholaring. Fan nomini bos — o'sha fandan barcha baholar sana bo'yicha ochiladi.", "Только ваши оценки. Нажмите на предмет — все оценки по датам."),
+    "oq_col_jami": ("Total", "Jami", "Итог"),
+    "oq_col_chorak": ("Quarter", "Chorak", "Четверть"),
+    "oq_col_tur": ("Type", "Tur", "Тип"),
+    "oq_col_mavzu": ("Topic / work", "Mavzu / ish", "Тема / работа"),
+    "oq_col_baho": ("Grade", "Baho", "Оценка"),
+    "oq_tur_fb": ("Daily (FB)", "Kundalik (FB)", "Ежедневная (FB)"),
+    "oq_tarix": ("history", "tarix", "история"),
+    "oq_kutilmoqda": ("pending", "kutilmoqda", "ожидается"),
+    "oq_chsb_note": ("CHSB «pending» — the quarter summative hasn't been held yet.", "CHSB «kutilmoqda» — chorak summativ ishi hali o'tkazilmagan.", "CHSB «ожидается» — четвертной сумматив ещё не проводился."),
+    "oq_att_sub": ("Your day-by-day attendance records — only yours", "Kun-kun davomat yozuvlaring — faqat o'zingniki", "Твои ежедневные записи посещаемости — только твои"),
+    "oq_att_showall": ("Show all records", "Barcha yozuvlarni ko'rsatish", "Показать все записи"),
+    "oq_att_showless": ("Show less", "Kamroq ko'rsatish", "Показать меньше"),
+    "oq_vaz_h1": ("My homework", "Uy vazifalarim", "Моя домашняя работа"),
+    "oq_vaz_sub": ("Given · submitted · graded — per subject", "Berilgan · bajarilgan · baholangan — har fandan", "Задано · выполнено · оценено — по предметам"),
+    "oq_vaz_given": ("Given", "Berilgan", "Задано"),
+    "oq_vaz_submit": ("Submit", "Topshirish", "Сдать"),
+    "oq_vaz_pending": ("not checked yet", "hali tekshirilmagan", "ещё не проверено"),
+    "oq_vaz_grade": ("grade", "baho", "оценка"),
 }

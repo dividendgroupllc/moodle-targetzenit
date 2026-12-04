@@ -233,6 +233,8 @@
         <FIELD NAME="analysis" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="AI tahlili (JSON): xulosa, mavzuga muvofiqlik, tuzilish, nutq ulushi"/>
         <FIELD NAME="aimodel" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="aierror" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="airetries" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Avto-tahlil urinishlari soni; chegara (aimaxretries, standart 3) oshsa aifinal=1 bo'ladi"/>
+        <FIELD NAME="aifinal" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 = avto-tahlil DOIMIY to'xtatilgan (jim dars yoki urinish chegarasi) — har soatlik pullik retry 26$ hodisasining davosi; faqat sayt ma'muri qo'lda ochadi"/>
         <FIELD NAME="analysedat" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="teacherid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
@@ -244,6 +246,27 @@
       <INDEXES>
         <INDEX NAME="lessonid" UNIQUE="true" FIELDS="lessonid"/>
         <INDEX NAME="status_time" UNIQUE="false" FIELDS="status, timecreated"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_targetzenit_aiusage" COMMENT="AI token sarfi jurnali: har muvaffaqiyatli Gemini so'rovi bitta qator. 2026-12-01 (26$ hodisasi) dan beri — sarf endi ko'rinmas emas. Hisobot: aisarf.php (faqat sayt ma'muri).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="lessonid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="_lesson.id; dars bilan bog'liq bo'lmagan so'rovda NULL"/>
+        <FIELD NAME="maqsad" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="boshqa" SEQUENCE="false" COMMENT="transcribe|analyse|material|tarjima|boshqa"/>
+        <FIELD NAME="model" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="audiosec" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Shu so'rovda yuborilgan audio (soniya); matn so'rovida 0"/>
+        <FIELD NAME="intokens" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="outtokens" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="thinktokens" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Modelning fikrlash tokenlari — chiqish narxida billing bo'ladi"/>
+        <FIELD NAME="totaltokens" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="timecreated" UNIQUE="false" FIELDS="timecreated"/>
+        <INDEX NAME="lessonid" UNIQUE="false" FIELDS="lessonid"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="local_targetzenit_payroll" COMMENT="Frappe oylik tabelidan kelgan xodim oyligi. Frappe YAGONA MANBA — bu yerda faqat ko'rsatish uchun nusxa, Moodle hech narsa hisoblamaydi.">

@@ -61,6 +61,16 @@ $functions = [
         'capabilities' => 'local/targetzenit:push',
         'ajax'        => false,
     ],
+    // Lavozimdan tizim rollari: Frappe Employee.designation bo'yicha
+    // tzdirektor/tzceo/tzpsixolog beriladi/olinadi (classes/rollar.php).
+    'local_targetzenit_push_roles' => [
+        'classname'   => 'local_targetzenit\\external\\push_roles',
+        'methodname'  => 'execute',
+        'description' => "Frappe lavozimiga qarab Moodle tizim rollarini beradi/oladi",
+        'type'        => 'write',
+        'capabilities' => 'local/targetzenit:push',
+        'ajax'        => false,
+    ],
     'local_targetzenit_push_murojaat' => [
         'classname'   => 'local_targetzenit\\external\\push_murojaat',
         'methodname'  => 'execute',

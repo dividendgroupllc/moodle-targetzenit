@@ -1561,6 +1561,126 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112810, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026120100) {
+
+        // --- AI RETRY NAZORATI (2026-12-01, 26$ kredit hodisasi) ---
+        //
+        // Ildiz sabab: jim/buzuq dars "tahlil qilinmagan" hisoblanib, har
+        // soat QAYTADAN pullik transkripsiya qilinardi (bo'lak natijalari
+        // keshlanmaydi). 23-30 noyabrda shu tsikl 26$ kreditning katta
+        // qismini yegan. Endi:
+        //   airetries — avto urinishlar soni (chegara: aimaxretries, 3);
+        //   aifinal   — 1 = avto-tahlil DOIMIY to'xtatilgan (jim dars yoki
+        //               chegara tugagan); faqat sayt ma'muri qo'lda ochadi.
+        $table = new xmldb_table('local_targetzenit_audio');
+        $field = new xmldb_field('airetries', XMLDB_TYPE_INTEGER, '5', null,
+            XMLDB_NOTNULL, null, '0', 'aierror');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $field = new xmldb_field('aifinal', XMLDB_TYPE_INTEGER, '2', null,
+            XMLDB_NOTNULL, null, '0', 'airetries');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // MA'LUMOT TA'MIRI:
+        // 1) Hodisa kunida qo'lda `failed` + 'JIM-ARXIV' deb muzlatilgan
+        //    yozuvlar yangi semantikaga o'tadi: status qaytadi, avto-tahlil
+        //    yopiq qoladi (admin tugmasi yana ko'rinadi).
+        $DB->execute("UPDATE {local_targetzenit_audio}
+                         SET status = 'ready', aifinal = 1
+                       WHERE status = 'failed' AND aierror LIKE 'JIM-ARXIV%'");
+        // 2) 2026-11-28 dan OLDIN yaratilib hanuz tahlilsiz qolgan navbat —
+        //    kredit tirik paytida ham kunlab natija bermagan jim/buzuq
+        //    yozuvlar. Ularni yopamiz, aks holda kredit to'ldirilgach tsikl
+        //    yana boshlanadi. (1795806000 = 2026-11-28 00:00 Asia/Tashkent)
+        $DB->execute("UPDATE {local_targetzenit_audio}
+                         SET aifinal = 1
+                       WHERE status = 'ready' AND (analysis IS NULL OR analysis = '')
+                         AND filesize > 0 AND timecreated < 1795806000");
+
+        upgrade_plugin_savepoint(true, 2026120100, 'local', 'targetzenit');
+    }
+
+    if ($oldversion < 2026120110) {
+
+        // --- AI TOKEN SARFI JURNALI (2026-12-01) ---
+        // Har muvaffaqiyatli Gemini so'rovi bitta qator: qaysi dars, nima
+        // maqsadda, qancha kirish/chiqish/fikrlash tokeni. 26$ hodisasidan
+        // keyin sarf endi taxmin emas, o'lchanadigan bo'ldi. Hisobot:
+        // aisarf.php (faqat sayt ma'muri).
+        $t = new xmldb_table('local_targetzenit_aiusage');
+        $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $t->add_field('lessonid', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $t->add_field('maqsad', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'boshqa');
+        $t->add_field('model', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('audiosec', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('intokens', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('outtokens', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('thinktokens', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('totaltokens', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $t->add_index('timecreated', XMLDB_INDEX_NOTUNIQUE, ['timecreated']);
+        $t->add_index('lessonid', XMLDB_INDEX_NOTUNIQUE, ['lessonid']);
+        if (!$dbman->table_exists($t)) {
+            $dbman->create_table($t);
+        }
+
+        upgrade_plugin_savepoint(true, 2026120110, 'local', 'targetzenit');
+    }
+
+    if ($oldversion < 2026120112) {
+
+        // --- SARF JURNALI TA'MIRI (2026-12-01 kechqurun) ---
+        //
+        // 0.77.1 parseri interactions API'ning kalitlarini (total_input_tokens,
+        // total_output_tokens, total_thought_tokens) tanimay, faqat jami
+        // tokenni yozgan — kirish/chiqish 0 qolib, taxminiy narx $0 chiqardi.
+        // Parser tuzatildi; shu paytgacha yozilgan qatorlar esa TAXMINIY
+        // taqsimlanadi (narx ustuni ishlashi uchun yetarli aniqlik):
+        //   transcribe — kirish ≈ audio soniyasi x 32 + prompt (~300);
+        //   analyse    — kirish ≈ 65% (katta prompt + transkript);
+        //   boshqalar  — kirish ≈ 80% (rasm/matn, javob qisqa).
+        // Qolgani chiqishga yoziladi (fikrlash bilan birga chiqish narxida
+        // billing bo'lgani uchun ajratish shart emas).
+        $sh = "intokens = 0 AND outtokens = 0 AND thinktokens = 0 AND totaltokens > 0";
+        $DB->execute("UPDATE {local_targetzenit_aiusage}
+                         SET intokens = LEAST(totaltokens, audiosec * 32 + 300),
+                             outtokens = GREATEST(totaltokens - (audiosec * 32 + 300), 0)
+                       WHERE maqsad = 'transcribe' AND {$sh}");
+        $DB->execute("UPDATE {local_targetzenit_aiusage}
+                         SET intokens = FLOOR(totaltokens * 0.65),
+                             outtokens = totaltokens - FLOOR(totaltokens * 0.65)
+                       WHERE maqsad = 'analyse' AND {$sh}");
+        $DB->execute("UPDATE {local_targetzenit_aiusage}
+                         SET intokens = FLOOR(totaltokens * 0.80),
+                             outtokens = totaltokens - FLOOR(totaltokens * 0.80)
+                       WHERE maqsad NOT IN ('transcribe', 'analyse') AND {$sh}");
+
+        upgrade_plugin_savepoint(true, 2026120112, 'local', 'targetzenit');
+    }
+
+    if ($oldversion < 2026120200) {
+
+        // --- LAVOZIMDAN TIZIM ROLLARI (2026-12-02) ---
+        // Yangi `local_targetzenit_push_roles` funksiyasi (db/services.php)
+        // Frappe servisiga biriktiriladi — aks holda Frappe birinchi
+        // chaqiruvda «accessexception» oladi. Jadval/ustun o'zgarishi yo'q.
+        //
+        // TRY/CATCH SHART: web-servis biriktirish — qulaylik, u butun
+        // migratsiyani yiqitmasligi kerak (2026-11-08 tajribasi).
+        try {
+            \local_targetzenit\servis::sinxronla();
+        } catch (\Throwable $e) {
+            mtrace('  OGOHLANTIRISH: web-servis sinxroni o\'tmadi — '
+                . $e->getMessage());
+        }
+
+        upgrade_plugin_savepoint(true, 2026120200, 'local', 'targetzenit');
+    }
+
     return true;
 }
 

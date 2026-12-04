@@ -470,17 +470,27 @@ class hisobot {
      * yozishi mumkin, u esa «dars beruvchi» degani emas. Sharh bloki muallif
      * ismini o'zi yonida ko'rsatadi.
      *
+     * PUBLIC: baholash ro'yxati va Excel eksporti ham shu xaritadan
+     * foydalanadi — kurs->o'qituvchi mantig'i bitta joyda tursin.
+     * `$term` berilmasa butun o'quv yili bo'yicha qaraladi (baholashlar
+     * ro'yxati turli choraklarni aralash ko'rsatadi).
+     *
      * @return array [courseid => "Ism Familiya"]
      */
-    protected static function oqituvchilar(array $cids, string $year,
-                                            \stdClass $term): array {
+    public static function oqituvchilar(array $cids, string $year,
+                                            ?\stdClass $term = null): array {
         global $DB;
 
         if (!$cids) {
             return [];
         }
         list($in, $params) = $DB->get_in_or_equal($cids, SQL_PARAMS_NAMED, 'c');
-        $params += ['y' => $year, 'a' => $term->startdate, 'b' => $term->enddate];
+        $params += ['y' => $year];
+        $sanashart = '';
+        if ($term) {
+            $sanashart = ' AND s.lessondate >= :a AND s.lessondate <= :b';
+            $params += ['a' => $term->startdate, 'b' => $term->enddate];
+        }
 
         $out = [];
         // Eng ko'p dars o'tgan odam — bitta kursda almashtirish bo'lgan
@@ -491,8 +501,7 @@ class hisobot {
                    COUNT(1) AS soni
               FROM {local_targetzenit_slot} s
               JOIN {user} u ON u.id = s.teacheruserid
-             WHERE s.academicyear = :y AND s.courseid $in
-               AND s.lessondate >= :a AND s.lessondate <= :b
+             WHERE s.academicyear = :y AND s.courseid $in" . $sanashart . "
           GROUP BY s.courseid, s.teacheruserid, u.firstname, u.lastname
           ORDER BY COUNT(1) DESC", $params);
         foreach ($rows as $r) {

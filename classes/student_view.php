@@ -20,7 +20,7 @@ class student_view {
         global $DB;
 
         $sql = "SELECT r.id, l.courseid, l.lessondate, l.lessonno, l.topic,
-                       r.grade, r.attendance
+                       r.grade, r.attendance, r.hwgrade, r.hwstatus
                   FROM {local_targetzenit_record} r
                   JOIN {local_targetzenit_lesson} l ON l.id = r.lessonid
                  WHERE r.userid = :uid
@@ -76,34 +76,107 @@ class student_view {
      */
     public static function homework(int $userid, string $year, int $kun = 7): array {
         global $DB;
-
-        $sql = "SELECT DISTINCT c.id
-                  FROM {course} c
-                  JOIN {enrol} e ON e.courseid = c.id
-                  JOIN {user_enrolments} ue ON ue.enrolid = e.id
-                 WHERE ue.userid = :uid AND ue.status = 0 AND c.idnumber LIKE :p";
-        $cids = $DB->get_fieldset_sql($sql, ['uid' => $userid, 'p' => $year . '::%']);
+        $cids = self::courseids($userid, $year);
         if (!$cids) {
             return [];
         }
+        list($in, $p) = $DB->get_in_or_equal($cids, SQL_PARAMS_NAMED);
+        $p['uid'] = $userid;
+        $p['a'] = date('Y-m-d', strtotime("-{$kun} days"));
+        $p['b'] = date('Y-m-d', strtotime("+{$kun} days"));
+        return $DB->get_records_sql("
+            SELECT l.id, l.courseid, l.lessondate, l.lessonno, l.topic, l.homework,
+                   l.assigncmid, c.fullname AS coursename,
+                   r.hwstatus, r.hwgrade, r.comment
+              FROM {local_targetzenit_lesson} l
+              JOIN {course} c ON c.id = l.courseid
+         LEFT JOIN {local_targetzenit_record} r ON r.lessonid = l.id AND r.userid = :uid
+             WHERE l.courseid $in AND l.lessondate >= :a AND l.lessondate <= :b
+               AND l.homework IS NOT NULL AND l.homework <> ''
+          ORDER BY l.lessondate DESC, l.lessonno DESC", $p);
+    }
 
-        list($in, $params) = $DB->get_in_or_equal($cids, SQL_PARAMS_NAMED);
-        $params['a'] = date('Y-m-d', strtotime("-{$kun} days"));
-        $params['b'] = date('Y-m-d', strtotime("+{$kun} days"));
+    /**
+     * «Bajarilishi kerak» uy vazifalar soni — nav belgisi uchun. Yaqin oynada
+     * (−3 … +14 kun) hali bajarilmagan (hwstatus bo'sh yoki «bajarmadi»).
+     */
+    public static function vazifa_soni(int $userid, string $year): int {
+        global $DB;
+        $cids = self::courseids($userid, $year);
+        if (!$cids) {
+            return 0;
+        }
+        list($in, $p) = $DB->get_in_or_equal($cids, SQL_PARAMS_NAMED);
+        $p['uid'] = $userid;
+        $p['a'] = date('Y-m-d', strtotime('-3 days'));
+        $p['b'] = date('Y-m-d', strtotime('+14 days'));
+        return (int) $DB->count_records_sql("
+            SELECT COUNT(*)
+              FROM {local_targetzenit_lesson} l
+         LEFT JOIN {local_targetzenit_record} r ON r.lessonid = l.id AND r.userid = :uid
+             WHERE l.courseid $in AND l.lessondate >= :a AND l.lessondate <= :b
+               AND l.homework IS NOT NULL AND l.homework <> ''
+               AND (r.hwstatus IS NULL OR r.hwstatus = 'bajarmadi')", $p);
+    }
 
-        $rows = $DB->get_records_select('local_targetzenit_lesson',
-            "courseid $in AND lessondate >= :a AND lessondate <= :b
-             AND homework IS NOT NULL AND homework <> ''",
-            $params, 'lessondate DESC, lessonno DESC');
-
-        if (!$rows) {
+    /**
+     * Bir haftadagi darslar — _slot (jadval) dan, o'quvchining kurslari uchun.
+     * Haftalik jadval panjarasi (vaqt × kun) uchun.
+     */
+    public static function hafta(int $userid, string $year, string $start, string $end): array {
+        global $DB;
+        $cids = self::courseids($userid, $year);
+        if (!$cids) {
             return [];
         }
-        $courses = $DB->get_records_list('course', 'id', $cids, '', 'id, fullname');
+        list($in, $p) = $DB->get_in_or_equal($cids, SQL_PARAMS_NAMED);
+        $p['y'] = $year; $p['a'] = $start; $p['b'] = $end;
+        return array_values($DB->get_records_sql("
+            SELECT s.id, s.courseid, s.lessondate, s.dayno, s.lessonno,
+                   s.subjectname, s.room, s.starttime, s.endtime
+              FROM {local_targetzenit_slot} s
+             WHERE s.academicyear = :y AND s.courseid $in
+               AND s.lessondate >= :a AND s.lessondate <= :b
+          ORDER BY s.lessonno, s.dayno", $p));
+    }
+
+    /** Oxirgi davomat yozuvlari (sana, para, fan, holat) — o'quvchi uchun. */
+    public static function davomat_recent(int $userid, string $start, string $end,
+                                          int $limit = 15): array {
+        global $DB;
+        return array_values($DB->get_records_sql("
+            SELECT r.id, l.lessondate, l.lessonno, l.courseid,
+                   c.fullname AS coursename, r.attendance
+              FROM {local_targetzenit_record} r
+              JOIN {local_targetzenit_lesson} l ON l.id = r.lessonid
+              JOIN {course} c ON c.id = l.courseid
+             WHERE r.userid = :u AND l.lessondate >= :a AND l.lessondate <= :b
+          ORDER BY l.lessondate DESC, l.lessonno DESC",
+            ['u' => $userid, 'a' => $start, 'b' => $end], 0, $limit));
+    }
+
+    /**
+     * Oylik davomat foizi — chorak ichida har oy uchun.
+     * Kech (late) = kelgan deb sanaladi; absent/excused = kelmagan.
+     * @return array ["YYYY-MM" => foiz]
+     */
+    public static function davomat_oylar(int $userid, string $start, string $end): array {
+        global $DB;
+        $rows = $DB->get_records_sql("
+            SELECT " . $DB->sql_substr('l.lessondate', 1, 7) . " AS oy,
+                   COUNT(*) AS jami,
+                   SUM(CASE WHEN r.attendance IN ('absent', 'excused') THEN 1 ELSE 0 END) AS yoq
+              FROM {local_targetzenit_record} r
+              JOIN {local_targetzenit_lesson} l ON l.id = r.lessonid
+             WHERE r.userid = :u AND l.lessondate >= :a AND l.lessondate <= :b
+          GROUP BY " . $DB->sql_substr('l.lessondate', 1, 7) . "
+          ORDER BY 1", ['u' => $userid, 'a' => $start, 'b' => $end]);
+        $out = [];
         foreach ($rows as $r) {
-            $r->coursename = $courses[$r->courseid]->fullname ?? '';
+            $out[(string) $r->oy] = (int) $r->jami
+                ? (int) round(($r->jami - $r->yoq) / $r->jami * 100) : 100;
         }
-        return $rows;
+        return $out;
     }
 
     /** Bitta sanadagi uy vazifalari (sana filtri uchun). */
@@ -114,18 +187,18 @@ class student_view {
             return [];
         }
         list($in, $p) = $DB->get_in_or_equal($cids, SQL_PARAMS_NAMED);
+        $p['uid'] = $userid;
         $p['d'] = $date;
-        $rows = $DB->get_records_select('local_targetzenit_lesson',
-            "courseid $in AND lessondate = :d AND homework IS NOT NULL AND homework <> ''",
-            $p, 'lessonno');
-        if (!$rows) {
-            return [];
-        }
-        $courses = $DB->get_records_list('course', 'id', $cids, '', 'id, fullname');
-        foreach ($rows as $r) {
-            $r->coursename = $courses[$r->courseid]->fullname ?? '';
-        }
-        return array_values($rows);
+        return array_values($DB->get_records_sql("
+            SELECT l.id, l.courseid, l.lessondate, l.lessonno, l.topic, l.homework,
+                   l.assigncmid, c.fullname AS coursename,
+                   r.hwstatus, r.hwgrade, r.comment
+              FROM {local_targetzenit_lesson} l
+              JOIN {course} c ON c.id = l.courseid
+         LEFT JOIN {local_targetzenit_record} r ON r.lessonid = l.id AND r.userid = :uid
+             WHERE l.courseid $in AND l.lessondate = :d
+               AND l.homework IS NOT NULL AND l.homework <> ''
+          ORDER BY l.lessonno", $p));
     }
 
     /** O'quvchi yozilgan shu yilgi kurslar id'lari (idnumber <YIL>::...). */

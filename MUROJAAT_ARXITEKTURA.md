@@ -19,9 +19,19 @@ qatorlari bilan Frappe'dagi qarorlarni har 15 daqiqada O'CHIRIB turdi.
 
 **Ziddiyat qoidalari** (ikki tomonlama yozishda tartibni saqlaydi):
 
-* **Qaror — birinchi yozilgan g'olib.** push qarorni Moodle'ga faqat bu yerda
-  qaror YO'Q bo'lsa yozadi (`murojaat::frappe_qaror`); pull qarorni Frappe'ga
-  faqat u yerda qaror YO'Q bo'lsa yozadi. Keyin kelgani e'tiborsiz qoladi.
+* **Qaror — OXIRGI TAHRIR G'OLIB (2026-12-03 dan).** Rahbar qarorni ikki
+  tomonda ham TAHRIRLAY oladi (yopilgan murojaatda ham). push qarorni
+  Moodle'ga bu yerda qaror yo'q bo'lsa YOKI Frappe'dagi `qarorvaqti`
+  bizdagidan QAT'IY KATTA bo'lsa yozadi (`murojaat::frappe_qaror`); pull
+  qarorni Frappe'ga u yerda yo'q bo'lsa yoki Moodle `qarorvaqti` yangiroq
+  bo'lsa yozadi. Teng vaqt = o'zimizniki aylanib keldi, tegilmaydi
+  (ping-pong to'sig'i). Bo'sh qaror mavjudini HECH QACHON o'chirmaydi
+  (2026-11-26 intsidentining saboqlari). Tahrirda ota-onaga QAYTA
+  bildirishnoma ketmaydi, yangi matn timeline'da «qaror» qatori bo'ladi.
+* **Yo'nalish — faqat marshrut (2026-12-03 dan).** CEO va Direktor
+  bir-birining yo'nalishidagi murojaatni ham ko'radi va hal qiladi
+  (`murojaat::yonalishlar` — bitta ruxsat ikkala yo'nalishni ochadi;
+  Frappe panelida `api.rolim()` xuddi shunday).
 * **Holat faqat OLDINGA siljiydi.** Frappe pull'da holat darajasi
   (Yangi < Ko'rib chiqilmoqda < Yopildi) pasaymaydi.
 * **Izohlar append-only.** Dublikat `frappeid` (Frappe→Moodle) va
@@ -40,8 +50,9 @@ Sotuvchi / AI (Frappe)
 local_targetzenit_push_murojaat   (Frappe -> Moodle, darhol + 15 daqiqada)
    │  MANBA maydonlari: matn, turi, kategoriya, yo'nalish,
    │  o'quvchi, sinf, ota-ona, menejer, suhbat vaqti
-   │  + Frappe'da yozilgan QAROR (bizda yo'q bo'lsa qabul qilinadi,
-   │    bildirishnoma shu yerdan ketadi) va KOMMENTLAR (frappeid dedup)
+   │  + Frappe'da yozilgan QAROR (bizda yo'q yoki qarorvaqti yangiroq
+   │    bo'lsa qabul qilinadi; birinchi qarorda bildirishnoma shu yerdan
+   │    ketadi) va KOMMENTLAR (frappeid dedup)
    ▼
 Moodle: local_targetzenit_murojaat
    │
@@ -54,7 +65,8 @@ Moodle: local_targetzenit_murojaat
    │
    └─► local_targetzenit_get_murojaat    (Moodle -> Frappe, so'rab olish)
           Frappe MERGE qiladi: holat (faqat oldinga), qaror (o'zida yo'q
-          bo'lsa), ko'rildi (bo'sh bo'lsa) + Moodle kommentlari (dedup)
+          yoki Moodle qarorvaqti yangiroq bo'lsa), ko'rildi (bo'sh bo'lsa)
+          + Moodle kommentlari (dedup)
           └─► /app/murojaatlar · sotuv nazorati · qarzdorlik paneli
 ```
 

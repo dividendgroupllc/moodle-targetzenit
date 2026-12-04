@@ -45,12 +45,15 @@ class maket {
         // reyting yo'q. Muloqot o'qituvchilarnikidek umumiy chat sahifasida.
         if (self::oquvchimi()) {
             $ou = fn(string $v) => '/local/targetzenit/oquvchi_portal.php?view=' . $v;
+            // «Bajarilishi kerak» uy vazifalar soni — nav belgisi (qizil).
+            $vazson = \local_targetzenit\student_view::vazifa_soni((int) $USER->id,
+                \local_targetzenit\timetable::current_year());
             return [
                 'bugun' => ['oq_nav_bugun', $ou('bugun')],
                 'jadval' => ['timetable', $ou('jadval')],
                 'baho' => ['oq_nav_baho', $ou('baho')],
                 'davomat' => ['oq_nav_davomat', $ou('davomat')],
-                'vaz' => ['oq_nav_vaz', $ou('vaz')],
+                'vaz' => ['oq_nav_vaz', $ou('vaz'), $vazson],
                 'imt' => ['oq_nav_imt', $ou('imt')],
                 'olimp' => ['oq_nav_olimp', $ou('olimp')],
                 'elon' => ['oq_nav_elon', $ou('elon')],
@@ -161,7 +164,23 @@ class maket {
      * @param string $faol qaysi tab yoqib ko'rsatiladi (tablar() kaliti)
      */
     public static function boshla(string $faol): void {
-        global $OUTPUT, $PAGE, $USER;
+        global $DB, $OUTPUT, $PAGE, $USER;
+
+        // TIL TANLOVI DOIMIY BO'LADI (2026-12-02 topilmasi): top-bar'dagi
+        // UZ/RU/EN tugmasi Moodle'da faqat SESSIYA tilini almashtiradi
+        // (?lang=), profil (user.lang) esa o'zgarmay qolardi — isbot:
+        // prodda 425 akkauntning hammasi 'en' edi. AI dars tahlili esa tilni
+        // aynan PROFILDAN o'qiydi (ai::tahlil_tili, cron'da sessiya yo'q).
+        // Natija: o'qituvchi interfeysni o'zbekchada ko'rib, tahlilni
+        // inglizcha olardi. Endi tanlov profilga ham yoziladi:
+        // UI tili = profil tili = AI tahlil tili, keyingi kirishda ham qoladi.
+        $tanlangan = optional_param('lang', '', PARAM_LANG);
+        if ($tanlangan !== '' && isloggedin() && !isguestuser()
+                && $tanlangan !== (string) $USER->lang
+                && get_string_manager()->translation_exists($tanlangan)) {
+            $DB->set_field('user', 'lang', $tanlangan, ['id' => $USER->id]);
+            $USER->lang = $tanlangan;
+        }
 
         $PAGE->add_body_class('tz-shell');
         echo $OUTPUT->header();
@@ -222,9 +241,16 @@ class maket {
 
         // ------- Tab-navigatsiya (maket nav)
         echo html_writer::start_tag('nav', ['class' => 'tz-nav']);
-        foreach (self::tablar() as $kalit => [$satr, $url]) {
+        foreach (self::tablar() as $kalit => $tab) {
+            $satr = $tab[0];
+            $url = $tab[1];
+            // Ixtiyoriy 3-element — qizil son belgisi (masalan vazifalar soni).
+            $belgi = (isset($tab[2]) && (int) $tab[2] > 0)
+                ? html_writer::tag('span', (int) $tab[2], [
+                    'style' => 'background:#b91c1c;color:#fff;border-radius:10px;'
+                        . 'padding:0 6px;font-size:10px;font-weight:700;margin-left:5px']) : '';
             echo html_writer::link(new moodle_url($url),
-                get_string($satr, 'local_targetzenit'),
+                get_string($satr, 'local_targetzenit') . $belgi,
                 ['class' => 'tz-nav-tab' . ($kalit === $faol ? ' tz-on' : '')]);
         }
         // O'ngda — kirdi-chiqdi va oylik (maketdagi shaxsiy burchak).

@@ -800,21 +800,162 @@ class ai {
      */
     public static function pending(int $limit): array {
         global $DB;
+        // KREDIT/KVOTA PAUZASI (2026-12-01): 402 kelganda butun quvur
+        // to'xtaydi. Aks holda har 15 daqiqalik yurish navbatdagi hamma
+        // yozuvni tugagan hisobga bekorga urib chiqadi.
+        if ((int) get_config('local_targetzenit', 'aipauseuntil') > time()) {
+            return [];
+        }
         // KESILGAN YOZUV TAHLILGA OLINMAYDI (2026-11-11): yozuv oynasi fonda
         // muzlab qolganda ovoz 3 daqiqa, "davomiyligi" 33 daqiqa bo'lib
         // qoladi. Bunday faylning jim joylariga model dars matnini o'ylab
         // topadi. `audiblesec = 0` — eski yoki o'lchanmagan yozuv, unga
         // tegmaymiz; aks holda ovoz devor soatining yarmidan ko'p bo'lishi shart.
+        //
+        // `aifinal = 1` — avto-tahlil BUTUNLAY to'xtatilgan yozuv (jim dars
+        // yoki urinish chegarasi tugagan). 2026-11 saboqi: jim dars "tahlil
+        // qilinmagan" deb soatiga qayta-qayta PULLIK transkripsiya qilinib,
+        // 26$ kreditning katta qismini yegan. Endi bunday yozuvni faqat
+        // sayt ma'muri qo'lda ochadi (ajax `analyse` ichida reset).
         return $DB->get_records_select('local_targetzenit_audio',
             "status = 'ready' AND (analysis IS NULL OR analysis = '') AND filesize > 0
+             AND aifinal = 0
              AND (aierror IS NULL OR aierror = '' OR timemodified < :chegara)
              AND (audiblesec = 0 OR wallsec <= 120 OR audiblesec * 2 >= wallsec)",
             ['chegara' => time() - HOURSECS],
             'timecreated ASC', '*', 0, $limit);
     }
 
+    /** Xabar «Gemini 402 — prepaid kredit tugagan» belgisini bildiradimi. */
+    public static function kreditmi(string $xabar): bool {
+        return strpos($xabar, 'HTTP 402') !== false
+            || stripos($xabar, 'prepayment credits') !== false;
+    }
+
     /** Ishlatilgan model (so'rovdan keyin to'ldiriladi). */
     protected static $ishlatilgan = '';
+
+    // ================= TOKEN SARFI JURNALI (2026-12-01) =================
+    //
+    // 26$ hodisasining saboqi: sarf KO'RINMAS edi — qaysi dars qancha
+    // yeganini hech kim bilmasdi. Endi HAR muvaffaqiyatli so'rovning token
+    // hisobi bazaga yoziladi, hisobot `aisarf.php` (faqat sayt ma'muri).
+
+    /**
+     * Joriy so'rovning konteksti — `call()` jurnalga shu bilan yozadi.
+     * So'rovdan OLDIN `kontekst()` bilan to'ldiriladi.
+     */
+    protected static $kontekst = ['lessonid' => null, 'maqsad' => '', 'audiosek' => 0];
+
+    /** Keyingi so'rov(lar) nima uchun ketayotganini belgilash. */
+    protected static function kontekst(?int $lessonid, string $maqsad, int $audiosek = 0): void {
+        self::$kontekst = ['lessonid' => $lessonid, 'maqsad' => $maqsad, 'audiosek' => $audiosek];
+    }
+
+    /**
+     * Javobdan token sonlarini ajratish.
+     *
+     * API javob shakli o'zgarishiga chidamli: ma'lum kalitlar rekursiv
+     * qidiriladi (generateContent'dagi usageMetadata ham, interactions
+     * uslubidagi usage ham). Takror uchragan qiymatdan KATTASI olinadi —
+     * ichma-ich takrorda ikki marta qo'shilib ketmasin.
+     *
+     * @return array ['in' => int, 'out' => int, 'think' => int, 'total' => int]
+     */
+    public static function usage_oqi(string $raw): array {
+        $top = ['in' => 0, 'out' => 0, 'think' => 0, 'total' => 0];
+        $j = json_decode($raw, true);
+        if (!is_array($j)) {
+            return $top;
+        }
+        // Interactions API (2026-12-01 da prodda tekshirilgan):
+        //   usage.total_input_tokens / total_output_tokens / total_thought_tokens
+        // generateContent: usageMetadata.promptTokenCount / candidatesTokenCount /
+        //   thoughtsTokenCount. Ikkala avlod ham shu xaritada.
+        $xarita = [
+            'prompttokencount' => 'in', 'inputtokens' => 'in', 'prompttokens' => 'in',
+            'totalinputtokens' => 'in',
+            'candidatestokencount' => 'out', 'outputtokens' => 'out', 'completiontokens' => 'out',
+            'totaloutputtokens' => 'out',
+            'thoughtstokencount' => 'think', 'thinkingtokens' => 'think', 'reasoningtokens' => 'think',
+            'totalthoughttokens' => 'think',
+            'totaltokencount' => 'total', 'totaltokens' => 'total',
+        ];
+        $yur = function ($a) use (&$yur, &$top, $xarita) {
+            foreach ($a as $k => $v) {
+                if (is_array($v)) {
+                    $yur($v);
+                } else if (is_numeric($v)) {
+                    $kalit = str_replace('_', '', strtolower((string) $k));
+                    if (isset($xarita[$kalit])) {
+                        $top[$xarita[$kalit]] = max($top[$xarita[$kalit]], (int) $v);
+                    }
+                }
+            }
+        };
+        $yur($j);
+        if (!$top['total']) {
+            $top['total'] = $top['in'] + $top['out'] + $top['think'];
+        }
+        return $top;
+    }
+
+    /** Muvaffaqiyatli so'rov sarfini bazaga yozish. Jurnal tahlilni YIQITMAYDI. */
+    protected static function sarf_yoz(string $model, string $raw): void {
+        global $DB;
+        try {
+            $u = self::usage_oqi($raw);
+            $DB->insert_record('local_targetzenit_aiusage', (object) [
+                'lessonid' => self::$kontekst['lessonid'],
+                'maqsad' => \core_text::substr((string) (self::$kontekst['maqsad'] ?: 'boshqa'), 0, 20),
+                'model' => \core_text::substr($model, 0, 64),
+                'audiosec' => (int) self::$kontekst['audiosek'],
+                'intokens' => $u['in'],
+                'outtokens' => $u['out'],
+                'thinktokens' => $u['think'],
+                'totaltokens' => $u['total'],
+                'timecreated' => time(),
+            ], false);
+        } catch (\Throwable $e) {
+            debugging('local_targetzenit: sarf jurnali yozilmadi — ' . $e->getMessage(),
+                DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
+     * Taxminiy narx (AQSh sentida emas, DOLLARda, float) — 2026 yil oxirigacha
+     * amal qiladigan tariflar. Model ro'yxatda bo'lmasa null (narx chiqarilmaydi).
+     * DIQQAT: 2027-01-01 dan Google tariflari 2 baravar oshadi — shu jadvalni
+     * yangilash kerak.
+     */
+    const NARXLAR = [
+        'gemini-3.8-flash' => ['in' => 0.75, 'out' => 3.75],
+        'gemini-3.5-flash-lite' => ['in' => 0.30, 'out' => 2.50],
+    ];
+
+    /**
+     * 2027-01-01 00:00 (Asia/Tashkent) — Google e'lon qilgan tarif 2x
+     * oshishi kuni. NARXLAR 2026 tarifida turadi, shu chegaradan keyingi
+     * sarf 2 ga ko'paytiriladi. Google boshqacha o'zgartirsa — NARXLAR va
+     * shu koeffitsientni yangilash kerak.
+     */
+    const NARX_2X_DAN = 1798743600;
+
+    /**
+     * Bitta yozuv (yoki yig'indi) uchun taxminiy narx, $.
+     *
+     * @param int $vaqt sarf qachon bo'lgan (epoch) — tarif davri shundan
+     *                  aniqlanadi; 0 = hozirgi vaqt.
+     */
+    public static function narx(string $model, int $in, int $out, int $think,
+                                int $vaqt = 0): ?float {
+        $t = self::NARXLAR[$model] ?? null;
+        if (!$t) {
+            return null;
+        }
+        $koef = ($vaqt ?: time()) >= self::NARX_2X_DAN ? 2.0 : 1.0;
+        return ($in / 1e6 * $t['in'] + ($out + $think) / 1e6 * $t['out']) * $koef;
+    }
 
     /**
      * Oxirgi `analyse()` chaqiruvi QULF band bo'lgani uchun o'tkazib
@@ -939,43 +1080,21 @@ class ai {
         return ['kod' => $kod] + $xarita[$kod];
     }
 
-    /** Tahlil qo'llab-quvvatlanadigan tillar. */
-    const TILLAR = ['uz', 'ru', 'en'];
-
     /**
-     * Tahlildagi ERKIN MATN maydonlarini ajratib olish (tarjima uchun).
-     *
-     * Faqat matn: ball, metrika va kodlar tarjima qilinmaydi — ular hamma
-     * tilda BIR XIL bo'lishi SHART, aks holda ingliz va o'zbek tilida
-     * boshqa-boshqa baho ko'rinardi.
+     * Tahlil qo'llab-quvvatlanadigan tillar (tahlil_tili() xaritasi bilan mos).
+     * 2026-12-01 dan tahlil FAQAT o'qituvchining interfeys tilida yoziladi,
+     * boshqa tillarga avto-tarjima yo'q.
      */
-    protected static function matn_maydonlari(array $javob): array {
-        $m = [
-            'summary' => (string) ($javob['summary'] ?? ''),
-            'learned' => array_values((array) ($javob['learned'] ?? [])),
-            'wellbeing_notes' => array_values((array) ($javob['wellbeing_notes'] ?? [])),
-            'recommendations' => array_values((array) ($javob['recommendations'] ?? [])),
-            'cats' => [],
-        ];
-        foreach ((array) ($javob['categories'] ?? []) as $c) {
-            $kod = (string) ($c['code'] ?? '');
-            if ($kod === '') {
-                continue;
-            }
-            $m['cats'][$kod] = array_filter([
-                'actual_topic' => (string) ($c['actual_topic'] ?? ''),
-                'evidence' => (string) ($c['evidence'] ?? ''),
-                'advice' => (string) ($c['advice'] ?? ''),
-            ], function ($v) {
-                return $v !== '';
-            });
-        }
-        return $m;
-    }
+    const TILLAR = ['uz', 'ru', 'en'];
 
     /**
      * Tarjima qilingan matnni tahlil massiviga qaytarib joylash.
      * Ball va metrikalar TEGILMAYDI.
+     *
+     * 2026-12-01 dan yangi tahlilga tarjima YARATILMAYDI (foydalanuvchi
+     * qarori: tahlil faqat o'qituvchining interfeys tilida — 2 ta qo'shimcha
+     * pullik so'rov tejaladi). Bu funksiya ESKI tahlillarning saqlangan
+     * `analysis_i18n` nusxalarini ko'rsatish uchun qoladi (`for_lesson()`).
      */
     protected static function matnni_joylash(array $javob, array $t): array {
         foreach (['summary', 'learned', 'wellbeing_notes', 'recommendations'] as $k) {
@@ -998,65 +1117,6 @@ class ai {
         return $javob;
     }
 
-    /**
-     * Tahlil matnini BOSHQA TILGA o'girish — ALOHIDA so'rov.
-     *
-     * NEGA ALOHIDA (asosiy so'rovga qo'shib yuborilmaydi):
-     *   - asosiy tahlil javobi hozir ham ~19 KB; uch tilni bitta javobga
-     *     siqsak, model javob uzunligi chegarasiga urilib matnni O'RTASIDAN
-     *     KESADI — transkript bilan 0.13.0 da aynan shu bo'lgan;
-     *   - bu so'rov yiqilsa tahlil ASOSIY TILIDA ishlaydi, shunchaki o'sha
-     *     til yo'q bo'ladi (xavfsiz degradatsiya);
-     *   - faqat MATN yuboriladi, ball/metrika emas — so'rov kichik va arzon.
-     *
-     * @return array|null tarjima qilingan matn maydonlari yoki null
-     */
-    protected static function tarjima(array $javob, string $maqsad): ?array {
-        $til = self::til_tavsifi($maqsad);
-        if (!$til) {
-            return null;
-        }
-        $matn = self::matn_maydonlari($javob);
-        if (($matn['summary'] ?? '') === '') {
-            return null;
-        }
-
-        $prompt = "Quyida O'ZBEKISTONdagi maktabda o'tilgan darsning metodik "
-            . "tahlili JSON ko'rinishida berilgan.\n\n"
-            . "Vazifa: QIYMATLARDAGI matnni " . $til['nom'] . " o'gir.\n\n"
-            . "QAT'IY QOIDALAR:\n"
-            . "- JSON TUZILISHI o'zgarmaydi: kalitlar, massiv uzunliklari, "
-            . "kategoriya kodlari AYNAN o'sha qoladi;\n"
-            . "- KALITLARNI tarjima qilma (summary, learned, cats, evidence... "
-            . "ingliz tilida qoladi);\n"
-            . "- raqam, foiz va [MM:SS] belgilarini O'ZGARTIRMA;\n"
-            . "- transkriptdan olingan qo'shtirnoq ichidagi KO'CHIRMA asl tilida "
-            . "qoladi, atrofidagi izoh esa " . $til['yozuv'] . " bo'ladi;\n"
-            . "- hech narsa qo'shma va tushirib qoldirma — bu TARJIMA, "
-            . "qayta yozish emas.\n\n"
-            . "FAQAT JSON qaytar:\n"
-            . json_encode($matn, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-
-        try {
-            $javobi = self::so_rov($prompt);
-            return is_array($javobi) ? $javobi : null;
-        } catch (\Throwable $e) {
-            debugging('local_targetzenit: tarjima (' . $maqsad . ') bo\'lmadi — '
-                . $e->getMessage(), DEBUG_DEVELOPER);
-            return null;
-        }
-    }
-
-    /** Til kodining tavsifi (prompt uchun). */
-    protected static function til_tavsifi(string $kod): ?array {
-        $x = [
-            'uz' => ['nom' => "O'ZBEK TILIGA (lotin yozuvida)", 'yozuv' => "o'zbek tilida"],
-            'ru' => ['nom' => 'RUS TILIGA (на русский язык)', 'yozuv' => 'на русском языке'],
-            'en' => ['nom' => 'ENGLISH (into English)', 'yozuv' => 'in English'],
-        ];
-        return $x[$kod] ?? null;
-    }
-
     /** Model ro'yxati bo'yicha so'rov: biri yiqilsa keyingisi sinaladi. */
     protected static function so_rov(string $prompt, ?string $b64 = null,
                                      ?string $mime = null, bool $json = true,
@@ -1069,6 +1129,11 @@ class ai {
                 return $natija;
             } catch (\Throwable $e) {
                 $oxirgi = $e->getMessage();
+                if (self::kreditmi($oxirgi)) {
+                    // 402 — hisobdagi pul tugagan. Zaxira model ham SHU hisobda
+                    // ishlaydi, unga o'tish befoyda so'rovni isrof qiladi.
+                    throw $e;
+                }
                 continue;
             }
         }
@@ -1089,6 +1154,18 @@ class ai {
         global $DB;
 
         self::$otkazildi = false;
+
+        // Doimiy yopilgan yozuv (jim dars / urinish chegarasi) — qo'lda ochish
+        // ajax `analyse` ichida, u aifinal'ni reset qilib keyin navbatga qo'yadi.
+        if (!empty($audio->aifinal)) {
+            self::$otkazildi = true;
+            return false;
+        }
+        // Kredit/kvota pauzasi — urinish befoyda, yozuv navbatda qolaveradi.
+        if ((int) get_config('local_targetzenit', 'aipauseuntil') > time()) {
+            self::$otkazildi = true;
+            return false;
+        }
 
         // ============ QULF: bitta darsni IKKI jarayon tahlil qilmasin
         //
@@ -1189,6 +1266,12 @@ class ai {
                 // tsikldan chiqib ketdi — 36 daqiqalik darsning 7 ta SOG'LOM
                 // bo'lagi ham behuda ketdi, tahlil umuman bo'lmadi.
                 // Endi xato FAQAT o'sha bo'lakni yo'qotadi.
+                //
+                // Sarf jurnali uchun: shu bo'lakning taxminiy davomiyligi
+                // (oxirgi bo'lak qisqaroq bo'lishi mumkin).
+                $bolaksek = (int) min($daq * 60,
+                    max(0, (int) $audio->duration - $boshlanish)) ?: $daq * 60;
+                self::kontekst((int) $audio->lessonid, 'transcribe', $bolaksek);
                 try {
                     $matn = trim((string) self::so_rov(
                         self::prompt_transcribe($boshlanish, $daq, $ovozsek),
@@ -1197,6 +1280,11 @@ class ai {
                         false
                     ));
                 } catch (\Throwable $e) {
+                    if (self::kreditmi($e->getMessage())) {
+                        // Kredit tugagan — qolgan bo'laklarni urish behuda,
+                        // tashqi catch butun quvurni pauzaga qo'yadi.
+                        throw $e;
+                    }
                     $xatolar++;
                     $oxirgixato = $e->getMessage();
                     debugging('local_targetzenit: ' . $belgi . ' bo\'lagi o\'qilmadi — '
@@ -1220,11 +1308,18 @@ class ai {
 
             if (!$eshitilgan) {
                 // Sababni ANIQ yozamiz: jimlikmi yoki texnik xatomi.
-                return self::fail($audio, $xatolar
-                    ? sprintf('Birorta bo\'lak o\'qilmadi (%d jim, %d xato). Oxirgi xato: %s',
-                        $jim, $xatolar, $oxirgixato)
-                    : 'Yozuvda eshitiladigan nutq yo\'q — tahlil qilinmadi ('
-                        . $jim . ' bo\'lak jim)');
+                // JIMLIK — DOIMIY HUKM (2026-12-01 foydalanuvchi talabi):
+                // jim darsga avto qayta urinilmaydi, chunki har urinish pullik
+                // va natija o'zgarmaydi. Kerak bo'lsa admin qo'lda yurgizadi.
+                if (!$xatolar) {
+                    return self::fail($audio,
+                        "🔇 Dars yozuvi jim — tahlil qilinmadi ({$jim} bo'lak jim). "
+                        . "Avto qayta urinilmaydi; faqat administrator qo'lda yurgiza oladi.",
+                        true, false);
+                }
+                return self::fail($audio, sprintf(
+                    'Birorta bo\'lak o\'qilmadi (%d jim, %d xato). Oxirgi xato: %s',
+                    $jim, $xatolar, $oxirgixato));
             }
 
             // YETARLI QOPLAMA TEKSHIRUVI: yozuvning yarmidan ko'pi jim bo'lsa,
@@ -1241,9 +1336,14 @@ class ai {
             $jami = $eshitilgan + $jim + $xatolar;
             if ($jami > 1 && $eshitilgan < $jami / 2) {
                 self::save_transcript_only($audio, implode("\n\n", $qismlar));
+                // DOIMIY HUKM: yozuvning yarmidan ko'pi jim — qayta urinish
+                // natijani o'zgartirmaydi, faqat pulni yeydi (har urinishda
+                // ovozli bo'laklar QAYTA transkripsiya qilinardi). Transkript
+                // saqlangan — eshitilgan qismi sahifada ko'rinib turadi.
                 return self::fail($audio, sprintf(
-                    'Yozuvning faqat %d/%d bo\'lagida ovoz bor — baho berilmadi',
-                    $eshitilgan, $jami));
+                    "🔇 Yozuvning faqat %d/%d bo'lagida ovoz bor — baho berilmadi. "
+                    . "Avto qayta urinilmaydi; faqat administrator qo'lda yurgiza oladi.",
+                    $eshitilgan, $jami), true, false);
             }
 
             $transkript = implode("\n\n", $qismlar);
@@ -1259,6 +1359,7 @@ class ai {
             $materialtavsif = null;
             $mfayl = material::get((int) $audio->lessonid, $context);
             if ($mfayl) {
+                self::kontekst((int) $audio->lessonid, 'material');
                 $nom = $mfayl->get_filename() . ' (' . material::tur_nomi($mfayl) . ')';
                 if (material::korinadimi($mfayl)) {
                     $materialtavsif = self::material_tavsifi($mfayl,
@@ -1282,6 +1383,7 @@ class ai {
             // (`audio.teacherid`) aniqrog'i — dars qatorini boshqa odam
             // yaratgan bo'lishi mumkin.
             $til = self::tahlil_tili((int) ($audio->teacherid ?: $dars->teacherid));
+            self::kontekst((int) $audio->lessonid, 'analyse');
             $javob = self::so_rov(self::prompt_analyse($dars, $course, $transkript,
                 $materialbloki, $til));
             $javob['transcript'] = $transkript;
@@ -1297,6 +1399,16 @@ class ai {
             return self::save($audio, $javob, self::$ishlatilgan, $oila);
 
         } catch (\Throwable $e) {
+            if (self::kreditmi($e->getMessage())) {
+                // Prepaid kredit tugagan — BUTUN quvur 1 soatga to'xtaydi
+                // (pending() shu sozlamani tekshiradi). Bu darsning aybi
+                // emas: urinish sanalmaydi, kredit to'ldirilgach o'z-o'zidan
+                // davom etadi.
+                set_config('aipauseuntil', time() + HOURSECS, 'local_targetzenit');
+                return self::fail($audio,
+                    'AI krediti tugagan (402) — to\'ldirilgach tahlil o\'zi davom etadi',
+                    false, false);
+            }
             return self::fail($audio, $e->getMessage());
         } finally {
             foreach (glob($ish . '/*') ?: [] as $f) {
@@ -1817,6 +1929,9 @@ class ai {
             $kod = (int) ($curl->get_info()['http_code'] ?? 0);
 
             if ($kod === 200) {
+                // Token sarfi jurnalga — pul faqat muvaffaqiyatli (200)
+                // so'rovda ketadi, shuning uchun faqat shu yerda yoziladi.
+                self::sarf_yoz($model, (string) $javob);
                 return $json ? self::parse($javob) : self::matn($javob);
             }
             if ($kod === 429) {
@@ -2049,28 +2164,17 @@ class ai {
         $audio->materialdesc = $materialdesc;
         $audio->analysislang = $tahliltili ?: null;
 
-        // ===== UCH TIL (2026-11-16 talabi)
+        // ===== FAQAT BITTA TIL (2026-12-01 talabi; 2026-11-16 «uch til»
+        // qarorini BEKOR qiladi)
         //
-        // Tahlil ASOSIY tilda yozildi; qolgan ikki tilga ALOHIDA so'rov bilan
-        // o'giriladi va `analysis_i18n` da saqlanadi. Ko'rsatishda
-        // `for_lesson()` ko'ruvchining tilini tanlaydi.
-        //
-        // Ball va metrikalar tarjima qilinmaydi — ular hamma tilda bir xil.
-        // Tarjima yiqilsa tahlil asosiy tilida ishlaydi (xavfsiz degradatsiya).
-        $i18n = [];
-        if ($tahliltili !== '') {
-            foreach (self::TILLAR as $t) {
-                if ($t === $tahliltili) {
-                    continue;
-                }
-                $tj = self::tarjima($javob, $t);
-                if ($tj) {
-                    $i18n[$t] = $tj;
-                }
-            }
-        }
-        $audio->analysis_i18n = $i18n
-            ? json_encode($i18n, JSON_UNESCAPED_UNICODE) : null;
+        // Tahlil o'qituvchining Moodle interfeys tilida yoziladi va SHU
+        // TILDA qoladi. Oldin qolgan ikki tilga ham alohada so'rov bilan
+        // o'girilardi — bu har darsga 2 ta qo'shimcha PULLIK so'rov edi
+        // (26$ hodisasidan keyingi tejov). Eski tahlillarning saqlangan
+        // tarjimalari (`analysis_i18n`) ko'rsatishda ishlayveradi
+        // (`for_lesson()`), yangi tahlilga esa tarjima YARATILMAYDI:
+        // boshqa tildagi ko'ruvchi tahlilni yozilgan tilida ko'radi.
+        $audio->analysis_i18n = null;
         $audio->aimodel = \core_text::substr($model, 0, 64);
         $audio->aierror = null;
         $audio->analysedat = time();
@@ -2113,8 +2217,35 @@ class ai {
         $DB->update_record('local_targetzenit_audio', $audio);
     }
 
-    protected static function fail(\stdClass $audio, string $xato): bool {
+    /**
+     * Tahlil muvaffaqiyatsiz tugadi.
+     *
+     * 2026-11 saboqi: oldin HAR QANDAY xato "keyinroq yana urinamiz" degani
+     * edi — jim/buzuq dars soatiga qayta-qayta PULLIK transkripsiya qilinib,
+     * kreditni yeb ketgan. Endi:
+     *
+     * @param bool $doimiy   true  = avto-tahlil BUTUNLAY to'xtaydi (jim dars).
+     *                       Faqat sayt ma'muri qo'lda qayta ochadi.
+     * @param bool $sanalsin false = urinish hisobga yozilmaydi (402 kabi
+     *                       darsning aybi bo'lmagan holat). true bo'lsa
+     *                       hisoblanadi va chegaradan (aimaxretries, standart 3)
+     *                       oshganda yozuv o'zi doimiy yopiladi.
+     */
+    protected static function fail(\stdClass $audio, string $xato,
+                                   bool $doimiy = false, bool $sanalsin = true): bool {
         global $DB;
+        if ($sanalsin) {
+            $chek = (int) (get_config('local_targetzenit', 'aimaxretries') ?: 3);
+            $audio->airetries = (int) ($audio->airetries ?? 0) + 1;
+            if (!$doimiy && $audio->airetries >= $chek) {
+                $doimiy = true;
+                $xato .= " — {$audio->airetries} urinishdan keyin avto-tahlil "
+                    . "to'xtatildi; administrator qo'lda yurgiza oladi.";
+            }
+        }
+        if ($doimiy) {
+            $audio->aifinal = 1;
+        }
         $audio->aierror = \core_text::substr($xato, 0, 255);
         $audio->timemodified = time();
         $DB->update_record('local_targetzenit_audio', $audio);

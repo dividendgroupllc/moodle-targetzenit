@@ -15,8 +15,11 @@
 
 require(__DIR__ . '/../../config.php');
 
+use local_targetzenit\dashboard;
 use local_targetzenit\exam;
+use local_targetzenit\exam_export;
 use local_targetzenit\exam_import;
+use local_targetzenit\hisobot;
 use local_targetzenit\output\ballsetka;
 use local_targetzenit\output\maket;
 use local_targetzenit\output\shell;
@@ -48,8 +51,8 @@ $turi = optional_param('turi', '', PARAM_ALPHA);
 $fan = optional_param('fan', '', PARAM_TEXT);
 $sitting = optional_param('sitting', 0, PARAM_INT);
 
-if (!in_array($view, ['royxat', 'yangi', 'jadval', 'ball', 'ochir', 'sitochir'],
-        true)) {
+if (!in_array($view, ['royxat', 'yangi', 'jadval', 'ball', 'ochir', 'sitochir',
+        'excel'], true)) {
     $view = 'royxat';
 }
 // O'chirish tasdiqlari ham faqat koordinatorga.
@@ -373,6 +376,17 @@ if ($amal !== '' && confirm_sesskey()) {
     }
 }
 
+// ================================================ EXCEL (chiqishdan OLDIN)
+// Fayl HTTP sarlavhalari bilan yuboriladi, ya'ni sahifa chizila boshlagunga
+// QADAR ishlashi shart. Qamrov sahifadagi bilan bir xil: koordinator hamma
+// guruhni, fan o'qituvchisi faqat o'z guruhlarini oladi (`$mening`).
+if ($view === 'excel') {
+    if ($id) {
+        exam_export::yukla($id, $mening);   // faylni yuboradi va chiqadi
+    }
+    $view = 'royxat';                        // id yo'q — ro'yxatga qaytamiz
+}
+
 if ($portal) {
     maket::boshla('darslarim');
     maket::ichtablar('baholash');
@@ -435,6 +449,19 @@ if ($view === 'royxat') {
     }
     $rows = exam::royxat($year, $filtr);
 
+    // Guruhlar va ularning o'qituvchilari — «qaysi guruh, kimning guruhi
+    // imtihon topshirdi?» savoli ro'yxatning O'ZIDA javob topishi kerak,
+    // har qatorga kirib chiqish bilan emas. Ikki bulk so'rov: sittinglar
+    // va kurs->o'qituvchi xaritasi (slot, bo'lmasa jadval).
+    $guruhlar = exam::royxat_guruhlari(array_map(fn($r) => (int) $r->id, $rows));
+    $kurslar = [];
+    foreach ($guruhlar as $gs) {
+        foreach ($gs as $g) {
+            $kurslar[(int) $g->courseid] = (int) $g->courseid;
+        }
+    }
+    $oqituvchilar = hisobot::oqituvchilar(array_values($kurslar), $year);
+
     // Plitalar ro'yxatning O'ZIDAN hisoblanadi — alohida so'rov yozilsa u
     // filtrdan uzilib qoladi.
     $retro = 0;
@@ -460,11 +487,11 @@ if ($view === 'royxat') {
         echo html_writer::start_div('tz-dir-tablewrap');
         echo html_writer::start_tag('table', ['class' => 'tz-dir-table']);
         echo html_writer::start_tag('thead') . html_writer::start_tag('tr');
+        // Amallar ustuni HAMMAGA: Excel yuklash fan o'qituvchisiga ham
+        // kerak (o'z guruhlari bilan cheklangan), o'chirish esa faqat
+        // koordinatorga — qator ichida ajratiladi.
         $ustunlar = ['bh_date', 'bh_type', 'bh_name', 'bh_form', 'bh_groups',
-                     'bh_scores', 'bh_status'];
-        if ($boshqarish) {
-            $ustunlar[] = 'bh_actions';
-        }
+                     'bh_createdby', 'bh_scores', 'bh_status', 'bh_actions'];
         foreach ($ustunlar as $k) {
             echo html_writer::tag('th', $t($k));
         }
@@ -485,18 +512,50 @@ if ($view === 'royxat') {
                 . ((int) $r->retro === 1
                     ? ' ' . html_writer::tag('span', $t('bh_retro'),
                         ['class' => 'tz-dir-chip tz-dir-warning']) : ''));
-            echo html_writer::tag('td', (string) $r->sittings);
+
+            // --- GURUHLAR va O'QITUVCHILARI. Fan o'qituvchisiga faqat o'z
+            // guruhlari ko'rinadi — jadval ko'rinishidagi kesish bilan
+            // bir xil (boshqa guruhning jadvalini ko'rmasin).
+            $glar = $guruhlar[(int) $r->id] ?? [];
+            if ($mening) {
+                $glar = array_filter($glar,
+                    fn($g) => in_array((int) $g->courseid, $mening, true));
+            }
+            $gh = '';
+            foreach ($glar as $g) {
+                $oq = $oqituvchilar[(int) $g->courseid] ?? '';
+                $gh .= html_writer::div(html_writer::tag('b', s($g->groupname))
+                    . ($oq !== ''
+                        ? html_writer::div(s($oq), 'tz-dir-sub') : ''),
+                    'mb-1');
+            }
+            echo html_writer::tag('td',
+                $gh !== '' ? $gh : (string) $r->sittings);
+
+            // --- kim yaratgan (koordinator yoki o'qituvchi — imtihon
+            // moduli ham shu jadvalga yozadi)
+            $yaratgan = dashboard::ism($r->cb_firstname ?? '',
+                $r->cb_lastname ?? '');
+            echo html_writer::tag('td', $yaratgan !== '' ? s($yaratgan) : '—');
+
             echo html_writer::tag('td', (string) $r->natijalar);
             echo html_writer::tag('td', html_writer::tag('span',
                 $t('bh_status_' . $r->status),
                 ['class' => 'tz-dir-chip'
                     . ($r->status === 'yopildi' ? ' tz-dir-good' : '')]));
+
+            // --- amallar: Excel hammaga, o'chirish faqat koordinatorga
+            $amallar = html_writer::link(
+                $url(['view' => 'excel', 'id' => (int) $r->id]),
+                $t('bh_excel'), ['class' => 'btn btn-sm btn-outline-success',
+                    'title' => $t('bh_excelhint')]);
             if ($boshqarish) {
                 // Tasdiqlash ekraniga olib boradi (`tasdiq` berilmaydi).
-                echo html_writer::tag('td', html_writer::link(
+                $amallar .= ' ' . html_writer::link(
                     $url(['view' => 'ochir', 'id' => (int) $r->id]),
-                    $t('bh_delete'), ['class' => 'tz-tp-btn tz-tp-del']));
+                    $t('bh_delete'), ['class' => 'tz-tp-btn tz-tp-del']);
             }
+            echo html_writer::tag('td', $amallar, ['class' => 'tz-bh-actcell']);
             echo html_writer::end_tag('tr');
         }
         echo html_writer::end_tag('tbody') . html_writer::end_tag('table');
@@ -690,7 +749,12 @@ if ($view === 'jadval') {
             ['class' => 'btn btn-sm btn-outline-secondary'])
         . ($boshqarish ? ' ' . html_writer::link(
             $url(['view' => 'yangi', 'id' => $e->id]), $t('bh_edit'),
-            ['class' => 'btn btn-sm btn-outline-secondary']) : ''),
+            ['class' => 'btn btn-sm btn-outline-secondary']) : '')
+        // Natijalarni o'quvchilar ismi bilan yuklab olish — o'qituvchiga
+        // ham ochiq (fayl uning guruhlari bilan cheklanadi).
+        . ' ' . html_writer::link($url(['view' => 'excel', 'id' => $e->id]),
+            $t('bh_excel'), ['class' => 'btn btn-sm btn-outline-success',
+                'title' => $t('bh_excelhint')]),
         'mb-2');
 
     echo html_writer::tag('h4', s($e->name), ['class' => 'tz-dir-cardtitle'])

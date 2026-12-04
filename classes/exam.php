@@ -432,15 +432,48 @@ class exam {
 
         // Sitting va natija sanog'i bitta so'rovda — ro'yxat sahifasida har
         // qator uchun alohida so'rov yozilsa 50 baholash = 100 so'rov.
+        // Yaratuvchi ham shu yerda: «bu baholashni kim ochgan?» savoli
+        // ro'yxatning o'zida javob topishi kerak (koordinator ham,
+        // o'qituvchi ham yaratishi mumkin — `imtihon::nizom_yarat()`).
         return $DB->get_records_sql("
             SELECT e.*,
                    (SELECT COUNT(1) FROM {local_targetzenit_exam_sitting} s
                      WHERE s.examid = e.id) AS sittings,
                    (SELECT COUNT(1) FROM {local_targetzenit_exam_result} r
-                     WHERE r.examid = e.id AND r.score IS NOT NULL) AS natijalar
+                     WHERE r.examid = e.id AND r.score IS NOT NULL) AS natijalar,
+                   u.firstname AS cb_firstname, u.lastname AS cb_lastname
               FROM {local_targetzenit_exam} e
+         LEFT JOIN {user} u ON u.id = e.createdby
              WHERE " . implode(' AND ', $shart) . "
           ORDER BY e.examdate DESC, e.id DESC", $params, 0, $limit);
+    }
+
+    /**
+     * Bir nechta baholashning guruhlari — RO'YXAT jadvalidagi «qaysi guruh,
+     * kimning guruhi» ustuni uchun BITTA so'rovda.
+     *
+     * «bekor» sittinglar chiqarilmaydi: koordinator guruhni olib tashlagan,
+     * ro'yxatda ko'rinib turmasin (`journal_columns()` dagi bilan bir xil
+     * sabab).
+     *
+     * @return array [examid => [ {id, courseid, groupname} ]]
+     */
+    public static function royxat_guruhlari(array $examids): array {
+        global $DB;
+
+        if (!$examids) {
+            return [];
+        }
+        [$in, $params] = $DB->get_in_or_equal($examids, SQL_PARAMS_NAMED);
+        $rows = $DB->get_records_select('local_targetzenit_exam_sitting',
+            "examid $in AND status <> 'bekor'", $params,
+            'groupname ASC', 'id, examid, courseid, groupname');
+
+        $out = [];
+        foreach ($rows as $r) {
+            $out[(int) $r->examid][] = $r;
+        }
+        return $out;
     }
 
     /**
