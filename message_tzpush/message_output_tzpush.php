@@ -12,7 +12,15 @@ require_once($CFG->dirroot . '/message/output/lib.php');
 class message_output_tzpush extends message_output {
 
     public function send_message($eventdata) {
-        // Task 3 to'ldiradi.
+        $userid = (int) ($eventdata->userto->id ?? 0);
+        if (!$userid || \message_tzpush\subscriptions::for_user($userid) === []) {
+            return true;   // obunasi yo'q — yuboriladigan joy yo'q
+        }
+        $task = new \message_tzpush\task\send_push();
+        $task->set_custom_data(['userid' => $userid,
+            'payload' => \message_tzpush\sender::build_payload($eventdata)]);
+        $task->set_userid($userid);
+        \core\task\manager::queue_adhoc_task($task);
         return true;
     }
 

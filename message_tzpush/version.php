@@ -6,7 +6,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'message_tzpush';
-$plugin->version   = 2026120400;   // YYYYMMDDXX — har o'zgarishda oshiriladi
+$plugin->version   = 2026120401;   // YYYYMMDDXX — har o'zgarishda oshiriladi
 $plugin->requires  = 2026100500;   // Moodle 5.3
 $plugin->maturity  = MATURITY_ALPHA;
 $plugin->release   = '0.1.0';
