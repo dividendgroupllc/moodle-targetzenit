@@ -415,27 +415,6 @@ S = {
     "pr_currency_uzs": ("UZS", "so'm", "сум"),
 
     # ----------------------------------------------------- mobil ilova
-    "app_title": ("Target Zenit", "Target Zenit", "Target Zenit"),
-    "app_welcome": (
-        "Target Zenit panels",
-        "Target Zenit panellari",
-        "Панели Target Zenit",
-    ),
-    "app_ok": (
-        "The app connection is working.",
-        "Ilova bilan bog'lanish ishlayapti.",
-        "Связь с приложением работает.",
-    ),
-    "app_soon": ("Coming soon", "Tez orada", "Скоро"),
-    "app_openweb": ("Open in browser", "Brauzerda ochish", "Открыть в браузере"),
-    "app_nolink": (
-        "Your account is not linked to a staff or student record, so some "
-        "panels will be empty.",
-        "Hisobingiz xodim yoki o'quvchi yozuviga bog'lanmagan, shuning uchun "
-        "ba'zi panellar bo'sh bo'ladi.",
-        "Ваша учётная запись не связана с записью сотрудника или ученика, "
-        "поэтому некоторые панели будут пустыми.",
-    ),
 
     # --------------------------------------------- yo'qlama belgilari
     "att_present": ("Present", "Keldi", "Присутствовал"),
@@ -748,132 +727,10 @@ S = {
     ),
 
     # ------------------------------------------- ilovadagi dars kokpiti
-    "app_pastdays": (
-        "Earlier days are listed below \u2014 tap one to grade a lesson you "
-        "missed.",
-        "Quyida oldingi kunlar ham bor \u2014 unutilgan darsni baholash uchun "
-        "kerakli kunni bosing.",
-        "Ниже перечислены предыдущие дни \u2014 нажмите на нужный, чтобы "
-        "выставить оценки за пропущенный урок.",
-    ),
-    "app_savelesson": (
-        "Save topic and homework",
-        "Mavzu va uy vazifani saqlash",
-        "Сохранить тему и домашнее задание",
-    ),
-    "app_recordweb": (
-        "\U0001F399 Record the lesson",
-        "\U0001F399 Darsni yozib olish",
-        "\U0001F399 Записать урок",
-    ),
-    "app_recordhint": (
-        "Recording opens in the browser: the app cannot access the microphone "
-        "from inside a plugin page. Keep that window open \u2014 attendance "
-        "and grades here are not affected.",
-        "Yozuv brauzerda ochiladi: ilova plagin sahifasi ichidan mikrofonga "
-        "kira olmaydi. O'sha oynani ochiq qoldiring \u2014 bu yerdagi "
-        "yo'qlama va bahoga ta'sir qilmaydi.",
-        "Запись открывается в браузере: приложение не может обратиться к "
-        "микрофону со страницы плагина. Оставьте то окно открытым \u2014 на "
-        "посещаемость и оценки здесь это не влияет.",
-    ),
-    "app_hasaudio": (
-        "\u2714 This lesson has a recording ({$a} MB)",
-        "\u2714 Bu darsda yozuv bor ({$a} MB)",
-        "\u2714 У этого урока есть запись ({$a} МБ)",
-    ),
-    "app_openweb_lesson": (
-        "Open the full lesson page",
-        "To'liq dars sahifasini ochish",
-        "Открыть полную страницу урока",
-    ),
-    "app_lesson": ("Lesson", "Dars", "Урок"),
-    "app_todaylessons": ("Today's lessons", "Bugungi darslar", "Сегодняшние уроки"),
-    "app_register": (
-        "Attendance & grades",
-        "Davomat va baho",
-        "Посещаемость и оценки",
-    ),
-    "app_nolessontoday": (
-        "You have no lessons today.",
-        "Bugun darsingiz yo'q.",
-        "Сегодня у вас нет уроков.",
-    ),
-    "app_students": ("Students", "O'quvchilar", "Ученики"),
-    "app_nostudents": (
-        "No students are enrolled in this course.",
-        "Bu kursga o'quvchi yozilmagan.",
-        "На этот курс не записаны ученики.",
-    ),
-    "app_savegrade": ("Save grade", "Bahoni saqlash", "Сохранить оценку"),
-    "app_saved": ("Saved", "Saqlandi", "Сохранено"),
-    "app_gradehint": (
-        "Grade from 1 to {$a}. Leave empty to remove the grade.",
-        "Baho 1 dan {$a} gacha. Bahoni olib tashlash uchun bo'sh qoldiring.",
-        "Оценка от 1 до {$a}. Оставьте пустым, чтобы удалить оценку.",
-    ),
-    "app_attendancehint": (
-        "Tap a status — it is saved immediately.",
-        "Belgini bosing — darhol saqlanadi.",
-        "Нажмите на статус — сохранится сразу.",
-    ),
-    "app_lessonsaved": (
-        "The grade is also written to the Moodle gradebook.",
-        "Baho Moodle gradebook'iga ham yoziladi.",
-        "Оценка также записывается в журнал оценок Moodle.",
-    ),
-    "app_noteach": (
-        "You do not have permission to teach this course.",
-        "Bu kursda dars o'tish huquqingiz yo'q.",
-        "У вас нет прав вести занятия по этому курсу.",
-    ),
 
     # ------------------------------------- ilovadagi choraklik baholar
-    "app_termgrades": ("Term grades", "Choraklik baholar", "Оценки по четвертям"),
-    "app_nocourses": (
-        "You are not teaching any courses.",
-        "Sizga biriktirilgan kurs yo'q.",
-        "За вами не закреплены курсы.",
-    ),
-    "app_nogradesyet": (
-        "No grades in this course yet.",
-        "Bu kursda hali baho qo'yilmagan.",
-        "В этом курсе оценок пока нет.",
-    ),
-    "app_gradecount": ("{$a} grades", "{$a} ta baho", "оценок: {$a}"),
-    "app_absences": ("{$a} absences", "{$a} ta qoldirgan", "пропусков: {$a}"),
-    "app_termaverages": (
-        "Average grade per term. Tap a lesson in Today's lessons to enter grades.",
-        "Chorak bo'yicha o'rtacha baho. Baho qo'yish uchun \"Bugungi darslar\" "
-        "dan darsni oching.",
-        "Средний балл по четвертям. Чтобы выставить оценки, откройте урок в "
-        "разделе \"Сегодняшние уроки\".",
-    ),
 
     # ------------------------------------ ilovadagi chorak jurnali
-    "app_journal": ("Term journal", "Chorak jurnali", "Журнал четверти"),
-    "app_journalhint": (
-        "The whole class in one grid: rows are students, columns are lessons. "
-        "Scroll sideways to see more lessons. k = absent, s = excused, "
-        "kech = late.",
-        "Butun sinf bitta setkada: qatorlar \u2014 o'quvchilar, ustunlar "
-        "\u2014 darslar. Qolgan darslarni ko'rish uchun yon tomonga suring. "
-        "k \u2014 kelmadi, s \u2014 sababli, kech \u2014 kechikdi.",
-        "Весь класс в одной сетке: строки \u2014 ученики, столбцы \u2014 "
-        "уроки. Прокрутите вбок, чтобы увидеть остальные уроки. "
-        "k \u2014 отсутствовал, s \u2014 по уважительной, kech \u2014 опоздал.",
-    ),
-    "app_journalterm": ("Term: {$a}", "Chorak: {$a}", "Четверть: {$a}"),
-    "app_journallimit": (
-        "The last {$a} lessons are shown.",
-        "Oxirgi {$a} ta dars ko'rsatilgan.",
-        "Показаны последние {$a} уроков.",
-    ),
-    "app_noterm_now": (
-        "Today is outside any term, so there is no journal to show.",
-        "Bugun chorak oralig'ida emas, shuning uchun jurnal yo'q.",
-        "Сегодня вне учебной четверти, поэтому журнала нет.",
-    ),
 
     "tt_weekend": ("Weekend", "Dam olish kuni", "Выходной"),
     "tt_outofterm": (
@@ -1847,7 +1704,6 @@ S = {
     ),
     "mur_due": ("Due", "Muddat", "Срок"),
     "mur_duetoday": ("Reply due today", "Javob bugun", "Ответ сегодня"),
-    "mur_duein": ("{$a} days left", "{$a} kun qoldi", "Осталось {$a} дн."),
     "mur_overdue": ("{$a} days overdue", "{$a} kun kechikdi", "Просрочено на {$a} дн."),
     "mur_f_open": ("Open", "Ochiq", "Открытые"),
     "mur_f_new": ("New", "Yangi", "Новые"),
@@ -1871,7 +1727,6 @@ S = {
         "Ученик, родитель, текст",
     ),
     "mur_saved": ("Saved", "Saqlandi", "Сохранено"),
-    "mur_openweb": ("Open in browser", "Brauzerda ochish", "Открыть в браузере"),
     "mur_msgsubject": (
         "Reply to your issue",
         "Murojaatingizga javob",
@@ -2884,8 +2739,6 @@ S = {
         "Категорий: {$a}",
     ),
 
-    "app_murojaat": ("Parent issues", "Murojaatlar", "Обращения"),
-    "app_murojaatim": ("My issues", "Murojaatlarim", "Мои обращения"),
 
     # ---------------------------------------------------- topshiriqlar (mod_assign)
     # DIQQAT: bu MOODLE faoliyatlari (assign/quiz), bizning summativ

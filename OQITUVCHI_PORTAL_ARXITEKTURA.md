@@ -5,7 +5,7 @@ Manba: 5 jahon platformasi tadqiqoti (PowerSchool/Schoology, Canvas, Google Clas
 
 Bog'liq hujjatlar: `DIREKTOR_PANELI.md`, `BAHOLASH_ARXITEKTURA.md`, `SHARH_ARXITEKTURA.md`,
 `MUROJAAT_ARXITEKTURA.md`, `HISOBOT_ARXITEKTURA.md`, `AI_TAHLIL_KATEGORIYALARI.md`,
-`MOBIL_ILOVA_ARXITEKTURA.md`, `MOODLE_IMKONIYATLAR.md`,
+`MOODLE_IMKONIYATLAR.md`,
 Frappe tomonda: `OQITUVCHI_ISH_STOLI_ARXITEKTURA.md`, `OQUV_REJA_ARXITEKTURA.md`, `DARS_JADVALI_ARXITEKTURA.md`.
 
 ---
@@ -382,7 +382,7 @@ Turniket hech qachon davomatni avtomatik yozmaydi: dars davomati pedagogik hujja
 turniket — binoga kirish fakti. Faqat nomuvofiqlik signali ko'rsatiladi.
 
 ### 7.4 Ovoz yozish mobilda
-O'zgarmaydi: yozuv faqat web (`MOBIL_ILOVA_ARXITEKTURA.md` — Ionic'da MediaRecorder'ga ishonchli kirish yo'q),
+O'zgarmaydi: yozuv faqat web (Ionic'da MediaRecorder'ga ishonchli kirish yo'q),
 ilova webga yo'naltiradi.
 
 ### 7.5 Jurnal setkasi — E-maktab naqshi (2026-11-17 qarori)

@@ -139,8 +139,8 @@ Bildirishnoma yuborilmasa sharh saqlanishi to'smaydi (`try/catch`).
 
 ## 9. Hali yo'q
 
-- **Mobil ilova paneli** (qaror: keyingi bosqich) — `db/mobile.php` +
-  `output/mobile.php` + mustache.
+- **Mobil ilova paneli** — eski Moodle ilova paneli (2026-12-03) olib
+  tashlandi; yangi mobil ilova alohida loyihada quriladi.
 - **Tutor umumiy sharhi** (fansiz).
 - ~~O'chirish~~ — **QO'SHILDI (2026-11-11, 0.44.1):** `sharh::ochir()`,
   FAQAT `moodle/site:config` (sayt ma'muri). O'chirish **TO'PLAM** bo'yicha —

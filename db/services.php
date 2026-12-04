@@ -41,10 +41,6 @@ $functions = [
         'capabilities' => 'local/targetzenit:push',
         'ajax'        => false,
     ],
-    // Mobil ilovadan yozish. Panellardan farqli o'laroq BU funksiya
-    // ro'yxatga qo'shilishi SHART — ilova uni to'g'ridan-to'g'ri chaqiradi.
-    // `services` da `moodle_mobile_app` ko'rsatilgani uchun u servisga
-    // AVTOMATIK qo'shiladi (Frappe funksiyalaridan farqi shunda).
     // O'quv reja (KTP) mavzulari: Frappe yuboradi, Moodle dars jadvaliga
     // biriktiradi (sanalar va bayramlar faqat Moodle'da ma'lum).
     'local_targetzenit_push_mavzular' => [
@@ -82,32 +78,5 @@ $functions = [
         'type'        => 'read',
         'capabilities' => 'local/targetzenit:push',
         'ajax'        => false,
-    ],
-    // Mobil ilovadan murojaat ustida ishlash (komment, qaror, ko'rdim).
-    'local_targetzenit_mobile_murojaat' => [
-        'classname'   => 'local_targetzenit\\external\\mobile_murojaat',
-        'methodname'  => 'execute',
-        'description' => "Mobil ilovadan murojaatga izoh, qaror va ko'rildi belgisi",
-        'type'        => 'write',
-        'ajax'        => true,
-        'services'    => [MOODLE_OFFICIAL_MOBILE_SERVICE],
-    ],
-    'local_targetzenit_mobile_save_record' => [
-        'classname'   => 'local_targetzenit\\external\\mobile_save_record',
-        'methodname'  => 'execute',
-        'description' => "Mobil ilovadan yo'qlama va baho saqlash",
-        'type'        => 'write',
-        'capabilities' => 'local/targetzenit:teach',
-        'ajax'        => true,
-        'services'    => [MOODLE_OFFICIAL_MOBILE_SERVICE],
-    ],
-    'local_targetzenit_mobile_save_lesson' => [
-        'classname'   => 'local_targetzenit\\external\\mobile_save_lesson',
-        'methodname'  => 'execute',
-        'description' => "Mobil ilovadan dars mavzusi va uy vazifasini saqlash",
-        'type'        => 'write',
-        'capabilities' => 'local/targetzenit:teach',
-        'ajax'        => true,
-        'services'    => [MOODLE_OFFICIAL_MOBILE_SERVICE],
     ],
 ];

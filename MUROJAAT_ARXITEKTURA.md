@@ -120,11 +120,8 @@ sinxronlanadi).
 | `_murojaat_suhbat` jadvali | Sotuv bo'limining aloqa tarixi (Frappe nusxasi) |
 | `classes/external/push_murojaat.php` | Frappe -> Moodle |
 | `classes/external/get_murojaat.php` | Moodle -> Frappe (so'rab olish) |
-| `classes/external/mobile_murojaat.php` | Ilovadan komment / qaror / ko'rildi |
 | `murojaat.php` | Rahbar sahifasi (shell navigatsiyasida) |
 | `murojaatim.php` | O'quvchi / ota-ona sahifasi |
-| `classes/output/mobile.php` | `murojaat_view`, `murojaatim_view` |
-| `templates/mobile_murojaat*.mustache` | Ionic shablonlari |
 | `db/messages.php` | `murojaat` bildirishnoma provayderi |
 
 Frappe tomonda: `target_zenit/integrations/moodle_murojaat.py` (push + pull).
