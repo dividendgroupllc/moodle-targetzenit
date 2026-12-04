@@ -151,6 +151,16 @@ Testlar uchun jadval YO'Q — quiz/feedback natijalari yadroda yashaydi
 
 ## 9. Ishga tushirish tartibi (prod)
 
+**0. Frappe Sync roliga guruh ruxsati (BIR MARTALIK, 2026-12-04 lokalda
+aniqlandi):** sinxron `core_group_*` funksiyalarini chaqiradi, lekin token
+foydalanuvchisining (`frappe.sync`) rolida `moodle/course:managegroups` yo'q —
+«nopermissions (Manage groups)» bilan yiqiladi. Davosi: *Site administration →
+Users → Permissions → Define roles → frappesync → Edit* →
+`moodle/course:managegroups` = **Allow** (UI keshni o'zi tozalaydi).
+DIQQAT: buni SQL bilan qilish YETMAYDI — rol ta'riflari MUC `roledefs`
+keshida turadi va qo'lda INSERT keshni yangilamaydi.
+
+
 1. Plagin deploy (CI) — jadval + capability + sahifalar.
 2. Frappe deploy + `bench migrate` (Moodle Settings maydonlari).
 3. Moodle Settings'da `sync_psixologiya` yoqish + `psixolog` xodimini tanlash.

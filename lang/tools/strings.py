@@ -3393,21 +3393,45 @@ S = {
         "Onlayn (Moodle) test va so'rovnomalar",
         "Онлайн (Moodle) тесты и опросы",
     ),
+    "psix_tw_paper_t": (
+        "Paper test (enter conclusions only)",
+        "Qog'oz test (faqat xulosa kiritiladi)",
+        "Бумажный тест (вводятся только выводы)",
+    ),
+    "psix_tw_paper_d": (
+        "Nothing is run online — you register the methodology and write a "
+        "conclusion for each student, class by class.",
+        "Onlayn hech narsa o'tkazilmaydi — metodikani ro'yxatga olib, har "
+        "o'quvchiga xulosani sinf-sinf yozasiz.",
+        "Онлайн ничего не проводится — регистрируете методику и пишете вывод "
+        "каждому ученику по классам.",
+    ),
     "psix_res_saved": ("Results saved.", "Natijalar saqlandi.", "Результаты сохранены."),
     "psix_res_pick": (
         "Pick a class — the grid is filled class by class.",
         "Sinfni tanlang — setka sinf-sinf to'ldiriladi.",
         "Выберите класс — таблица заполняется по классам.",
     ),
-    "psix_res_ball": ("Score / level", "Ball / daraja", "Балл / уровень"),
-    "psix_res_izoh": ("Comment", "Izoh", "Комментарий"),
+    "psix_res_ball": (
+        "Indicators (e.g. N=20, L=2)",
+        "Ko'rsatkichlar (masalan N=20, L=2)",
+        "Показатели (например N=20, L=2)",
+    ),
+    "psix_res_izoh": (
+        "Conclusion — free text, any length",
+        "Xulosa — erkin matn, hajmi cheklanmagan",
+        "Вывод — свободный текст, объём не ограничен",
+    ),
     "psix_res_hint": (
-        "Leaving both fields empty removes that student's result. "
-        "Confidential: visible to the psychologist only.",
-        "Ikkala maydon ham bo'sh qoldirilsa o'sha o'quvchining natijasi "
-        "o'chiriladi. Maxfiy: faqat psixolog ko'radi.",
-        "Если оба поля пустые, результат ученика удаляется. "
-        "Конфиденциально: видит только психолог.",
+        "The conclusion is free text (indicators are optional). Leaving both "
+        "fields empty removes that student's result. Confidential: visible to "
+        "the psychologist only.",
+        "Xulosa — erkin matn (ko'rsatkichlar ixtiyoriy). Ikkala maydon ham "
+        "bo'sh qoldirilsa o'sha o'quvchining natijasi o'chiriladi. Maxfiy: "
+        "faqat psixolog ko'radi.",
+        "Вывод — свободный текст (показатели необязательны). Если оба поля "
+        "пустые, результат ученика удаляется. Конфиденциально: видит только "
+        "психолог.",
     ),
 
     # ===== TIKLANGAN sessiya string'lari (efee394 dan, 2026-11-21) =====

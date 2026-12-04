@@ -775,7 +775,9 @@ case 'testlar':
             . html_writer::div($t('psix_ext_hint'), 'tz-mur-qisqa'),
             ['class' => 'tz-mur-sum'])
         . html_writer::div('+ ' . $t('psix_ext_new'), 'tz-mur-lab') . $tf,
-        ['class' => 'tz-mur-blok']);
+        ['class' => 'tz-mur-blok']
+        // Sehrgardagi «Qog'oz test» kartasidan kelinganda ochiq turadi.
+        + (optional_param('tashqi', 0, PARAM_INT) ? ['open' => 'open'] : []));
 
     $tashqi = psixolog::testlar_tashqi();
     if ($tashqi) {
@@ -894,6 +896,14 @@ case 'testyangi':
             . html_writer::tag('p', $t($o[3])));
         echo html_writer::end_tag('label');
     }
+    // Uchinchi karta — QOG'OZ test: onlayn hech narsa o'tkazilmaydi, faqat
+    // xulosalar kiritiladi. Bu sehrgar qadami emas, to'g'ri ro'yxatga olish
+    // formasiga olib boradi (psixolog shu yerdan adashib kirardi).
+    echo html_writer::link($selfurl(['view' => 'testlar', 'tashqi' => 1]),
+        html_writer::div(html_writer::tag('span', '📋', ['class' => 'tz-wturc-i'])
+            . html_writer::tag('b', $t('psix_tw_paper_t'))
+            . html_writer::tag('p', $t('psix_tw_paper_d'))),
+        ['class' => 'tz-wturc', 'style' => 'text-decoration:none']);
     echo html_writer::end_div();
 
     // 2 · Asosiy — nom, qamrov (sinf chiplari), sana oralig'i.
@@ -1005,7 +1015,9 @@ case 'natija':
     }
     $natijalar = psixolog::natijalar($testid);
 
-    // Setka: har qatorda ball/daraja + izoh. IKKALASI bo'sh = natija o'chadi.
+    // Setka: har qatorda ko'rsatkich (qisqa, ixtiyoriy) + XULOSA (erkin matn —
+    // psixolog ball bermaydi, so'z bilan xulosa yozadi, hatto uch tilda).
+    // IKKALASI bo'sh = natija o'chadi.
     echo html_writer::start_tag('form', ['method' => 'post']);
     echo tz_psix_hidden('natijasaqla', ['test' => $testid, 'guruh' => $guruhid,
         'qayt' => 'natija', 'ids' => implode(',', array_keys($odamlar))]);
@@ -1019,12 +1031,12 @@ case 'natija':
                 'type' => 'text', 'name' => 'ball_' . $o->id,
                 'value' => $n ? (string) $n->ball : '',
                 'placeholder' => $t('psix_res_ball'),
-                'style' => 'width:9em']))
-            . html_writer::tag('td', html_writer::empty_tag('input', [
-                'type' => 'text', 'name' => 'izoh_' . $o->id,
-                'value' => $n ? (string) $n->izoh : '',
-                'placeholder' => $t('psix_res_izoh'),
-                'style' => 'width:100%;min-width:16em'])));
+                'style' => 'width:10em']))
+            . html_writer::tag('td', html_writer::tag('textarea',
+                $n ? s((string) $n->izoh) : '',
+                ['name' => 'izoh_' . $o->id, 'rows' => 3,
+                 'placeholder' => $t('psix_res_izoh'),
+                 'style' => 'width:100%;min-width:24em'])));
     }
     echo html_writer::div(html_writer::tag('table',
         html_writer::tag('thead', html_writer::tag('tr',

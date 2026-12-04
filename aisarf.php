@@ -27,8 +27,22 @@ if (!in_array($davr, ['kun', 'hafta', 'oy'], true)) {
     $davr = 'kun';
 }
 
+// Sana oralig'i filtri (ixtiyoriy): dan/gacha = YYYY-MM-DD.
+// `sana` — bitta kunga "burg'ulash": o'sha kuni tahlil qilingan darslar ro'yxati.
+$sanami = function (string $s): string {
+    return preg_match('/^\d{4}-\d{2}-\d{2}$/', $s) ? $s : '';
+};
+$dan = $sanami(optional_param('dan', '', PARAM_RAW_TRIMMED));
+$gacha = $sanami(optional_param('gacha', '', PARAM_RAW_TRIMMED));
+$sana = $sanami(optional_param('sana', '', PARAM_RAW_TRIMMED));
+if ($dan && $gacha && $dan > $gacha) {
+    [$dan, $gacha] = [$gacha, $dan];
+}
+
+$urlparam = array_filter(['davr' => $davr, 'dan' => $dan, 'gacha' => $gacha]);
+
 $PAGE->set_context($context);
-$PAGE->set_url(new moodle_url('/local/targetzenit/aisarf.php', ['davr' => $davr]));
+$PAGE->set_url(new moodle_url('/local/targetzenit/aisarf.php', $urlparam));
 $PAGE->set_pagelayout('admin');
 $PAGE->set_title('AI sarfi — token hisobi');
 $PAGE->set_heading('AI sarfi — token hisobi');
@@ -41,6 +55,21 @@ function tz_sana(int $kun): \DateTime {
     $d = new \DateTime('@' . ($kun * 86400));
     $d->setTimezone(new \DateTimeZone('Asia/Tashkent'));
     return $d;
+}
+
+/** YYYY-MM-DD (Toshkent) kunining boshlanish epochi. */
+function tz_epoch(string $sana): int {
+    return (new \DateTime($sana . ' 00:00:00', new \DateTimeZone('Asia/Tashkent')))
+        ->getTimestamp();
+}
+
+// Oraliq filtri SQL sharti (ikkala jadvalga bir xil qo'llanadi).
+$oraliq = '';
+if ($dan) {
+    $oraliq .= ' AND timecreated >= ' . tz_epoch($dan);
+}
+if ($gacha) {
+    $oraliq .= ' AND timecreated < ' . (tz_epoch($gacha) + 86400);
 }
 
 // ---------------- 1) Sarf: kun + model kesimida (narx uchun model kerak)
@@ -57,6 +86,7 @@ $sarf = $DB->get_records_sql("
            SUM(totaltokens) AS jami,
            MAX(timecreated) AS oxirgi
       FROM {local_targetzenit_aiusage}
+     WHERE 1=1 {$oraliq}
   GROUP BY FLOOR((timecreated + " . TZ_SILJISH . ") / 86400), model
   ORDER BY kun DESC");
 
@@ -67,7 +97,7 @@ $yozuvlar = $DB->get_records_sql("
            COUNT(*) AS soni,
            SUM(duration) AS sek
       FROM {local_targetzenit_audio}
-     WHERE filesize > 0 OR status IN ('transcribed', 'deleted')
+     WHERE (filesize > 0 OR status IN ('transcribed', 'deleted')) {$oraliq}
   GROUP BY FLOOR((timecreated + " . TZ_SILJISH . ") / 86400)");
 
 // ---------------- Davr kaliti (kun => guruh yorlig'i)
@@ -118,8 +148,12 @@ foreach ($yozuvlar as $y) {
     $qatorlar[$k]->yozuv_sek += $y->sek;
 }
 krsort($qatorlar);
-$chek = ['kun' => 31, 'hafta' => 16, 'oy' => 12][$davr];
-$qatorlar = array_slice($qatorlar, 0, $chek, true);
+if (!$dan && !$gacha) {
+    // Filtr yo'q — oxirgi davrlar bilan cheklaymiz; oraliq tanlangan
+    // bo'lsa foydalanuvchi so'ragan hamma davr ko'rsatiladi.
+    $chek = ['kun' => 31, 'hafta' => 16, 'oy' => 12][$davr];
+    $qatorlar = array_slice($qatorlar, 0, $chek, true);
+}
 
 // ---------------- Yig'ma kartalar: bugun / 7 kun / 30 kun / jami
 $endi = time();
@@ -159,7 +193,17 @@ $kartalar = [
     'Jami (jurnal boshidan)' => $karta(0),
 ];
 
-// ---------------- Dars kesimi: eng ko'p yegan oxirgi darslar
+// ---------------- Dars kesimi: tanlangan kun / oraliq / oxirgi darslar.
+// `sana` berilsa — jadvaldagi kun bosilgan: O'SHA KUNI tahlil qilingan
+// darslar; bo'lmasa dan/gacha oralig'i; u ham bo'lmasa oxirgi 50 ta.
+if ($sana) {
+    $dfiltr = ' AND u.timecreated >= ' . tz_epoch($sana)
+        . ' AND u.timecreated < ' . (tz_epoch($sana) + 86400);
+    $dchek = 300;
+} else {
+    $dfiltr = str_replace('timecreated', 'u.timecreated', $oraliq);
+    $dchek = ($dan || $gacha) ? 300 : 50;
+}
 $darslar = $DB->get_records_sql("
     SELECT u.lessonid, MIN(u.timecreated) AS vaqt, COUNT(*) AS sorovlar,
            SUM(u.audiosec) AS audiosek,
@@ -170,9 +214,9 @@ $darslar = $DB->get_records_sql("
       FROM {local_targetzenit_aiusage} u
  LEFT JOIN {local_targetzenit_lesson} l ON l.id = u.lessonid
  LEFT JOIN {course} c ON c.id = l.courseid
-     WHERE u.lessonid IS NOT NULL
+     WHERE u.lessonid IS NOT NULL {$dfiltr}
   GROUP BY u.lessonid
-  ORDER BY MIN(u.timecreated) DESC", [], 0, 50);
+  ORDER BY MIN(u.timecreated) DESC", [], 0, $dchek);
 
 // ================= CHIQARISH =================
 echo $OUTPUT->header();
@@ -210,15 +254,33 @@ foreach ($kartalar as $nom => $k) {
 }
 echo html_writer::end_div();
 
-// --- Davr tanlagich
+// --- Davr tanlagich + sana oralig'i filtri
 $tablar = ['kun' => 'Kunlik', 'hafta' => 'Haftalik', 'oy' => 'Oylik'];
-echo html_writer::start_div('mb-3');
+echo html_writer::start_div('d-flex flex-wrap align-items-center mb-3',
+    ['style' => 'gap:.5rem']);
 foreach ($tablar as $k => $nom) {
-    $url = new moodle_url('/local/targetzenit/aisarf.php', ['davr' => $k]);
+    $url = new moodle_url('/local/targetzenit/aisarf.php',
+        array_filter(['davr' => $k, 'dan' => $dan, 'gacha' => $gacha]));
     echo html_writer::link($url, $nom, ['class' =>
         'btn btn-sm me-2 ' . ($davr === $k ? 'btn-primary' : 'btn-outline-secondary'),
         'style' => 'margin-right:.5rem']);
 }
+// Oraliq formasi: GET bilan o'ziga qaytadi, davr saqlanadi.
+echo html_writer::start_tag('form', ['method' => 'get', 'class' => 'd-flex align-items-center',
+    'style' => 'gap:.4rem;display:flex;align-items:center;margin-left:1rem']);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'davr', 'value' => $davr]);
+echo html_writer::empty_tag('input', ['type' => 'date', 'name' => 'dan', 'value' => $dan,
+    'class' => 'form-control form-control-sm', 'title' => 'Boshlanish sanasi']);
+echo html_writer::tag('span', '—');
+echo html_writer::empty_tag('input', ['type' => 'date', 'name' => 'gacha', 'value' => $gacha,
+    'class' => 'form-control form-control-sm', 'title' => 'Tugash sanasi']);
+echo html_writer::tag('button', 'Ko\'rsatish',
+    ['type' => 'submit', 'class' => 'btn btn-sm btn-secondary']);
+if ($dan || $gacha) {
+    echo html_writer::link(new moodle_url('/local/targetzenit/aisarf.php', ['davr' => $davr]),
+        'Tozalash', ['class' => 'btn btn-sm btn-link']);
+}
+echo html_writer::end_tag('form');
 echo html_writer::end_div();
 
 // --- Davr jadvali
@@ -235,9 +297,39 @@ echo html_writer::tag('thead', html_writer::tag('tr',
     . html_writer::tag('th', 'Jami token')
     . html_writer::tag('th', '~Narx')));
 echo html_writer::start_tag('tbody');
+$jamiq = (object) ['yozuv_soni' => 0, 'yozuv_sek' => 0, 'sorovlar' => 0, 'audiosek' => 0,
+    'kirish' => 0, 'chiqish' => 0, 'fikrlash' => 0, 'jami' => 0, 'narx' => 0.0, 'narxbor' => true];
 foreach ($qatorlar as $yorliq => $q) {
+    foreach (['yozuv_soni', 'yozuv_sek', 'sorovlar', 'audiosek', 'kirish',
+            'chiqish', 'fikrlash', 'jami', 'narx'] as $m) {
+        $jamiq->$m += $q->$m;
+    }
+    $jamiq->narxbor = $jamiq->narxbor && $q->narxbor;
+
+    // DAVRGA BURG'ULASH: kun bosilsa — pastda o'sha kuni tahlil qilingan
+    // darslar ro'yxati; hafta/oy bosilsa — o'sha oraliqning kunlik ko'rinishi.
+    if ($davr === 'kun') {
+        $havola = new moodle_url('/local/targetzenit/aisarf.php',
+            $urlparam + ['sana' => $yorliq]);
+        $havola = $havola->out(false) . '#darslar';
+    } else if ($davr === 'hafta') {
+        // '2026-W49' -> dushanba..yakshanba
+        [$y, $h] = explode('-W', $yorliq);
+        $d1 = (new DateTime('now', new DateTimeZone('Asia/Tashkent')))
+            ->setISODate((int) $y, (int) $h)->format('Y-m-d');
+        $d2 = (new DateTime($d1))->modify('+6 days')->format('Y-m-d');
+        $havola = new moodle_url('/local/targetzenit/aisarf.php',
+            ['davr' => 'kun', 'dan' => $d1, 'gacha' => $d2]);
+    } else {
+        // '2026-12' -> oy boshi..oxiri
+        $d1 = $yorliq . '-01';
+        $d2 = (new DateTime($d1))->modify('last day of this month')->format('Y-m-d');
+        $havola = new moodle_url('/local/targetzenit/aisarf.php',
+            ['davr' => 'kun', 'dan' => $d1, 'gacha' => $d2]);
+    }
+
     echo html_writer::tag('tr',
-        html_writer::tag('td', s($yorliq))
+        html_writer::tag('td', html_writer::link($havola, s($yorliq)))
         . html_writer::tag('td', $q->yozuv_soni
             ? $q->yozuv_soni . ' ta · ' . $soat((int) $q->yozuv_sek) : '—')
         . html_writer::tag('td', $fmt($q->sorovlar))
@@ -249,11 +341,38 @@ foreach ($qatorlar as $yorliq => $q) {
         . html_writer::tag('td', $q->narxbor ? '$' . number_format($q->narx, 2) : '—'));
 }
 echo html_writer::end_tag('tbody');
+
+// JAMI qatori — ko'rsatilgan davrlarning yig'indisi (2026-12-04 talabi:
+// "jadvalda jami ko'rinmayapti").
+echo html_writer::tag('tfoot', html_writer::tag('tr',
+    html_writer::tag('th', 'JAMI')
+    . html_writer::tag('th', $jamiq->yozuv_soni
+        ? $jamiq->yozuv_soni . ' ta · ' . $soat((int) $jamiq->yozuv_sek) : '—')
+    . html_writer::tag('th', $fmt($jamiq->sorovlar))
+    . html_writer::tag('th', $jamiq->audiosek ? $soat((int) $jamiq->audiosek) : '—')
+    . html_writer::tag('th', $fmt($jamiq->kirish))
+    . html_writer::tag('th', $fmt($jamiq->chiqish))
+    . html_writer::tag('th', $fmt($jamiq->fikrlash))
+    . html_writer::tag('th', $fmt($jamiq->jami))
+    . html_writer::tag('th', $jamiq->narxbor ? '$' . number_format($jamiq->narx, 2) : '—'),
+    ['style' => 'border-top:2px solid #333;font-weight:bold']));
 echo html_writer::end_tag('table');
 echo html_writer::end_tag('div');
 
 // --- Dars kesimi
-echo html_writer::tag('h4', 'Dars kesimida (oxirgi 50 ta tahlil)', ['class' => 'mt-4']);
+if ($sana) {
+    $sarlavha = $sana . ' kuni tahlil qilingan darslar (' . count($darslar) . ' ta)';
+} else if ($dan || $gacha) {
+    $sarlavha = 'Dars kesimida: ' . ($dan ?: '...') . ' — ' . ($gacha ?: '...')
+        . ' (' . count($darslar) . ' ta)';
+} else {
+    $sarlavha = 'Dars kesimida (oxirgi 50 ta tahlil)';
+}
+echo html_writer::tag('h4', s($sarlavha), ['class' => 'mt-4', 'id' => 'darslar']);
+if ($sana) {
+    echo html_writer::link(new moodle_url('/local/targetzenit/aisarf.php', $urlparam),
+        '← hammasini ko\'rsatish', ['class' => 'small']);
+}
 echo html_writer::tag('p',
     '«Yuborilgan audio» — modelga haqiqatda yuborilgan bo\'laklar; jim bo\'laklar '
     . 'yuborilmaydi, shuning uchun dars davomiyligidan kam bo\'lishi mumkin.',
