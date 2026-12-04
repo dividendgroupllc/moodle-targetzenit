@@ -3412,6 +3412,12 @@ S = {
         "Sinfni tanlang — setka sinf-sinf to'ldiriladi.",
         "Выберите класс — таблица заполняется по классам.",
     ),
+    "psix_res_entered": (
+        "Entered results: {$a}",
+        "Kiritilgan natijalar: {$a} ta",
+        "Внесённые результаты: {$a}",
+    ),
+    "psix_res_when": ("Entered on", "Kiritilgan sana", "Дата ввода"),
     "psix_res_ball": (
         "Indicators (e.g. N=20, L=2)",
         "Ko'rsatkichlar (masalan N=20, L=2)",

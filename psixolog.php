@@ -1004,7 +1004,43 @@ case 'natija':
     echo html_writer::end_tag('form');
 
     if (!$guruhid) {
-        echo html_writer::div($t('psix_res_pick'), 'tz-dir-none');
+        // Sinf tanlanmagan — KIRITILGAN natijalar ro'yxati ko'rsatiladi
+        // («kimga nima yozganman»; psixolog yozganini qaytib topolmay
+        // qolgan edi, 2026-12-04). Tahrirlash — sinfni tanlab setkada.
+        $bor = psixolog::natija_royxat($testid);
+        if (!$bor) {
+            echo html_writer::div($t('psix_res_pick'), 'tz-dir-none');
+            break;
+        }
+        $xarita = psixolog::guruh_xarita((int) $kurs->id);
+        $nomdanid = array_flip($guruhlar);          // sinf nomi -> groupid
+
+        echo html_writer::div($t('psix_res_entered', count($bor)), 'tzp-h3');
+        $rows = '';
+        foreach ($bor as $n) {
+            $sinf = $xarita[(int) $n->userid] ?? '—';
+            $gid = $nomdanid[$sinf] ?? 0;
+            $rows .= html_writer::tag('tr',
+                html_writer::tag('td', s(fullname($n)))
+                . html_writer::tag('td', $gid
+                    ? html_writer::link($selfurl(['view' => 'natija',
+                        'test' => $testid, 'guruh' => $gid]), s($sinf))
+                    : s($sinf))
+                . html_writer::tag('td', s((string) $n->ball))
+                . html_writer::tag('td', s(shorten_text((string) $n->izoh, 160)))
+                . html_writer::tag('td', userdate((int) $n->timemodified,
+                    get_string('strftimedateshort'))));
+        }
+        echo html_writer::div(html_writer::tag('table',
+            html_writer::tag('thead', html_writer::tag('tr',
+                html_writer::tag('th', $t('psix_person'))
+                . html_writer::tag('th', $t('psix_group'))
+                . html_writer::tag('th', $t('psix_res_ball'))
+                . html_writer::tag('th', $t('psix_res_izoh'))
+                . html_writer::tag('th', $t('psix_res_when'))))
+            . html_writer::tag('tbody', $rows),
+            ['class' => 'tz-dir-table']), 'tz-dir-tablewrap');
+        echo html_writer::div($t('psix_res_pick'), 'tz-mur-ogoh');
         break;
     }
 

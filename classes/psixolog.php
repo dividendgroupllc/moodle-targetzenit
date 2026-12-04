@@ -609,6 +609,24 @@ class psixolog {
         return $rows;
     }
 
+    /**
+     * Shu testning KIRITILGAN natijalari ro'yxati — ism-familiya bilan
+     * («kimga nima yozganman» ko'rinishi). Sinf nomi chaqiruvchida
+     * guruh_xarita() bilan qo'shiladi.
+     */
+    public static function natija_royxat(int $testid): array {
+        global $DB;
+
+        self::require_psixolog();
+        return $DB->get_records_sql("
+            SELECT n.*, u.firstname, u.lastname, u.idnumber, u.middlename,
+                   u.firstnamephonetic, u.lastnamephonetic, u.alternatename
+              FROM {local_targetzenit_psix_natija} n
+              JOIN {user} u ON u.id = n.userid
+             WHERE n.testid = :t
+          ORDER BY u.lastname, u.firstname", ['t' => $testid], 0, 1000);
+    }
+
     /** Shu testning natijalari: {userid: yozuv}. */
     public static function natijalar(int $testid): array {
         global $DB;
