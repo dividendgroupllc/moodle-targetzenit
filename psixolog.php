@@ -1004,9 +1004,10 @@ case 'natija':
     echo html_writer::end_tag('form');
 
     if (!$guruhid) {
-        // Sinf tanlanmagan — KIRITILGAN natijalar ro'yxati ko'rsatiladi
-        // («kimga nima yozganman»; psixolog yozganini qaytib topolmay
-        // qolgan edi, 2026-12-04). Tahrirlash — sinfni tanlab setkada.
+        // Sinf tanlanmagan — KIRITILGAN natijalar SINF-SINF guruhlangan va
+        // TO'G'RIDAN-TO'G'RI TAHRIRLANADIGAN ko'rinishda (foydalanuvchi
+        // talabi, 2026-12-04: «yozganini tahrirlay olsin, gruppa-gruppa
+        // bo'lib ko'rinsin»). Yangi o'quvchi qo'shish — sinf setkasida.
         $bor = psixolog::natija_royxat($testid);
         if (!$bor) {
             echo html_writer::div($t('psix_res_pick'), 'tz-dir-none');
@@ -1015,31 +1016,63 @@ case 'natija':
         $xarita = psixolog::guruh_xarita((int) $kurs->id);
         $nomdanid = array_flip($guruhlar);          // sinf nomi -> groupid
 
-        echo html_writer::div($t('psix_res_entered', count($bor)), 'tzp-h3');
-        $rows = '';
+        // Sinf bo'yicha guruhlash, tabiiy tartibda (2 A dan keyin 10 A).
+        $sinflar = [];
         foreach ($bor as $n) {
-            $sinf = $xarita[(int) $n->userid] ?? '—';
-            $gid = $nomdanid[$sinf] ?? 0;
-            $rows .= html_writer::tag('tr',
-                html_writer::tag('td', s(fullname($n)))
-                . html_writer::tag('td', $gid
-                    ? html_writer::link($selfurl(['view' => 'natija',
-                        'test' => $testid, 'guruh' => $gid]), s($sinf))
-                    : s($sinf))
-                . html_writer::tag('td', s((string) $n->ball))
-                . html_writer::tag('td', s(shorten_text((string) $n->izoh, 160)))
-                . html_writer::tag('td', userdate((int) $n->timemodified,
-                    get_string('strftimedateshort'))));
+            $sinflar[$xarita[(int) $n->userid] ?? '—'][] = $n;
         }
-        echo html_writer::div(html_writer::tag('table',
-            html_writer::tag('thead', html_writer::tag('tr',
-                html_writer::tag('th', $t('psix_person'))
-                . html_writer::tag('th', $t('psix_group'))
-                . html_writer::tag('th', $t('psix_res_ball'))
-                . html_writer::tag('th', $t('psix_res_izoh'))
-                . html_writer::tag('th', $t('psix_res_when'))))
-            . html_writer::tag('tbody', $rows),
-            ['class' => 'tz-dir-table']), 'tz-dir-tablewrap');
+        \core_collator::ksort($sinflar, \core_collator::SORT_NATURAL);
+
+        echo html_writer::div($t('psix_res_entered', count($bor)), 'tzp-h3');
+
+        echo html_writer::start_tag('form', ['method' => 'post']);
+        echo tz_psix_hidden('natijasaqla', ['test' => $testid, 'guruh' => 0,
+            'qayt' => 'natija',
+            'ids' => implode(',', array_map(fn($n) => (int) $n->userid, $bor))]);
+
+        foreach ($sinflar as $sinf => $qatorlar) {
+            $gid = $nomdanid[$sinf] ?? 0;
+            // Sinf sarlavhasi: nomi · nechta natija · to'liq sinf setkasiga
+            // havola (yangi o'quvchi qo'shish uchun).
+            echo html_writer::div(
+                html_writer::tag('b', s($sinf))
+                . ' ' . $pill((string) count($qatorlar))
+                . ($gid ? ' ' . html_writer::link($selfurl(['view' => 'natija',
+                    'test' => $testid, 'guruh' => $gid]), $t('psix_ext_enter'),
+                    ['class' => 'tz-dir-chip']) : ''),
+                'tzp-h3', ['style' => 'margin-top:16px']);
+
+            $rows = '';
+            foreach ($qatorlar as $n) {
+                $rows .= html_writer::tag('tr',
+                    html_writer::tag('td', s(fullname($n)))
+                    . html_writer::tag('td', html_writer::empty_tag('input', [
+                        'type' => 'text', 'name' => 'ball_' . $n->userid,
+                        'value' => (string) $n->ball,
+                        'placeholder' => $t('psix_res_ball'),
+                        'style' => 'width:10em']))
+                    . html_writer::tag('td', html_writer::tag('textarea',
+                        s((string) $n->izoh),
+                        ['name' => 'izoh_' . $n->userid, 'rows' => 3,
+                         'placeholder' => $t('psix_res_izoh'),
+                         'style' => 'width:100%;min-width:24em']))
+                    . html_writer::tag('td', userdate((int) $n->timemodified,
+                        get_string('strftimedateshort'))));
+            }
+            echo html_writer::div(html_writer::tag('table',
+                html_writer::tag('thead', html_writer::tag('tr',
+                    html_writer::tag('th', $t('psix_person'))
+                    . html_writer::tag('th', $t('psix_res_ball'))
+                    . html_writer::tag('th', $t('psix_res_izoh'))
+                    . html_writer::tag('th', $t('psix_res_when'))))
+                . html_writer::tag('tbody', $rows),
+                ['class' => 'tz-dir-table']), 'tz-dir-tablewrap');
+        }
+
+        echo html_writer::div($t('psix_res_hint'), 'tz-mur-ogoh');
+        echo html_writer::tag('button', $t('psix_save'),
+            ['type' => 'submit', 'class' => 'tz-fb-csend']);
+        echo html_writer::end_tag('form');
         echo html_writer::div($t('psix_res_pick'), 'tz-mur-ogoh');
         break;
     }
