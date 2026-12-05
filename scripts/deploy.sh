@@ -48,6 +48,19 @@ apply() {  # kodni joyiga qo'yib, Moodle'ni yangilash
     find "$PLUGIN_DIR" -type d -exec chmod 755 {} \;
     find "$PLUGIN_DIR" -type f -exec chmod 644 {} \;
     chmod 755 "$PLUGIN_DIR/scripts/deploy.sh" 2>/dev/null || true
+    # message_tzpush (telefon bildirishnomasi) — manbasi shu repo ichida, Moodle'da
+    # esa message/output/tzpush da turishi shart. Upgrade'dan OLDIN ko'chiriladi.
+    # rsync'siz (serverda bo'lmasligi mumkin): yangi nusxa yonida yig'ilib, keyin almashtiriladi.
+    if [ -d "$PLUGIN_DIR/message_tzpush" ]; then
+        local tz="$MOODLE_DIR/public/message/output/tzpush"
+        rm -rf "$tz.new"
+        cp -a "$PLUGIN_DIR/message_tzpush" "$tz.new"
+        rm -rf "$tz"
+        mv "$tz.new" "$tz"
+        chown -R root:"$WEB_USER" "$tz"
+        find "$tz" -type d -exec chmod 755 {} \;
+        find "$tz" -type f -exec chmod 644 {} \;
+    fi
     sudo -u "$WEB_USER" "$PHP" "$MOODLE_DIR/admin/cli/upgrade.php" --non-interactive
     sudo -u "$WEB_USER" "$PHP" "$MOODLE_DIR/admin/cli/purge_caches.php"
 }
