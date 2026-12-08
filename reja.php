@@ -231,7 +231,7 @@ if (optional_param('yukla', 0, PARAM_INT) && confirm_sesskey()) {
         . uniqid('ktp_') . '_' . $nom;
     move_uploaded_file($_FILES['rejafayl']['tmp_name'], $vaqtinchalik);
     try {
-        $fayldagi = reja::excel_oqi($vaqtinchalik);
+        $oqildi = reja::excel_oqi($vaqtinchalik);
     } catch (\Throwable $e) {
         @unlink($vaqtinchalik);
         redirect($PAGE->url, $t('reja_badfile', $e->getMessage()), null,
@@ -239,9 +239,17 @@ if (optional_param('yukla', 0, PARAM_INT) && confirm_sesskey()) {
     }
     @unlink($vaqtinchalik);
 
+    $fayldagi = $oqildi['choraklar'];
     if (!$fayldagi) {
-        // Varaq nomlari «N-chorak» emas yoki hammasi bo'sh.
-        redirect($PAGE->url, $t('reja_nosheet'), null,
+        // Ikki xil muammo — ikki xil xabar: varaq nomlari mos kelmadi
+        // (fayldagi haqiqiy nomlarni ko'rsatamiz, tashxis masofadan ham
+        // qilinsin) yoki varaqlar bor-u, mavzu kataklari bo'sh (masalan
+        // hali to'ldirilmagan namuna sinab yuklangan).
+        $xabar = $oqildi['chorakli_varaqlar']
+            ? $t('reja_emptysheets')
+            : $t('reja_nosheet', implode(' | ', array_map('s',
+                $oqildi['varaq_nomlari'])));
+        redirect($PAGE->url, $xabar, null,
             \core\output\notification::NOTIFY_ERROR);
     }
 

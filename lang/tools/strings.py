@@ -4376,20 +4376,36 @@ S = {
         "Не удалось прочитать файл: {$a}",
     ),
     "reja_nosheet": (
-        "No quarter sheets found in the file. Sheet names must be "
-        "\u00ab1-chorak\u00bb \u2026 \u00ab4-chorak\u00bb (as in the "
-        "template) and contain topics.",
-        "Faylda chorak varaqlari topilmadi. Varaq nomlari namunadagidek "
-        "\u00ab1-chorak\u00bb \u2026 \u00ab4-chorak\u00bb bo'lishi va "
-        "mavzular to'ldirilgan bo'lishi kerak.",
-        "В файле не найдены листы четвертей. Листы должны называться "
-        "\u00ab1-chorak\u00bb \u2026 \u00ab4-chorak\u00bb (как в "
-        "шаблоне) и содержать темы.",
+        "No quarter sheets found. Sheets in your file: {$a}. Name them "
+        "\u00ab1-chorak\u00bb \u2026 \u00ab4-chorak\u00bb as in the "
+        "template (\u00abTerm 1\u00bb, \u00abQ1\u00bb or just "
+        "\u00ab1\u00bb also work).",
+        "Chorak varaqlari topilmadi. Faylingizdagi varaqlar: {$a}. Ularni "
+        "namunadagidek \u00ab1-chorak\u00bb \u2026 \u00ab4-chorak\u00bb "
+        "deb nomlang (\u00abTerm 1\u00bb, \u00abQ1\u00bb yoki shunchaki "
+        "\u00ab1\u00bb ham bo'ladi).",
+        "Листы четвертей не найдены. Листы в вашем файле: {$a}. Назовите их "
+        "как в шаблоне \u00ab1-chorak\u00bb \u2026 \u00ab4-chorak\u00bb "
+        "(\u00abTerm 1\u00bb, \u00abQ1\u00bb или просто \u00ab1\u00bb "
+        "тоже подойдут).",
+    ),
+    "reja_emptysheets": (
+        "Quarter sheets were found, but every Topic cell is empty \u2014 "
+        "fill in the topics and upload again.",
+        "Chorak varaqlari topildi, lekin hamma \u00abMavzu\u00bb katagi "
+        "bo'sh \u2014 mavzularni to'ldirib qaytadan yuklang.",
+        "Листы четвертей найдены, но все ячейки \u00abТема\u00bb пусты "
+        "\u2014 заполните темы и загрузите снова.",
     ),
     "reja_file_choraklar": (
         "Quarters in the file: {$a}.",
         "Fayldagi choraklar: {$a}.",
         "Четверти в файле: {$a}.",
+    ),
+    "ck_ktp": (
+        "Plan (KTP): {$a}",
+        "Reja (KTP) bo'yicha: {$a}",
+        "По плану (КТП): {$a}",
     ),
     "reja_xls_guide": ("Guide", "Qo'llanma", "Инструкция"),
     "reja_xls_title": (

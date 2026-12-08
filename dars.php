@@ -55,21 +55,23 @@ $dars = lesson::get_or_create($courseid, $date, $lessonno, (int) $USER->id);
 // bilinsin. KELAJAK sanaga yozilmaydi: o'qituvchi ertangi darsni ochib
 // ko'rgani «dars o'tildi» faktini tug'dirmasligi kerak. Bugun —
 // `timetable::bugun()` (foydalanuvchi mintaqasi), date() EMAS: server UTC.
-if (trim((string) $dars->topic) === '' && $date <= timetable::bugun()) {
-    // Kurs idnumber: "{yil}::{guruh}::{fan}" — slot kaliti shundan yasaladi.
-    [$yilkalit, $guruhkalit, $fankalit] =
-        array_pad(explode('::', (string) $course->idnumber), 3, '');
-    if ($fankalit !== '') {
-        $rejaqator = mavzu::slot_mavzusi($yilkalit, $date, $lessonno,
-            $guruhkalit, $fankalit);
-        if ($rejaqator && trim((string) $rejaqator->mavzu) !== '') {
-            lesson::save_lesson((int) $dars->id, (string) $rejaqator->mavzu,
-                (string) $dars->homework, (int) $USER->id, true);
-            $dars = $DB->get_record('local_targetzenit_lesson',
-                ['id' => $dars->id]);
-        }
-    }
+// Kurs idnumber: "{yil}::{guruh}::{fan}" — slot kaliti shundan yasaladi.
+[$yilkalit, $guruhkalit, $fankalit] =
+    array_pad(explode('::', (string) $course->idnumber), 3, '');
+$rejaqator = $fankalit !== ''
+    ? mavzu::slot_mavzusi($yilkalit, $date, $lessonno, $guruhkalit, $fankalit)
+    : null;
+$ktpmavzu = $rejaqator ? trim((string) $rejaqator->mavzu) : '';
+
+if (trim((string) $dars->topic) === '' && $ktpmavzu !== ''
+        && $date <= timetable::bugun()) {
+    lesson::save_lesson((int) $dars->id, $ktpmavzu,
+        (string) $dars->homework, (int) $USER->id, true);
+    $dars = $DB->get_record('local_targetzenit_lesson', ['id' => $dars->id]);
 }
+// KELAJAK darsda fakt yozilmaydi, lekin reja KO'RINIB turadi: `$ktpmavzu`
+// quyida mavzu inputining placeholder'i va izoh qatori bo'lib chiqadi —
+// o'qituvchi istalgan sanani ochib «reja bo'yicha nima» ekanini ko'radi.
 
 $students = lesson::students($context);
 
@@ -529,9 +531,20 @@ echo html_writer::start_div('card-body');
 echo html_writer::label(get_string('topic', 'local_targetzenit'), 'tz-topic', true, ['class' => 'fw-bold']);
 echo html_writer::empty_tag('input', [
     'type' => 'text', 'id' => 'tz-topic', 'name' => 'topic',
-    'value' => $dars->topic, 'class' => 'form-control mb-3',
-    'placeholder' => get_string('ck_topicph', 'local_targetzenit'),
+    'value' => $dars->topic, 'class' => 'form-control'
+        . ($ktpmavzu !== '' ? ' mb-1' : ' mb-3'),
+    // Reja bor-u, fakt hali yozilmagan (kelajak dars) — reja placeholder
+    // bo'lib turadi: katak bo'sh ko'rinmasin.
+    'placeholder' => $ktpmavzu !== ''
+        ? $ktpmavzu : get_string('ck_topicph', 'local_targetzenit'),
 ]);
+if ($ktpmavzu !== '' && $ktpmavzu !== trim((string) $dars->topic)) {
+    // Reja bilan fakt FARQLI (yoki fakt hali yo'q) — rejani ko'rsatib
+    // qo'yamiz: o'qituvchi «reja bo'yicha nima edi»ni kokpitdan chiqmay
+    // ko'radi. Fakt rejaga teng bo'lsa bu qator shovqin, chiqarilmaydi.
+    echo html_writer::div('📘 ' . get_string('ck_ktp', 'local_targetzenit',
+        format_string($ktpmavzu)), 'text-muted small mb-3');
+}
 
 echo html_writer::label(get_string('homework', 'local_targetzenit'), 'tz-hw', true, ['class' => 'fw-bold']);
 echo html_writer::empty_tag('input', [

@@ -222,6 +222,17 @@ class reja {
                 $nom, $m)) {
             return (int) $m[1];
         }
+        // «chorak 1», «Term 1», «Q1» — so'z oldinda turgan variantlar.
+        if (preg_match('/(chorak|четверт|term|quarter|q)\w*\s*[-–—]?\s*(?<!\d)([1-4])(?!\d)/iu',
+                $nom, $m)) {
+            return (int) $m[2];
+        }
+        // Varaq shunchaki «1».."4" deb nomlangan bo'lsa ham qabul qilamiz —
+        // o'qituvchi o'z faylini yasaganda eng tabiiy nom shu.
+        $toza = trim($nom);
+        if (preg_match('/^[1-4]$/', $toza)) {
+            return (int) $toza;
+        }
         return 0;
     }
 
@@ -240,12 +251,19 @@ class reja {
     public static function excel_oqi(string $filepath): array {
         $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($filepath);
 
+        // Tashxis uchun: nima topilgani XATO XABARIDA ko'rinishi kerak —
+        // «varaqlar topilmadi» bilan «varaqlar bor, lekin bo'sh» ikki xil
+        // muammo, foydalanuvchi qaysi biri ekanini bilishi shart.
+        $nomlar = $spreadsheet->getSheetNames();
+        $chorakli = 0;
+
         $out = [];
-        foreach ($spreadsheet->getSheetNames() as $varaqnomi) {
+        foreach ($nomlar as $varaqnomi) {
             $chorak = self::varaq_choragi($varaqnomi);
             if (!$chorak) {
                 continue;
             }
+            $chorakli++;
             $satrlar = $spreadsheet->getSheetByName($varaqnomi)
                 ->toArray(null, true, false, false);
             if (!$satrlar) {
@@ -286,7 +304,8 @@ class reja {
                 $out[$chorak] = $rows;
             }
         }
-        return $out;
+        return ['choraklar' => $out, 'chorakli_varaqlar' => $chorakli,
+                'varaq_nomlari' => $nomlar];
     }
 
     /**
