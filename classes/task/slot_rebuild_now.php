@@ -28,6 +28,37 @@ class slot_rebuild_now extends \core\task\adhoc_task {
 
         \core_php_time_limit::raise(600);
 
+        // QO'SHIMCHA QALQON: jadval hozir «yarim» ko'rinsa (kelajak slotlari
+        // bor hafta kunlari jadvalda umuman yo'q bo'lsa) — bu push hali
+        // tugamaganining belgisi. BIR MARTA 2 daqiqaga kechiktiramiz.
+        // Faqat bir marta: hafta kuni ATAYLAB olib tashlangan bo'lishi ham
+        // mumkin (masalan shanba bekor qilindi) — ikkinchi urinishda
+        // qurilish baribir davom etadi, abadiy aylanib qolmaydi.
+        global $DB;
+        if (empty($data->qayta)) {
+            $jadvalkunlar = $DB->get_fieldset_sql(
+                'SELECT DISTINCT dayno FROM {local_targetzenit_timetable}
+                  WHERE academicyear = ?', [$year]);
+            $slotkunlar = $DB->get_fieldset_sql(
+                'SELECT DISTINCT dayno FROM {local_targetzenit_slot}
+                  WHERE academicyear = ? AND lessondate >= ?',
+                [$year, date('Y-m-d')]);
+            $yetishmaydi = array_diff($slotkunlar, $jadvalkunlar);
+            if ($yetishmaydi) {
+                mtrace('local_targetzenit: jadval chala ko\'rinadi (kun '
+                    . implode(',', $yetishmaydi) . ' yo\'q) — qurilish 2 '
+                    . 'daqiqaga kechiktirildi (push tugashini kutamiz)');
+                $task = new self();
+                $task->set_custom_data(['year' => $year,
+                    'effectivefrom' => (string) ($data->effectivefrom ?? ''),
+                    'qayta' => 1]);
+                $task->set_component('local_targetzenit');
+                $task->set_next_run_time(time() + 120);
+                \core\task\manager::queue_adhoc_task($task, true);
+                return;
+            }
+        }
+
         // Jadval kuchga kirgan sana O'ZGARGAN bo'lsa — o'sha sanadan
         // bugungacha bo'lgan muzlatilgan slotlarni ochamiz; `build()` ularni
         // yangi jadval bo'yicha qayta quradi va oxirida yana muzlatadi.
@@ -88,6 +119,15 @@ class slot_rebuild_now extends \core\task\adhoc_task {
         $task = new self();
         $task->set_custom_data(['year' => $year, 'effectivefrom' => $effectivefrom]);
         $task->set_component('local_targetzenit');
+        // 3 DAQIQA KECHIKISH — BO'LAKLAR POYGASIDAN HIMOYA (2026-12-08 hodisasi):
+        // Frappe jadvalni 300 tadan bo'laklab yuboradi (birinchisi jadvalni
+        // O'CHIRADI), har bo'lak shu vazifani navbatga qo'yadi. Cron bo'laklar
+        // ORASIDA ishga tushsa, qurilish YARIM jadvalni ko'radi va qolgan
+        // kunlarning slotlarini «jadvaldan chiqib ketgan» deb o'chirib yuboradi
+        // (aynan shunday bo'ldi: faqat dushanba-seshanba qoldi, 13 700 slot
+        // yo'qoldi). Kechikish push tugashiga yetarli; dedup (true) tufayli
+        // keyingi bo'laklar mavjud vazifaga tegmaydi, vaqt surilmaydi.
+        $task->set_next_run_time(time() + 180);
         \core\task\manager::queue_adhoc_task($task, true);   // true = takrorlamaydi
     }
 }
