@@ -168,6 +168,11 @@ class push_murojaat extends external_api {
             if ($yangilangan) {
                 self::frappe_qaror_qabul($yangilangan, $r);
             }
+            // Rahbariyatga: yangi murojaat (Frappe'da allaqachon yopilgan bo'lsa — yo'q).
+            $hozir = $DB->get_record('local_targetzenit_murojaat', ['id' => $id]);
+            if ($hozir && $hozir->holat !== 'Yopildi') {
+                \local_targetzenit\bildirishnoma::murojaat_yangi($hozir);
+            }
             $yangi++;
         }
 

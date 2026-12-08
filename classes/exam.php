@@ -735,22 +735,32 @@ class exam {
      * bo'lsa, keyingi tahrir uni orqaga qaytarmasligi kerak.
      */
     public static function status_avto(int $examid): void {
-        global $DB;
+        global $DB, $USER;
 
+        // Faqat HAQIQATAN ko'chganda koordinatorga xabar (har ball saqlashda emas).
+        $exam = $DB->get_record('local_targetzenit_exam', ['id' => $examid, 'status' => 'qoralama']);
+        if (!$exam) {
+            return;
+        }
         $DB->set_field('local_targetzenit_exam', 'status', 'otkazildi',
             ['id' => $examid, 'status' => 'qoralama']);
+        bildirishnoma::imtihon_holat($exam, 'otkazildi', (int) $USER->id);
     }
 
     public static function status(int $examid, string $status): void {
-        global $DB;
+        global $DB, $USER;
         require_capability('local/targetzenit:manageexams',
             \context_system::instance());
         if (!in_array($status, self::HOLATLAR, true)) {
             return;
         }
+        $exam = $DB->get_record('local_targetzenit_exam', ['id' => $examid]);
         $DB->update_record('local_targetzenit_exam', (object) [
             'id' => $examid, 'status' => $status, 'timemodified' => time(),
         ]);
+        if ($exam && $exam->status !== $status) {
+            bildirishnoma::imtihon_holat($exam, $status, (int) $USER->id);
+        }
     }
 
     // =============================================== KURSLAR VA SITTINGLAR
@@ -1310,12 +1320,16 @@ class exam {
                 (int) $bor->timemodified,
                 $tekshiruv['tasdiqkerak'] ? (int) $USER->id : 0);
 
+            bildirishnoma::baho($studentid, (int) $sitting->courseid, format_string((string) $exam->name),
+                $bor->score, $yozuv->score, '/local/targetzenit/baholarim.php');
             return (int) $bor->id;
         }
 
         $id = (int) $DB->insert_record('local_targetzenit_exam_result', $yozuv);
         gradelog::qayd('summativ', $id, $studentid, (int) $sitting->courseid,
             null, $yozuv->score, $reason);
+        bildirishnoma::baho($studentid, (int) $sitting->courseid, format_string((string) $exam->name),
+            null, $yozuv->score, '/local/targetzenit/baholarim.php');
         return $id;
     }
 

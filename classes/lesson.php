@@ -152,6 +152,7 @@ class lesson {
 
         $rec = $DB->get_record('local_targetzenit_record', ['lessonid' => $lessonid, 'userid' => $userid]);
         $eski_baho = $rec ? $rec->grade : false;
+        $eski_uv = $rec ? $rec->hwgrade : false;
 
         if ($rec) {
             $rec->attendance = $attendance;
@@ -198,6 +199,16 @@ class lesson {
                     gradebook::xato_yoz($e, "dars {$lessonid}, user {$userid}");
                 }
             }
+        }
+
+        // Telefonga bildirishnoma (o'quvchi / ota-ona) — faqat qiymat o'zgarganda.
+        $kurs = $DB->get_field_sql('SELECT c.fullname FROM {course} c
+            JOIN {local_targetzenit_lesson} l ON l.courseid = c.id WHERE l.id = ?', [$lessonid]) ?: '';
+        $kurs = format_string($kurs);
+        bildirishnoma::baho($userid, 0, $kurs, $eski_baho, $grade, '/local/targetzenit/baholarim.php');
+        if ($hwgrade !== false) {
+            bildirishnoma::baho($userid, 0, $kurs . ' (' . get_string('bn_uv', 'local_targetzenit') . ')',
+                $eski_uv, $hwgrade, '/local/targetzenit/baholarim.php');
         }
     }
 

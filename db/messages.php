@@ -59,4 +59,44 @@ $messageproviders = [
             'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
         ],
     ],
+
+    // --- HODISA BILDIRISHNOMALARI (2026-12-08, classes/bildirishnoma.php) ---
+    // Telefon (tzpush) va qo'ng'iroqcha (popup) — yoqiq; email — o'chiq:
+    // baho kabi hodisalar kuniga ko'p bo'ladi, pochta to'lib ketmasin.
+    'baho' => [   // o'quvchiga (ota-ona shu akkaunt bilan kiradi) baho qo'yildi/o'zgardi
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'tzpush' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED,
+        ],
+    ],
+    'imtihon' => [   // koordinatorga: imtihon natijalari kiritildi / yopildi
+        'capability' => 'local/targetzenit:manageexams',
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'tzpush' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED,
+        ],
+    ],
+    'tahlil' => [   // direktor va o'qituvchiga: AI dars tahlili tayyor
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'tzpush' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED,
+        ],
+    ],
+    'murojaat_yangi' => [   // rahbariyatga: yangi ota-ona murojaati
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'tzpush' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED,
+        ],
+    ],
+    'turniket_xodim' => [   // zam direktorga: xodim kirdi/chiqdi
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'tzpush' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED,
+        ],
+    ],
 ];

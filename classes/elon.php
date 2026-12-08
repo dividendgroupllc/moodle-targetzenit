@@ -16,7 +16,7 @@ class elon {
 
         $rec = (object) [
             'muallifuserid' => (int) $USER->id,
-            'scope' => in_array($d->scope ?? '', ['maktab', 'guruh'], true) ? $d->scope : 'guruh',
+            'scope' => in_array($d->scope ?? '', ['maktab', 'guruh', 'xodimlar'], true) ? $d->scope : 'guruh',
             'courseid' => (int) ($d->courseid ?? 0),
             'turi' => in_array($d->turi ?? '', self::TURLAR, true) ? $d->turi : 'oddiy',
             'sarlavha' => \core_text::substr(trim((string) ($d->sarlavha ?? '')), 0, 255),
@@ -27,7 +27,7 @@ class elon {
             'holat' => 'chiqdi',
             'timecreated' => time(),
         ];
-        if ($rec->scope === 'maktab') {
+        if ($rec->scope === 'maktab' || $rec->scope === 'xodimlar') {
             $rec->courseid = 0;
         }
         $rec->id = $DB->insert_record('local_targetzenit_elon', $rec);
@@ -40,9 +40,22 @@ class elon {
         return (int) $rec->id;
     }
 
-    /** E'lon auditoriyasidagi o'quvchilar (userid => user). */
+    /** E'lon auditoriyasi (userid => user): guruh/maktab — o'quvchilar; xodimlar — barcha xodimlar. */
     public static function auditoriya(\stdClass $elon): array {
         global $DB;
+
+        if ((string) $elon->scope === 'xodimlar') {
+            // Xodim = Frappe Employee/Instructor idnumber'i (bildirishnoma::XODIM_PREFIKS).
+            $sql = [];
+            $params = [];
+            foreach (bildirishnoma::XODIM_PREFIKS as $i => $p) {
+                $sql[] = $DB->sql_like('idnumber', ":p$i");
+                $params["p$i"] = $DB->sql_like_escape($p) . '%';
+            }
+            return $DB->get_records_select('user',
+                'deleted = 0 AND suspended = 0 AND (' . implode(' OR ', $sql) . ')',
+                $params, '', 'id, firstname, lastname');
+        }
 
         if ((string) $elon->scope === 'guruh' && (int) $elon->courseid > 0) {
             $ctx = \context_course::instance((int) $elon->courseid, IGNORE_MISSING);

@@ -2177,10 +2177,17 @@ class ai {
         $audio->analysis_i18n = null;
         $audio->aimodel = \core_text::substr($model, 0, 64);
         $audio->aierror = null;
+        // Qayta tahlil (admin qayta yurgizsa) — direktorga ikkinchi marta xabar bormasin.
+        $birinchi_tahlil = empty($audio->analysedat);
         $audio->analysedat = time();
         $audio->status = 'transcribed';
         $audio->timemodified = time();
         $DB->update_record('local_targetzenit_audio', $audio);
+
+        // Direktor va o'qituvchiga: tahlil tayyor (telefon + qo'ng'iroqcha).
+        if ($birinchi_tahlil) {
+            bildirishnoma::tahlil_tayyor((int) $audio->lessonid);
+        }
 
         // Direktor paneli uchun: ballarni SQL bilan yig'ib bo'ladigan
         // ko'rinishga ham yozamiz va faktni darhol yangilaymiz.

@@ -88,6 +88,9 @@ class turniket {
             self::bildirishnoma($user, $yonalish, (int) $e['vaqt'],
                 trim($e['terminal'] ?? ''));
             $xabar++;
+
+            // Zam direktorga — faqat XODIM o'tganda (o'quvchilarniki ota-onaga boradi).
+            bildirishnoma::turniket_xodim($user, $idnumber, $yonalish, (int) $e['vaqt']);
         }
 
         return ['yangi' => $yangi, 'takror' => $takror,

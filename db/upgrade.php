@@ -1681,6 +1681,23 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120200, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026120800) {
+
+        // --- ZAM DIREKTOR ROLI + HODISA BILDIRISHNOMALARI (2026-12-08) ---
+        // `tzzam` — direktor bilan bir xil huquqlar, lekin alohida rol:
+        // bildirishnomalar (xodim turniketi, murojaat) aynan zamga boradi.
+        // Lavozimdan beriladi (rollar::BOSHQARILADIGAN, Frappe «Lavozim →
+        // Moodle rol» jadvali). Yangi provider'lar (db/messages.php) shu
+        // upgrade'da Moodle tomonidan o'zi ro'yxatga olinadi.
+        try {
+            \local_targetzenit\bildirishnoma_rol::zam_yarat();
+        } catch (\Throwable $e) {
+            mtrace('  OGOHLANTIRISH: tzzam roli yaratilmadi — ' . $e->getMessage());
+        }
+
+        upgrade_plugin_savepoint(true, 2026120800, 'local', 'targetzenit');
+    }
+
     return true;
 }
 

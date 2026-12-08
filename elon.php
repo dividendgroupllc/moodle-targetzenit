@@ -37,7 +37,7 @@ if (optional_param('yarat', 0, PARAM_INT) && confirm_sesskey()) {
 
     // Ruxsat: maktab scope faqat rahbariyatga; guruh scope faqat o'z kursiga.
     $xato = '';
-    if ($scope === 'maktab') {
+    if ($scope === 'maktab' || $scope === 'xodimlar') {
         if (!$maktabhuquq) {
             $xato = get_string('elon_err_scope', 'local_targetzenit');
         }
@@ -106,6 +106,8 @@ foreach ($mening as $cid => $nom) {
 if ($maktabhuquq) {
     echo html_writer::tag('option', get_string('elon_school', 'local_targetzenit'),
         ['value' => 'maktab']);
+    echo html_writer::tag('option', get_string('elon_scope_xodimlar', 'local_targetzenit'),
+        ['value' => 'xodimlar']);
 }
 echo html_writer::end_tag('select');
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'scope', 'id' => 'tz-elon-scope', 'value' => 'guruh']);
@@ -147,7 +149,7 @@ $PAGE->requires->js_amd_inline("
         var turi = document.getElementById('tz-elon-turi');
         var maj = document.getElementById('tz-elon-majlis');
         window.tzElonScope = function(el) {
-            if (el.value === 'maktab') { sc.value = 'maktab'; cid.value = '0'; }
+            if (el.value === 'maktab' || el.value === 'xodimlar') { sc.value = el.value; cid.value = '0'; }
             else { sc.value = 'guruh'; cid.value = el.value.substring(1); }
         };
         if (turi) {

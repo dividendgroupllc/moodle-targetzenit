@@ -31,7 +31,7 @@ class rollar {
      * darajasida beriladi (`<yil>` kategoriyasiga, koordinator_rol.php)
      * — lavozim sinxroni esa faqat tizim kontekstida ishlaydi.
      */
-    const BOSHQARILADIGAN = ['tzdirektor', 'tzceo', 'tzkoordinator', 'tzpsixolog'];
+    const BOSHQARILADIGAN = ['tzdirektor', 'tzzam', 'tzceo', 'tzkoordinator', 'tzpsixolog'];
 
     /**
      * Frappe'dan kelgan qatorlarni qo'llaydi.
