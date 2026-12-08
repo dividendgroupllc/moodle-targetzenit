@@ -21,7 +21,14 @@ if (optional_param('send', 0, PARAM_BOOL) && confirm_sesskey()) {
         'smallmessage' => get_string('testbody', 'message_tzpush'),
         'contexturl' => '', 'component' => 'message_tzpush', 'name' => 'test',
     ]);
-    $result = \message_tzpush\sender::send_to_user((int) $USER->id, $payload);
+    // Har bir qurilma bo'yicha push xizmati javobi (tashxis uchun).
+    $codes = [];
+    $result = \message_tzpush\sender::send_to_user((int) $USER->id, $payload,
+        function (string $endpoint, array $headers, string $body) use (&$codes): int {
+            $code = \message_tzpush\sender::http_post($endpoint, $headers, $body);
+            $codes[] = parse_url($endpoint, PHP_URL_HOST) . ' → HTTP ' . $code;
+            return $code;
+        });
 }
 
 $count = count(\message_tzpush\subscriptions::for_user((int) $USER->id));
@@ -31,10 +38,20 @@ if ($result !== null) {
     echo $OUTPUT->notification(get_string('testsent', 'message_tzpush', (object) $result),
         $result['sent'] > 0 ? 'success' : 'warning');
 }
+if (!empty($codes)) {
+    echo html_writer::alist(array_map('s', $codes), ['class' => 'small']);
+}
 if ($count === 0) {
     echo $OUTPUT->notification(get_string('nosubscriptions', 'message_tzpush'), 'info');
 } else {
     echo html_writer::tag('p', get_string('subscriptions', 'message_tzpush', $count));
+    $rows = [];
+    foreach (\message_tzpush\subscriptions::for_user((int) $USER->id) as $sub) {
+        $rows[] = s(parse_url($sub->endpoint, PHP_URL_HOST)) . ' · ' . s(core_text::substr($sub->useragent, 0, 60))
+            . ' · ok: ' . ($sub->lastsuccess ? userdate($sub->lastsuccess, '%d.%m %H:%M:%S') : '—')
+            . ' · fail: ' . (int) $sub->failcount;
+    }
+    echo html_writer::alist($rows, ['class' => 'small']);
     echo $OUTPUT->single_button(new moodle_url($url, ['send' => 1]),
         get_string('testsend', 'message_tzpush'), 'post');
 }
