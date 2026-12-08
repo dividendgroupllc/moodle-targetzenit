@@ -1681,7 +1681,6 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120200, 'local', 'targetzenit');
     }
 
-<<<<<<< HEAD
     if ($oldversion < 2026120800) {
 
         // --- ZAM DIREKTOR ROLI + HODISA BILDIRISHNOMALARI (2026-12-08) ---
@@ -1697,7 +1696,8 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         }
 
         upgrade_plugin_savepoint(true, 2026120800, 'local', 'targetzenit');
-=======
+    }
+
     if ($oldversion < 2026120810) {
 
         // --- KTP ENDI O'QITUVCHINING O'ZI KIRITADI (2026-12-08) ---
@@ -1738,7 +1738,6 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         }
 
         upgrade_plugin_savepoint(true, 2026120810, 'local', 'targetzenit');
->>>>>>> 9d4612e (oquvchi partal)
     }
 
     return true;
