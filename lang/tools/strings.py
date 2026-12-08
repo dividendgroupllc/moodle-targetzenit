@@ -4407,6 +4407,11 @@ S = {
         "Reja (KTP) bo'yicha: {$a}",
         "По плану (КТП): {$a}",
     ),
+    "reja_target": (
+        "Will be saved for: {$a}",
+        "Qaysi juftlikka yoziladi: {$a}",
+        "Будет записано для: {$a}",
+    ),
     "reja_xls_guide": ("Guide", "Qo'llanma", "Инструкция"),
     "reja_xls_title": (
         "KTP \u2014 yearly plan: {$a->fan} | {$a->guruh} | {$a->yil}",

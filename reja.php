@@ -306,8 +306,12 @@ foreach ($juftlar as $i => $jt) {
 }
 echo html_writer::tag('label', $t('reja_pair'),
     ['for' => 'tz-reja-j', 'class' => 'tz-reja-lab']);
+// Tanlagach DARHOL o'tadi (onchange submit): 2026-12-08 da o'qituvchi
+// select'ni almashtirib «Ochish»ni bosmay fayl yuklagan va ENGLISH rejasi
+// ro'yxatda birinchi turgan ART'ga yozilib ketgan. Tugma JSsiz zaxira.
 echo html_writer::select($royxat, 'j', (string) $j, false,
-    ['id' => 'tz-reja-j', 'class' => 'tz-reja-sel']);
+    ['id' => 'tz-reja-j', 'class' => 'tz-reja-sel',
+     'onchange' => 'this.form.submit()']);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'chorak',
     'value' => $chorak]);
 echo html_writer::empty_tag('input', ['type' => 'submit',
@@ -338,6 +342,11 @@ if (reja::yillik_bor($year, $fan, $guruh)) {
 // ------------------------------------------------- Excel kartasi
 echo html_writer::start_div('tz-dir-card tz-reja-excel');
 echo html_writer::tag('h5', $t('reja_upload_t'));
+// Qaysi juftlikka yozilishi SHU YERDA, ko'zga tashlanib turadi — fayl
+// «qayoqqadir» ketib qolmasin (2026-12-08: ENGLISH fayli ART'ga tushgan).
+echo html_writer::div($t('reja_target', html_writer::tag('b',
+    s($tanlangan['fannomi'] . ' — ' . $tanlangan['guruhnomi']))),
+    'tz-reja-target');
 echo html_writer::div($t('reja_upload_hint'), 'tz-dir-sub mb-2');
 
 // Namuna — GET havola (fayl qaytaradi), sesskey bilan.
@@ -445,6 +454,9 @@ if (!$slotlar) {
                     'tz-reja-nusxa');
             }
         }
+        echo html_writer::div($t('reja_target', html_writer::tag('b',
+            s($tanlangan['fannomi'] . ' — ' . $tanlangan['guruhnomi']))),
+            'tz-reja-target mt-2');
         echo html_writer::div($t('reja_saqla_hint'), 'tz-dir-sub my-2');
         echo html_writer::empty_tag('input', ['type' => 'submit',
             'value' => $t('reja_saqla_btn'), 'class' => 'btn btn-primary']);

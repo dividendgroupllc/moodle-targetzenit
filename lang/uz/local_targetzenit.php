@@ -1490,6 +1490,7 @@ $string['reja_saqla_btn'] = 'Rejani saqlash';
 $string['reja_saqla_hint'] = 'Saqlash tanlangan guruh(lar)da SHU chorak rejasini almashtiradi va mavzularni dars sanalariga darhol qayta biriktiradi.';
 $string['reja_saved'] = 'Saqlandi: {$a->qoshildi} reja qatori ({$a->guruhlar} guruh), {$a->biriktirildi} darsga mavzu biriktirildi.';
 $string['reja_sigmagan_warn'] = 'Darslarga sig\'magan mavzular: {$a}.';
+$string['reja_target'] = 'Qaysi juftlikka yoziladi: {$a}';
 $string['reja_turi_ph'] = 'yangi / mustahkamlash / takrorlash…';
 $string['reja_upload_btn'] = 'Rejani yuklash';
 $string['reja_upload_hint'] = 'Namunani yuklab oling, to\'ldirib qaytarib yuklang. Varaq = chorak; faqat to\'ldirilgan varaqlar o\'z choragini almashtiradi, qolgani tegilmaydi.';

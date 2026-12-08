@@ -1490,6 +1490,7 @@ $string['reja_saqla_btn'] = 'Save the plan';
 $string['reja_saqla_hint'] = 'Saving replaces THIS quarter\'s plan for the selected group(s) and immediately re-attaches topics to lesson dates.';
 $string['reja_saved'] = 'Saved: {$a->qoshildi} plan rows ({$a->guruhlar} group(s)), {$a->biriktirildi} lessons got a topic.';
 $string['reja_sigmagan_warn'] = 'Topics that did not fit into the lessons: {$a}.';
+$string['reja_target'] = 'Will be saved for: {$a}';
 $string['reja_turi_ph'] = 'new / practice / review…';
 $string['reja_upload_btn'] = 'Upload the plan';
 $string['reja_upload_hint'] = 'Download the template, fill it in and upload it back. Sheet = quarter; only the sheets you filled in replace their quarter, the rest stay untouched.';

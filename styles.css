@@ -2715,3 +2715,6 @@ body.tz-shell {
 /* O'tgan darslar xiraroq: reja tahriri asosan kelajak uchun. */
 .tz-reja-otgan td { opacity: .62; }
 .tz-reja-otgan:hover td { opacity: 1; }
+.tz-reja-target { font-size: 14px; background: #fff7e6; border: 1px solid
+    #f0c36d; border-radius: 8px; padding: 6px 12px; margin-bottom: 8px;
+    display: inline-block; }
