@@ -480,45 +480,24 @@ S = {
     "jr_topichw": ("Topic / homework", "Mavzu / uy vazifa", "Тема / домашнее задание"),
     "jr_topicph": ("Topic", "Mavzu", "Тема"),
     "jr_hwph": ("Homework", "Uy vazifa", "Домашнее задание"),
-    "jr_upload": (
-        "Upload the term plan (Excel or CSV)",
-        "Chorak rejasini yuklash (Excel yoki CSV)",
-        "Загрузить план четверти (Excel или CSV)",
+    # jr_upload/jr_uploadhint/jr_overwrite/jr_uploadbtn/jr_planresult/
+    # jr_planskipped/jr_filefailed OLIB TASHLANDI (2026-12-08): jurnal'dagi
+    # faktga yozuvchi Excel bloki o'rniga reja.php keldi (reja_* satrlari).
+    "jr_rejalink_hint": (
+        "The yearly curriculum plan (KTP) is entered on the \u00abMy "
+        "curriculum plan\u00bb page: topics are attached to lesson dates "
+        "automatically and appear in this journal.",
+        "Yillik o'quv reja (KTP) \u00abO'quv rejam\u00bb sahifasida "
+        "kiritiladi: mavzular dars sanalariga avtomatik biriktiriladi va "
+        "shu jurnalda ko'rinadi.",
+        "Годовой учебный план (КТП) вводится на странице "
+        "\u00abМой учебный план\u00bb: темы автоматически привязываются "
+        "к датам уроков и появляются в этом журнале.",
     ),
-    "jr_uploadhint": (
-        "Columns: <b>No. | Topic | Homework</b>. Dates are not written \u2014 "
-        "topics are placed one after another onto this term's lessons "
-        "(currently {$a} lessons).",
-        "Ustunlar: <b>\u2116 | Mavzu | Uy vazifa</b>. Sana yozilmaydi \u2014 "
-        "mavzular shu chorakdagi darslarga ketma-ket joylashadi (hozir {$a} "
-        "ta dars bor).",
-        "Столбцы: <b>\u2116 | Тема | Домашнее задание</b>. Дата не "
-        "записывается \u2014 темы раскладываются подряд по урокам этой "
-        "четверти (сейчас уроков: {$a}).",
-    ),
-    "jr_overwrite": (
-        " Overwrite topics that are already filled in (left untouched by default)",
-        " To'ldirilgan mavzularning ustiga yozilsin (standart holatda tegilmaydi)",
-        " Перезаписывать уже заполненные темы (по умолчанию не трогаются)",
-    ),
-    "jr_uploadbtn": ("Upload", "Yuklash", "Загрузить"),
-    "jr_planresult": (
-        "{$a->reja} topics in the plan, {$a->darslar} lessons in the term. "
-        "Written: {$a->yozildi}{$a->otkazildi}",
-        "Rejada {$a->reja} mavzu, chorakda {$a->darslar} dars. "
-        "Yozildi: {$a->yozildi}{$a->otkazildi}",
-        "В плане тем: {$a->reja}, уроков в четверти: {$a->darslar}. "
-        "Записано: {$a->yozildi}{$a->otkazildi}",
-    ),
-    "jr_planskipped": (
-        ", left untouched (already filled in): {$a}",
-        ", tegilmadi (allaqachon to'ldirilgan): {$a}",
-        ", не тронуто (уже заполнено): {$a}",
-    ),
-    "jr_filefailed": (
-        "The file could not be read: {$a}",
-        "Faylni o'qib bo'lmadi: {$a}",
-        "Не удалось прочитать файл: {$a}",
+    "jr_rejalink_btn": (
+        "Open \u00abMy curriculum plan\u00bb",
+        "\u00abO'quv rejam\u00bb sahifasini ochish",
+        "Открыть \u00abМой учебный план\u00bb",
     ),
     "jr_celllegend": (
         "Cell: <b>empty</b> = present \u00b7 <b>number</b> = grade (1\u2013{$a}) "
@@ -4218,4 +4197,239 @@ S = {
     "oq_vaz_submit": ("Submit", "Topshirish", "Сдать"),
     "oq_vaz_pending": ("not checked yet", "hali tekshirilmagan", "ещё не проверено"),
     "oq_vaz_grade": ("grade", "baho", "оценка"),
+    "oq_imt_sub2": ("Upcoming exams and past results", "Kelayotgan imtihonlar va o'tgan natijalar", "Предстоящие экзамены и прошлые результаты"),
+    "oq_imt_upcoming": ("Upcoming", "Kelayotgan", "Предстоящие"),
+    "oq_imt_past": ("Past results", "O'tgan natijalar", "Прошлые результаты"),
+    "oq_imt_left": ("{$a} days left", "{$a} kun qoldi", "осталось {$a} дн."),
+    "oq_imt_today2": ("today", "bugun", "сегодня"),
+    "oq_imt_grading": ("being graded", "baholanmoqda", "оценивается"),
+    "oq_imt_col_exam": ("Exam", "Imtihon", "Экзамен"),
+    "oq_imt_ball": ("Score", "Ball", "Балл"),
+    "oq_imt_paper": ("paper", "qog'oz", "бумажный"),
+    "oq_imt_online": ("online", "onlayn", "онлайн"),
+
+    # ------------------------------------- O'quv rejam (KTP) — reja.php
+    # O'qituvchi yillik rejasini O'ZI kiritadi (KTP_OQITUVCHI_ARXITEKTURA.md).
+    "reja_nav": ("My curriculum plan (KTP)", "O'quv rejam (KTP)",
+                 "Мой учебный план (КТП)"),
+    "reja_hint": (
+        "Your yearly plan: enter the topic for every lesson date \u2014 "
+        "by hand or from an Excel file. Topics are attached to lesson "
+        "dates automatically; when the timetable changes they shift "
+        "by themselves.",
+        "Yillik ish rejangiz: har dars sanasiga mavzu kiriting \u2014 "
+        "qo'lda yoki Excel fayldan. Mavzular dars sanalariga avtomatik "
+        "biriktiriladi; jadval o'zgarsa o'zi suriladi.",
+        "Ваш годовой план: введите тему на каждую дату урока \u2014 "
+        "вручную или из Excel. Темы привязываются к датам автоматически; "
+        "при изменении расписания сдвигаются сами.",
+    ),
+    "reja_nopair": (
+        "You have no lessons in this year's timetable \u2014 there is "
+        "nothing to plan yet.",
+        "Bu yil jadvalida darsingiz yo'q \u2014 hozircha reja kiritadigan "
+        "joy yo'q.",
+        "В расписании этого года у вас нет уроков \u2014 планировать пока "
+        "нечего.",
+    ),
+    "reja_pair": ("Subject \u2014 group", "Fan \u2014 guruh",
+                  "Предмет \u2014 группа"),
+    "reja_open": ("Open", "Ochish", "Открыть"),
+    "reja_qamrov": (
+        "Covered: {$a->otildi}/{$a->jami} topics \u2014 {$a->foiz}%",
+        "O'tildi: {$a->otildi}/{$a->jami} mavzu \u2014 {$a->foiz}%",
+        "Пройдено: {$a->otildi}/{$a->jami} тем \u2014 {$a->foiz}%",
+    ),
+    "reja_yillik_warn": (
+        "This pair still has OLD plan rows without a quarter (uploaded "
+        "through Frappe as a whole year). Saving quarter by quarter does "
+        "not replace them \u2014 re-enter all four quarters here so topics "
+        "are not duplicated.",
+        "Bu juftlikda choraksiz ESKI reja qatorlari bor (Frappe davrida "
+        "butun yil qilib yuklangan). Chorak-chorak saqlash ularni "
+        "almashtirmaydi \u2014 mavzu ikkilanmasligi uchun to'rtala "
+        "chorakni shu yerda qayta kiriting.",
+        "У этой пары остались СТАРЫЕ строки плана без четверти "
+        "(загружены через Frappe на весь год). Сохранение по четвертям их "
+        "не заменяет \u2014 заново введите здесь все четыре четверти, "
+        "чтобы темы не задвоились.",
+    ),
+    "reja_upload_t": (
+        "Excel: template and upload",
+        "Excel: namuna va yuklash",
+        "Excel: шаблон и загрузка",
+    ),
+    "reja_upload_hint": (
+        "Download the template, fill it in and upload it back. Sheet = "
+        "quarter; only the sheets you filled in replace their quarter, "
+        "the rest stay untouched.",
+        "Namunani yuklab oling, to'ldirib qaytarib yuklang. Varaq = "
+        "chorak; faqat to'ldirilgan varaqlar o'z choragini almashtiradi, "
+        "qolgani tegilmaydi.",
+        "Скачайте шаблон, заполните и загрузите обратно. Лист = четверть; "
+        "только заполненные листы заменяют свою четверть, остальное не "
+        "трогается.",
+    ),
+    "reja_namuna_btn": (
+        "Download the template (Excel)",
+        "Namuna yuklab olish (Excel)",
+        "Скачать шаблон (Excel)",
+    ),
+    "reja_namuna_hint": (
+        "The template is built for THIS subject and group: every quarter "
+        "sheet already lists that quarter's real lessons with dates. The "
+        "date column is for reference only \u2014 the timetable decides "
+        "dates on import.",
+        "Namuna AYNAN shu fan va guruh uchun yasaladi: har chorak "
+        "varag'ida o'sha chorakning haqiqiy darslari sanalari bilan "
+        "turadi. Sana ustuni faqat ma'lumot uchun \u2014 importda sanani "
+        "jadval hal qiladi.",
+        "Шаблон строится ИМЕННО под этот предмет и группу: на листе "
+        "каждой четверти уже перечислены её реальные уроки с датами. "
+        "Столбец даты \u2014 только для справки, при импорте даты "
+        "определяет расписание.",
+    ),
+    "reja_upload_btn": ("Upload the plan", "Rejani yuklash",
+                        "Загрузить план"),
+    "reja_nusxa_t": (
+        "Also apply to my other groups in this subject:",
+        "Shu fandagi boshqa guruhlarimga ham qo'llansin:",
+        "Применить и к моим другим группам по этому предмету:",
+    ),
+    "reja_grid_t": (
+        "Enter by lesson dates",
+        "Dars sanalari bo'yicha kiritish",
+        "Ввод по датам уроков",
+    ),
+    "reja_grid_hint": (
+        "Rows are this quarter's real lessons. Type a topic next to each "
+        "date; identical topics on consecutive lessons merge into one "
+        "plan row (hours add up).",
+        "Qatorlar \u2014 shu chorakning haqiqiy darslari. Har sana "
+        "yoniga mavzu yozing; ketma-ket darslardagi bir xil mavzu bitta "
+        "reja qatoriga birlashadi (soat yig'iladi).",
+        "Строки \u2014 реальные уроки этой четверти. Впишите тему к "
+        "каждой дате; одинаковая тема на подряд идущих уроках сливается "
+        "в одну строку плана (часы складываются).",
+    ),
+    "reja_noslots": (
+        "This pair has no lessons in this quarter's timetable.",
+        "Bu chorak jadvalida bu juftlikning darsi yo'q.",
+        "В расписании этой четверти у этой пары нет уроков.",
+    ),
+    "reja_col_n": ("No.", "\u2116", "\u2116"),
+    "reja_col_sana": ("Date (for reference)", "Sana (ma'lumot uchun)",
+                      "Дата (для справки)"),
+    "reja_col_bolim": ("Unit / section", "Bo'lim", "Раздел"),
+    "reja_col_mavzu": ("Topic", "Mavzu", "Тема"),
+    "reja_col_soat": ("Hours", "Soat", "Часы"),
+    "reja_col_turi": ("Lesson type", "Dars turi", "Тип урока"),
+    "reja_para": ("lesson", "para", "урок"),
+    "reja_bolim_ph": ("Unit", "Bo'lim", "Раздел"),
+    "reja_mavzu_ph": ("Topic of this lesson", "Shu darsning mavzusi",
+                      "Тема этого урока"),
+    "reja_turi_ph": ("new / practice / review\u2026",
+                     "yangi / mustahkamlash / takrorlash\u2026",
+                     "новая / закрепление / повторение\u2026"),
+    "reja_saqla_hint": (
+        "Saving replaces THIS quarter's plan for the selected group(s) "
+        "and immediately re-attaches topics to lesson dates.",
+        "Saqlash tanlangan guruh(lar)da SHU chorak rejasini almashtiradi "
+        "va mavzularni dars sanalariga darhol qayta biriktiradi.",
+        "Сохранение заменяет план ЭТОЙ четверти у выбранных групп и "
+        "сразу заново привязывает темы к датам уроков.",
+    ),
+    "reja_saqla_btn": ("Save the plan", "Rejani saqlash",
+                       "Сохранить план"),
+    "reja_saved": (
+        "Saved: {$a->qoshildi} plan rows ({$a->guruhlar} group(s)), "
+        "{$a->biriktirildi} lessons got a topic.",
+        "Saqlandi: {$a->qoshildi} reja qatori ({$a->guruhlar} guruh), "
+        "{$a->biriktirildi} darsga mavzu biriktirildi.",
+        "Сохранено: строк плана \u2014 {$a->qoshildi} (групп: "
+        "{$a->guruhlar}), тем привязано к урокам: {$a->biriktirildi}.",
+    ),
+    "reja_bosh_warn": (
+        "Lessons left without a topic: {$a}.",
+        "Mavzusiz qolgan darslar: {$a}.",
+        "Уроков без темы: {$a}.",
+    ),
+    "reja_sigmagan_warn": (
+        "Topics that did not fit into the lessons: {$a}.",
+        "Darslarga sig'magan mavzular: {$a}.",
+        "Тем, не поместившихся в уроки: {$a}.",
+    ),
+    "reja_gap_warn": (
+        "There were {$a} empty lesson(s) BETWEEN filled ones \u2014 "
+        "topics are attached one after another, so later topics moved up "
+        "to earlier dates.",
+        "To'ldirilganlar ORASIDA {$a} ta bo'sh dars qoldirilgan \u2014 "
+        "mavzular ketma-ket biriktiriladi, keyingi mavzular oldinroq "
+        "sanalarga surildi.",
+        "МЕЖДУ заполненными осталось пустых уроков: {$a} \u2014 темы "
+        "привязываются подряд, поэтому последующие темы сдвинулись на "
+        "более ранние даты.",
+    ),
+    "reja_badfile": (
+        "The file could not be read: {$a}",
+        "Faylni o'qib bo'lmadi: {$a}",
+        "Не удалось прочитать файл: {$a}",
+    ),
+    "reja_nosheet": (
+        "No quarter sheets found in the file. Sheet names must be "
+        "\u00ab1-chorak\u00bb \u2026 \u00ab4-chorak\u00bb (as in the "
+        "template) and contain topics.",
+        "Faylda chorak varaqlari topilmadi. Varaq nomlari namunadagidek "
+        "\u00ab1-chorak\u00bb \u2026 \u00ab4-chorak\u00bb bo'lishi va "
+        "mavzular to'ldirilgan bo'lishi kerak.",
+        "В файле не найдены листы четвертей. Листы должны называться "
+        "\u00ab1-chorak\u00bb \u2026 \u00ab4-chorak\u00bb (как в "
+        "шаблоне) и содержать темы.",
+    ),
+    "reja_file_choraklar": (
+        "Quarters in the file: {$a}.",
+        "Fayldagi choraklar: {$a}.",
+        "Четверти в файле: {$a}.",
+    ),
+    "reja_xls_guide": ("Guide", "Qo'llanma", "Инструкция"),
+    "reja_xls_title": (
+        "KTP \u2014 yearly plan: {$a->fan} | {$a->guruh} | {$a->yil}",
+        "KTP \u2014 yillik ish reja: {$a->fan} | {$a->guruh} | {$a->yil}",
+        "КТП \u2014 годовой план: {$a->fan} | {$a->guruh} | {$a->yil}",
+    ),
+    "reja_xls_rules": (
+        "1. One sheet per quarter. On upload, ONLY the sheets you filled "
+        "in replace their quarter.\n"
+        "2. The Date column is FOR REFERENCE \u2014 the system computes "
+        "dates from the timetable (holidays and substitutions shift "
+        "topics automatically).\n"
+        "3. Hours = how many lessons the topic takes. Pre-filled rows "
+        "are one lesson each.\n"
+        "4. Topics are attached to lessons IN ORDER \u2014 do not leave "
+        "empty rows between topics.\n"
+        "5. The group is chosen on the upload page \u2014 one file can "
+        "be applied to several of your groups.",
+        "1. Har chorak \u2014 alohida varaq. Yuklaganda FAQAT "
+        "to'ldirilgan varaqlar o'z choragini almashtiradi.\n"
+        "2. \u00abSana\u00bb ustuni MA'LUMOT UCHUN \u2014 sanani tizim "
+        "jadvaldan o'zi hisoblaydi (bayram/almashtirish bo'lsa mavzular "
+        "avtomatik suriladi).\n"
+        "3. Soat = mavzu nechta darsni egallaydi. Oldindan to'ldirilgan "
+        "qatorlar \u2014 har biri bitta dars.\n"
+        "4. Mavzular darslarga KETMA-KET biriktiriladi \u2014 mavzular "
+        "orasida bo'sh qator qoldirmang.\n"
+        "5. Guruh yuklash sahifasida tanlanadi \u2014 bitta faylni bir "
+        "necha guruhingizga qo'llash mumkin.",
+        "1. Каждая четверть \u2014 отдельный лист. При загрузке свою "
+        "четверть заменяют ТОЛЬКО заполненные листы.\n"
+        "2. Столбец \u00abДата\u00bb \u2014 ДЛЯ СПРАВКИ: даты система "
+        "считает по расписанию (праздники и замены сдвигают темы "
+        "автоматически).\n"
+        "3. Часы = сколько уроков занимает тема. Предзаполненные строки "
+        "\u2014 по одному уроку.\n"
+        "4. Темы привязываются к урокам ПО ПОРЯДКУ \u2014 не оставляйте "
+        "пустых строк между темами.\n"
+        "5. Группа выбирается на странице загрузки \u2014 один файл "
+        "можно применить к нескольким вашим группам.",
+    ),
 }

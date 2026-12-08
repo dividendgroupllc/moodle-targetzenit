@@ -37,5 +37,16 @@ class slot_build extends \core\task\scheduled_task {
         mtrace("local_targetzenit: reja — +{$r['qoshildi']} qo'shildi, "
             . "{$r['yangilandi']} yangilandi, {$r['ochirildi']} o'chirildi, "
             . "{$r['tegilmadi']} o'tmish tegilmadi");
+
+        // KTP mavzularini qayta biriktirish. ILGARI buni Frappe'ning 07:25
+        // push'i qilardi; 2026-12-08 da Frappe uzildi (reja endi reja.php da
+        // kiritiladi) — jadval o'zgarganda mavzularni endi O'ZIMIZ qayta
+        // taqsimlaymiz. Idempotent: o'zgarmagan slotga yozilmaydi.
+        $m = \local_targetzenit\mavzu::biriktir($year);
+        if ($m['juftlar']) {
+            mtrace("local_targetzenit: KTP — {$m['juftlar']} juftlik, "
+                . "{$m['biriktirildi']} biriktirildi, {$m['bosh_slot']} bo'sh, "
+                . "{$m['sigmagan']} sig'madi");
+        }
     }
 }

@@ -5,6 +5,7 @@
 require(__DIR__ . '/../../config.php');
 
 use local_targetzenit\lesson;
+use local_targetzenit\mavzu;
 use local_targetzenit\timetable;
 
 $courseid = required_param('courseid', PARAM_INT);
@@ -43,6 +44,33 @@ if ($lessonno < 1) {
 }
 
 $dars = lesson::get_or_create($courseid, $date, $lessonno, (int) $USER->id);
+
+// ---------------------------------------- KTP MAVZUSINI AVTO-BIRIKTIRISH
+// Foydalanuvchi talabi (2026-12-08): «har kun darsni ochganda rejadagi mavzu
+// avto biriktirilsin». Mavzu katagi BO'SH bo'lsa rejadagi mavzu faktga
+// yoziladi va inputda value bo'lib turadi — o'qituvchi xohlasa o'zgartiradi
+// (reja o'zgarmaydi, faqat fakt; yakuniy so'z o'qituvchida).
+//
+// `topicauto=1` izi qoladi (save_lesson $auto) — qo'lda yozilgandan farqi
+// bilinsin. KELAJAK sanaga yozilmaydi: o'qituvchi ertangi darsni ochib
+// ko'rgani «dars o'tildi» faktini tug'dirmasligi kerak. Bugun —
+// `timetable::bugun()` (foydalanuvchi mintaqasi), date() EMAS: server UTC.
+if (trim((string) $dars->topic) === '' && $date <= timetable::bugun()) {
+    // Kurs idnumber: "{yil}::{guruh}::{fan}" — slot kaliti shundan yasaladi.
+    [$yilkalit, $guruhkalit, $fankalit] =
+        array_pad(explode('::', (string) $course->idnumber), 3, '');
+    if ($fankalit !== '') {
+        $rejaqator = mavzu::slot_mavzusi($yilkalit, $date, $lessonno,
+            $guruhkalit, $fankalit);
+        if ($rejaqator && trim((string) $rejaqator->mavzu) !== '') {
+            lesson::save_lesson((int) $dars->id, (string) $rejaqator->mavzu,
+                (string) $dars->homework, (int) $USER->id, true);
+            $dars = $DB->get_record('local_targetzenit_lesson',
+                ['id' => $dars->id]);
+        }
+    }
+}
+
 $students = lesson::students($context);
 
 // ------------------------------------------------------------------ SAQLASH

@@ -1681,6 +1681,7 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120200, 'local', 'targetzenit');
     }
 
+<<<<<<< HEAD
     if ($oldversion < 2026120800) {
 
         // --- ZAM DIREKTOR ROLI + HODISA BILDIRISHNOMALARI (2026-12-08) ---
@@ -1696,6 +1697,48 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         }
 
         upgrade_plugin_savepoint(true, 2026120800, 'local', 'targetzenit');
+=======
+    if ($oldversion < 2026120810) {
+
+        // --- KTP ENDI O'QITUVCHINING O'ZI KIRITADI (2026-12-08) ---
+        // KTP_OQITUVCHI_ARXITEKTURA.md: Frappe reja yubormaydi (push_mavzular
+        // o'chirildi), yagona kirish eshigi — reja.php. Eski Frappe-davri
+        // qatorlari O'CHIRILMAYDI: biriktirilgan mavzular ishlayveradi,
+        // o'qituvchi o'z juftligini saqlagan zahoti egalik unga o'tadi.
+
+        // Kim kiritganining izi (audit): 0 = eski Frappe qatori.
+        $table = new xmldb_table('local_targetzenit_mavzu');
+        $field = new xmldb_field('muallifid', XMLDB_TYPE_INTEGER, '10', null,
+            XMLDB_NOTNULL, null, '0', 'frappereja');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Kokpit darsni ochganda rejadagi mavzu faktga AVTO yoziladi —
+        // bu bayroq «o'qituvchi o'zi yozdi»dan farqlash uchun (direktor
+        // panelidagi hastopic signali ma'nosini yo'qotmasin).
+        $table = new xmldb_table('local_targetzenit_lesson');
+        $field = new xmldb_field('topicauto', XMLDB_TYPE_INTEGER, '1', null,
+            XMLDB_NOTNULL, null, '0', 'topic');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // push_mavzular funksiyasi db/services.php dan olib tashlandi —
+        // yadro uni ro'yxatdan o'zi o'chiradi, biz esa qolgan funksiyalar
+        // servisga biriktirilganini yangilab qo'yamiz.
+        //
+        // TRY/CATCH SHART: web-servis biriktirish — qulaylik, u butun
+        // migratsiyani yiqitmasligi kerak (2026-11-08 tajribasi).
+        try {
+            \local_targetzenit\servis::sinxronla();
+        } catch (\Throwable $e) {
+            mtrace('  OGOHLANTIRISH: web-servis sinxroni o\'tmadi — '
+                . $e->getMessage());
+        }
+
+        upgrade_plugin_savepoint(true, 2026120810, 'local', 'targetzenit');
+>>>>>>> 9d4612e (oquvchi partal)
     }
 
     return true;

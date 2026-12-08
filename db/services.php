@@ -41,16 +41,9 @@ $functions = [
         'capabilities' => 'local/targetzenit:push',
         'ajax'        => false,
     ],
-    // O'quv reja (KTP) mavzulari: Frappe yuboradi, Moodle dars jadvaliga
-    // biriktiradi (sanalar va bayramlar faqat Moodle'da ma'lum).
-    'local_targetzenit_push_mavzular' => [
-        'classname'   => 'local_targetzenit\\external\\push_mavzular',
-        'methodname'  => 'execute',
-        'description' => "Frappe'dan o'quv reja mavzularini qabul qiladi va darslarga biriktiradi",
-        'type'        => 'write',
-        'capabilities' => 'local/targetzenit:push',
-        'ajax'        => false,
-    ],
+    // O'quv reja (KTP) push'i YO'Q (2026-12-08 da o'chirilgan): rejani endi
+    // o'qituvchining o'zi reja.php da kiritadi — Frappe reja yubormaydi
+    // (KTP_OQITUVCHI_ARXITEKTURA.md).
     // Turniket kirdi-chiqdi — Frappe webhook'idan real vaqtda keladi,
     // egasiga standart bildirishnoma ketadi (classes/turniket.php).
     'local_targetzenit_push_checkin' => [

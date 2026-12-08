@@ -2688,3 +2688,30 @@ body.tz-shell {
     text-transform: uppercase; }
 .tz-kk-turi.x { background: #e8edf5; color: #002048; }
 .tz-kk-turi.o { background: #f1f3f2; color: #5f6b66; }
+
+/* ============================= O'quv rejam (KTP) — reja.php ============ */
+/* Jadval-forma: qatorlar = haqiqiy dars sanalari, kataklar input.        */
+.tz-reja-top { display: flex; flex-wrap: wrap; align-items: center;
+    gap: 12px; margin-bottom: 10px; }
+.tz-reja-pair { display: flex; align-items: center; gap: 8px; }
+.tz-reja-lab { font-weight: 600; font-size: 13px; }
+.tz-reja-sel { padding: 4px 8px; border: 1px solid #d1d5db;
+    border-radius: 6px; max-width: 420px; }
+.tz-reja-qamrov { margin-left: auto; font-size: 13px; font-weight: 600;
+    color: #0e6e5c; background: #e7f3f0; border-radius: 14px;
+    padding: 4px 12px; }
+.tz-reja-chorak { margin-bottom: 12px; }
+.tz-reja-excel { margin-bottom: 14px; }
+.tz-reja-namuna { display: inline-block; }
+.tz-reja-upload input[type="file"] { max-width: 420px; }
+.tz-reja-nusxa { display: inline-block; margin-right: 14px; font-size: 13px; }
+.tz-reja-scroll { overflow-x: auto; }
+.tz-reja-table td { vertical-align: middle; }
+.tz-reja-n { color: #6b7280; font-size: 12px; width: 34px; }
+.tz-reja-sana { white-space: nowrap; font-size: 13px; width: 150px; }
+.tz-reja-table input.form-control-sm { min-width: 110px; }
+.tz-reja-table .tz-reja-mavzu { min-width: 340px; }
+.tz-reja-table .tz-reja-turi { min-width: 130px; max-width: 160px; }
+/* O'tgan darslar xiraroq: reja tahriri asosan kelajak uchun. */
+.tz-reja-otgan td { opacity: .62; }
+.tz-reja-otgan:hover td { opacity: 1; }

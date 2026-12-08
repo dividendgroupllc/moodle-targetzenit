@@ -61,6 +61,15 @@ class slot_rebuild_now extends \core\task\adhoc_task {
         mtrace("local_targetzenit: reja yangilandi — +{$r['qoshildi']} / "
             . "~{$r['yangilandi']} / -{$r['ochirildi']}");
 
+        // KTP mavzularini yangi slotlarga qayta biriktirish — ilgari buni
+        // Frappe'ning qayta push'i qilardi, 2026-12-08 dan Frappe uzilgan
+        // (slot_build dagi izoh). Kalendar o'zgarishi ham shu yo'ldan keladi
+        // (push_timetable -> queue), ya'ni chorak sanasi tuzatilsa mavzular
+        // DARHOL qayta taqsimlanadi.
+        $m = \local_targetzenit\mavzu::biriktir($year);
+        mtrace("local_targetzenit: KTP qayta biriktirildi — "
+            . "{$m['biriktirildi']} dars, {$m['sigmagan']} sig'madi");
+
         // Yangi slotlar uchun fakt qatorlari ham kerak — aks holda panel
         // ularni "reja yo'q" deb ko'rsatadi.
         $from = date('Y-m-d', strtotime('-7 days'));

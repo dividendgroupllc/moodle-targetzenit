@@ -212,8 +212,18 @@ class lesson {
         }
     }
 
-    /** Mavzu va uy vazifani saqlaydi. */
-    public static function save_lesson(int $lessonid, string $topic, string $homework, int $teacherid): void {
+    /**
+     * Mavzu va uy vazifani saqlaydi.
+     *
+     * @param bool $auto true = mavzu KTP rejasidan AVTO yozilyapti (dars
+     *     kokpitda ochilganda, dars.php) — `topicauto=1` qoladi. Qo'lda
+     *     saqlash (kokpit/jurnal formasi) bayroqni 0 ga tushiradi:
+     *     direktor panelidagi «mavzu yozildi» signali avto yozilganni
+     *     qo'lda yozilgandan ajrata olishi kerak
+     *     (KTP_OQITUVCHI_ARXITEKTURA.md 5-bo'lim).
+     */
+    public static function save_lesson(int $lessonid, string $topic, string $homework,
+                                        int $teacherid, bool $auto = false): void {
         global $DB;
 
         $eski = $DB->get_record('local_targetzenit_lesson', ['id' => $lessonid]);
@@ -221,6 +231,7 @@ class lesson {
         $DB->update_record('local_targetzenit_lesson', (object) [
             'id' => $lessonid,
             'topic' => \core_text::substr(trim($topic), 0, 1000),
+            'topicauto' => $auto ? 1 : 0,
             'homework' => \core_text::substr(trim($homework), 0, 1000),
             'teacherid' => $teacherid,
             'timemodified' => time(),

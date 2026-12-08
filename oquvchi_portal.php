@@ -609,42 +609,87 @@ case 'jadval':
 // ============================================================= IMTIHONLARIM
 case 'imt':
     echo html_writer::div($t('oq_nav_imt'), 'tzp-h1');
-    echo html_writer::div($t('oq_imt_sub'), 'tzp-sub');
-    $imt = student_view::exams($uid, $year);
-    if (!$imt) {
+    echo html_writer::div($t('oq_imt_sub2'), 'tzp-sub');
+    // Summativ imtihonlar (BSB/CHSB/LI — onlayn va qog'oz) — yil bo'yicha.
+    $imtlar = exam::for_student($uid, $year, '');
+    if (!$imtlar) {
         echo html_writer::div($t('oq_no_exams'), 'tz-dir-none');
         break;
     }
-    $stpill = ['open' => ['oq_ex_open', 'tz-pill-a'],
-        'done' => ['oq_ex_done', ''], 'graded' => ['oq_ex_graded', 'tz-pill-g']];
-    $rows = '';
-    foreach ($imt as $e) {
-        [$slab, $scls] = $stpill[$e->status];
-        $period = $e->close ? userdate($e->close, get_string('strftimedatetimeshort')) : '—';
-        $ball = $e->grade !== null ? $e->grade . ' / ' . round($e->max) : '—';
-        $rows .= html_writer::tag('tr',
-            html_writer::tag('td', html_writer::tag('b', s($e->name))
-                . html_writer::div(format_string($e->coursename), 'tz-dl-topic'))
-            . html_writer::tag('td', html_writer::tag('span',
-                $e->mod === 'quiz' ? $t('oq_ex_quiz') : $t('oq_ex_assign'),
-                ['class' => 'tz-pill ' . ($e->mod === 'quiz' ? 'tz-pill-g' : '')]))
-            . html_writer::tag('td', $period)
-            . html_writer::tag('td', html_writer::tag('span', $t($slab),
-                ['class' => 'tz-pill ' . $scls]))
-            . html_writer::tag('td', $ball)
-            . html_writer::tag('td', html_writer::link(new moodle_url($e->url),
-                $t('oq_ex_go') . ' →', ['class' => 'tz-dir-chip'])));
+    $baho5 = fn($pct) => $pct >= 86 ? 5 : ($pct >= 66 ? 4 : ($pct >= 30 ? 3 : 2));
+    $gcls = fn($b) => $b >= 4 ? 'ok' : ($b >= 3 ? 'mid' : 'low');
+    $kelayotgan = []; $otgan = [];
+    foreach ($imtlar as $e) {
+        if ($e->score !== null) {
+            $otgan[] = $e;
+        } else {
+            $kelayotgan[] = $e;
+        }
     }
-    echo html_writer::div(html_writer::tag('table',
-        html_writer::tag('thead', html_writer::tag('tr',
-            html_writer::tag('th', $t('mg_grades'))
-            . html_writer::tag('th', $t('subject'))
-            . html_writer::tag('th', $t('oq_ex_period'))
-            . html_writer::tag('th', $t('mg_attendance'))
-            . html_writer::tag('th', $t('oq_ex_grade'))
-            . html_writer::tag('th', '')))
-        . html_writer::tag('tbody', $rows),
-        ['class' => 'tz-dir-table']), 'tz-dir-tablewrap');
+    usort($kelayotgan, fn($a, $b) => strcmp((string) $a->sana, (string) $b->sana));
+    usort($otgan, fn($a, $b) => strcmp((string) $b->sana, (string) $a->sana));
+
+    // ---- KELAYOTGAN
+    echo html_writer::start_div('tzp-card');
+    echo html_writer::div($t('oq_imt_upcoming'), 'tzp-h3');
+    if (!$kelayotgan) {
+        echo html_writer::div($t('oq_no_exams'), 'tzp-sub');
+    }
+    $today0 = strtotime('today');
+    foreach ($kelayotgan as $e) {
+        $kun = (int) floor((strtotime((string) $e->sana) - $today0) / 86400);
+        if ($kun > 0) {
+            $when = html_writer::tag('span', $t('oq_imt_left', $kun), ['class' => 'tz-pill tz-pill-a']);
+        } else if ($kun === 0) {
+            $when = html_writer::tag('span', \core_text::strtoupper($t('oq_imt_today2')),
+                ['class' => 'tz-pill tz-pill-r']);
+        } else {
+            $when = html_writer::tag('span', $t('oq_imt_grading'), ['class' => 'tz-pill']);
+        }
+        $shakli = html_writer::tag('span',
+            $e->shakli === 'qogoz' ? $t('oq_imt_paper') : $t('oq_imt_online'),
+            ['class' => 'tz-pill']);
+        echo html_writer::div(
+            html_writer::div(
+                html_writer::tag('b', userdate(strtotime((string) $e->sana), '%d-%b'))
+                . html_writer::tag('small', $e->vaqt ? ' ' . s($e->vaqt) : ''), 'tzp-time')
+            . html_writer::div(
+                html_writer::tag('b', format_string($e->coursename) . ' · ' . s($e->turi))
+                . ($e->name ? html_writer::div(format_string($e->name), 'tz-dl-topic') : ''), 'tzp-what')
+            . html_writer::div($shakli . ' ' . $when, 'tzp-sub'),
+            'tzp-lesson');
+    }
+    echo html_writer::end_div();
+
+    // ---- O'TGAN NATIJALAR
+    if ($otgan) {
+        $rows = '';
+        foreach ($otgan as $e) {
+            $max = max(1, (int) $e->maxscore);
+            $pct = round($e->score / $max * 100);
+            $b5 = $baho5($pct);
+            $rows .= html_writer::tag('tr',
+                html_writer::tag('td', html_writer::tag('b', s($e->turi))
+                    . ($e->name ? ' ' . html_writer::tag('span', format_string($e->name), ['class' => 'tzp-sub']) : ''))
+                . html_writer::tag('td', format_string($e->coursename))
+                . html_writer::tag('td', s(userdate(strtotime((string) $e->sana), '%d-%b')))
+                . html_writer::tag('td', round($e->score) . ' / ' . $max)
+                . html_writer::tag('td', html_writer::tag('span', (string) $b5,
+                    ['class' => 'tz-g tz-g-' . $gcls($b5)])));
+        }
+        echo html_writer::start_div('tzp-card');
+        echo html_writer::div($t('oq_imt_past'), 'tzp-h3');
+        echo html_writer::div(html_writer::tag('table',
+            html_writer::tag('thead', html_writer::tag('tr',
+                html_writer::tag('th', $t('oq_imt_col_exam'))
+                . html_writer::tag('th', $t('subject'))
+                . html_writer::tag('th', $t('mg_date'))
+                . html_writer::tag('th', $t('oq_imt_ball'))
+                . html_writer::tag('th', $t('oq_col_baho'))))
+            . html_writer::tag('tbody', $rows),
+            ['class' => 'tz-dir-table']), 'tz-scroll');
+        echo html_writer::end_div();
+    }
     break;
 
 // ================================================================= E'LONLAR

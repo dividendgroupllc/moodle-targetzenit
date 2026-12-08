@@ -57,6 +57,7 @@
         <FIELD NAME="lessondate" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="YYYY-MM-DD"/>
         <FIELD NAME="lessonno" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="topic" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Dars mavzusi"/>
+        <FIELD NAME="topicauto" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 = mavzu KTP rejasidan AVTO yozilgan (dars ochilganda), o'qituvchi qo'li tegmagan; qo'lda saqlansa 0"/>
         <FIELD NAME="homework" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Uy vazifa"/>
         <FIELD NAME="ainote" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="O'qituvchining dars haqidagi izohi — AI tahlil formatni shu bo'yicha moslaydi (masalan: amaliy dars, o'qituvchi kam gapiradi)"/>
         <FIELD NAME="teacherid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Kim yozdi"/>
@@ -611,7 +612,7 @@
         <INDEX NAME="status" UNIQUE="false" FIELDS="status"/>
       </INDEXES>
     </TABLE>
-    <TABLE NAME="local_targetzenit_mavzu" COMMENT="O'quv reja (KTP) mavzulari — Frappe'dan keladi. Slotga biriktirish SHU YERDA (Moodle) bajariladi: dars sanalari, bayramlar va jadval o'zgarishi faqat Moodle'da ma'lum.">
+    <TABLE NAME="local_targetzenit_mavzu" COMMENT="O'quv reja (KTP) mavzulari — o'qituvchining o'zi kiritadi (reja.php; 2026-12-08 gacha Frappe'dan kelardi). Slotga biriktirish ham shu yerda: dars sanalari, bayramlar va jadval o'zgarishi faqat Moodle'da ma'lum.">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="academicyear" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false"/>
@@ -623,7 +624,8 @@
         <FIELD NAME="mavzu" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="soat" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="Mavzu necha darsga mo'ljallangan"/>
         <FIELD NAME="darsturi" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false"/>
-        <FIELD NAME="frappereja" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Frappe Oquv Reja.name"/>
+        <FIELD NAME="frappereja" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Frappe Oquv Reja.name — tarixiy (Frappe push 2026-12-08 da uzilgan), yangi qatorlarda bo'sh"/>
+        <FIELD NAME="muallifid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Kim kiritgan: Moodle user.id (reja.php); 0 = eski Frappe-push davri qatori"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
       </FIELDS>
       <KEYS>

@@ -89,6 +89,9 @@ class maket {
         // bu yerdan OLIB TASHLANDI (foydalanuvchi qarori, 2026-11-20).
         $subs = [
             'darslar' => ['sub_darslar', '/local/targetzenit/oqituvchi.php'],
+            // O'quv rejam (KTP) — o'qituvchi yillik rejasini O'ZI kiritadi
+            // (KTP_OQITUVCHI_ARXITEKTURA.md, 2026-12-08).
+            'reja' => ['reja_nav', '/local/targetzenit/reja.php'],
         ];
         if (has_capability('local/targetzenit:manageexams', \context_system::instance())
                 || \local_targetzenit\exam::mening_kurslarim((int) $USER->id)) {

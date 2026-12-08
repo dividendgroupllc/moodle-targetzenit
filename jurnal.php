@@ -77,38 +77,10 @@ $darslar = journal::merge_actual($darslar,
 
 $students = lesson::students($context);
 
-// ------------------------------------------------------------ EXCEL YUKLASH
-if (optional_param('yukla', 0, PARAM_INT) && confirm_sesskey()) {
-    $overwrite = optional_param('overwrite', 0, PARAM_INT);
-    if (!empty($_FILES['planfile']['tmp_name']) && is_uploaded_file($_FILES['planfile']['tmp_name'])) {
-        $nom = clean_param($_FILES['planfile']['name'], PARAM_FILE);
-        $vaqtinchalik = make_temp_directory('local_targetzenit') . '/' . uniqid('plan_') . '_' . $nom;
-        move_uploaded_file($_FILES['planfile']['tmp_name'], $vaqtinchalik);
-        try {
-            $reja = journal::read_plan($vaqtinchalik);
-            $n = journal::apply_plan($courseid, $darslar, $reja, (int) $USER->id, (bool) $overwrite);
-            $xabar = get_string('jr_planresult', 'local_targetzenit', (object) [
-                'reja' => $n['reja'],
-                'darslar' => $n['darslar'],
-                'yozildi' => $n['yozildi'],
-                'otkazildi' => $n['otkazildi']
-                    ? get_string('jr_planskipped', 'local_targetzenit', $n['otkazildi'])
-                    : '',
-            ]);
-            $turi = \core\output\notification::NOTIFY_SUCCESS;
-        } catch (\Throwable $e) {
-            $xabar = get_string('jr_filefailed', 'local_targetzenit',
-                $e->getMessage());
-            $turi = \core\output\notification::NOTIFY_ERROR;
-        }
-        @unlink($vaqtinchalik);
-    } else {
-        $xabar = get_string('jr_nofile', 'local_targetzenit');
-        $turi = \core\output\notification::NOTIFY_ERROR;
-    }
-    redirect(new moodle_url('/local/targetzenit/jurnal.php',
-        ['courseid' => $courseid, 'term' => $termidx]), $xabar, null, $turi);
-}
+// Excel yuklash bloki OLIB TASHLANDI (2026-12-08): u rejani chetlab
+// to'g'ridan-to'g'ri FAKTGA (`_lesson.topic`) yozardi — qamrov va KTP
+// ko'rsatkichlariga tushmasdi. Endi yillik reja `reja.php` da kiritiladi
+// (KTP_OQITUVCHI_ARXITEKTURA.md), pastda o'sha sahifaga havola turadi.
 
 // ------------------------------------------------------------------ SAQLASH
 if (optional_param('saqla', 0, PARAM_INT) && confirm_sesskey()) {
@@ -621,28 +593,22 @@ echo html_writer::div(
 );
 echo html_writer::end_tag('form');
 
-// ---------------- Excel yuklash
+// ---------------- Yillik reja (KTP) — reja.php ga havola
+// Bu yerda ILGARI Excel yuklash turardi; u faktga yozardi va 2026-12-08 da
+// olib tashlandi. Rejani o'qituvchi reja.php da kiritadi/yuklaydi — u yerdan
+// mavzular darslarga o'zi biriktiriladi va shu jurnalda ko'rinadi.
+[, $jrguruhkalit, $jrfankalit] =
+    array_pad(explode('::', (string) $course->idnumber), 3, '');
 echo html_writer::start_div('card mt-4');
 echo html_writer::start_div('card-body');
-echo html_writer::tag('h5', get_string('jr_upload', 'local_targetzenit'));
-echo html_writer::tag('p',
-    get_string('jr_uploadhint', 'local_targetzenit', count($darslar)),
+echo html_writer::tag('h5', get_string('reja_nav', 'local_targetzenit'));
+echo html_writer::tag('p', get_string('jr_rejalink_hint', 'local_targetzenit'),
     ['class' => 'text-muted small']);
-echo html_writer::start_tag('form', ['method' => 'post', 'enctype' => 'multipart/form-data',
-    'action' => $PAGE->url->out(false)]);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'term', 'value' => $termidx]);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'yukla', 'value' => 1]);
-echo html_writer::empty_tag('input', ['type' => 'file', 'name' => 'planfile',
-    'accept' => '.xlsx,.xls,.csv', 'class' => 'form-control mb-2']);
-echo html_writer::div(
-    html_writer::checkbox('overwrite', 1, false,
-        get_string('jr_overwrite', 'local_targetzenit')),
-    'mb-2 small');
-echo html_writer::empty_tag('input', ['type' => 'submit',
-    'value' => get_string('jr_uploadbtn', 'local_targetzenit'),
-    'class' => 'btn btn-secondary']);
-echo html_writer::end_tag('form');
+echo html_writer::link(
+    new moodle_url('/local/targetzenit/reja.php',
+        ['fan' => $jrfankalit, 'guruh' => $jrguruhkalit]),
+    get_string('jr_rejalink_btn', 'local_targetzenit'),
+    ['class' => 'btn btn-secondary']);
 echo html_writer::end_div();
 echo html_writer::end_div();
 

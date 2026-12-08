@@ -228,70 +228,9 @@ class journal {
         return self::CODES_BACK[$rec->attendance] ?? '';
     }
 
-    /**
-     * Excel/CSV dan chorak rejasini o'qiydi: № | Mavzu | Uy vazifa.
-     * Sana yo'q — mavzular chorakdagi darslarga KETMA-KET joylanadi.
-     * Qaytaradi: [['topic' => ..., 'homework' => ...], ...]
-     */
-    public static function read_plan(string $filepath): array {
-        $reja = [];
-
-        $kengaytma = \core_text::strtolower(pathinfo($filepath, PATHINFO_EXTENSION));
-        if ($kengaytma === 'csv') {
-            $fh = fopen($filepath, 'r');
-            $rows = [];
-            while (($r = fgetcsv($fh, 0, ',')) !== false) {
-                $rows[] = $r;
-            }
-            fclose($fh);
-        } else {
-            $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($filepath);
-            $rows = $spreadsheet->getActiveSheet()->toArray(null, true, false, false);
-        }
-
-        foreach ($rows as $r) {
-            $a = isset($r[0]) ? trim((string) $r[0]) : '';
-            $b = isset($r[1]) ? trim((string) $r[1]) : '';
-            $c = isset($r[2]) ? trim((string) $r[2]) : '';
-
-            // Sarlavha qatorini o'tkazib yuboramiz (birinchi katak raqam emas)
-            if ($b === '' && $c === '') {
-                continue;
-            }
-            if (!is_numeric($a) && $reja === []) {
-                continue;
-            }
-            $reja[] = ['topic' => \core_text::substr($b, 0, 1000),
-                       'homework' => \core_text::substr($c, 0, 1000)];
-        }
-        return $reja;
-    }
-
-    /**
-     * Rejani chorakdagi darslarga ketma-ket yozadi.
-     * MUHIM: o'qituvchi qo'lda yozgan mavzuni QAYTARIB TASHLAMAYDI —
-     * faqat bo'sh mavzular to'ldiriladi (agar $overwrite false bo'lsa).
-     */
-    public static function apply_plan(int $courseid, array $lessons, array $reja,
-                                      int $teacherid, bool $overwrite = false): array {
-        $yozildi = 0;
-        $otkazildi = 0;
-
-        foreach ($lessons as $i => $l) {
-            if (!isset($reja[$i])) {
-                break;
-            }
-            $dars = lesson::get_or_create($courseid, $l['date'], (int) $l['lessonno'], $teacherid);
-            $bor = trim((string) $dars->topic) !== '' || trim((string) $dars->homework) !== '';
-            if ($bor && !$overwrite) {
-                $otkazildi++;
-                continue;
-            }
-            lesson::save_lesson((int) $dars->id, $reja[$i]['topic'], $reja[$i]['homework'], $teacherid);
-            $yozildi++;
-        }
-
-        return ['yozildi' => $yozildi, 'otkazildi' => $otkazildi, 'reja' => count($reja),
-                'darslar' => count($lessons)];
-    }
+    // read_plan() / apply_plan() OLIB TASHLANDI (2026-12-08): jurnal'dagi
+    // per-kurs Excel rejani chetlab to'g'ridan-to'g'ri FAKTGA yozardi.
+    // Yillik reja endi `classes/reja.php` + `reja.php` orqali kiritiladi
+    // (KTP_OQITUVCHI_ARXITEKTURA.md) — mavzular `_mavzu` ga tushadi va
+    // darslarga `mavzu::biriktir` biriktiradi.
 }
