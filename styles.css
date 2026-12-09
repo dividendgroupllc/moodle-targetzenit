@@ -2857,3 +2857,182 @@ body.tz-shell {
 .tz-ta-ballbar .b { font-size: 16px; font-weight: 800; color: #15803d; min-width: 30px;
     text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .tz-ta-podium { flex-wrap: wrap; } }
+
+/* ==========================================================================
+   MOBIL QOBIQ (≤768px) — PWA_ARXITEKTURA.md, A-qism.
+   Desktop hech narsa o'zgarmaydi: bottom nav/sheet faqat telefonda chiziladi,
+   gorizontal tablar telefonda yashirinadi. Tartib: avval qobiq, keyin
+   kontent qonunlari, keyin sahifa-sahifa moslashuv.
+   ========================================================================== */
+
+/* Desktop: telefon qatlami umuman ko'rinmaydi. */
+.tz-bnav, .tz-sheetwrap, #tz-mchat-back { display: none; }
+/* Jadvalning telefon ko'rinishi (kun-chiplari) — desktopda yashirin. */
+.tz-oqp-mobjadval { display: none; }
+
+@media (max-width: 768px) {
+
+    /* ---------------- Kompakt top-bar (48px, sticky) ---------------- */
+    body.tz-shell .tz-top {
+        height: 48px; padding: 0 12px; gap: 10px;
+        position: sticky; top: 0; z-index: 50;
+    }
+    .tz-top-date, .tz-top-name, .tz-top-exit, .tz-top-brandtxt { display: none; }
+    .tz-top-logo { height: 26px; }
+    .tz-top-lang-btn { padding: 4px 9px; }
+
+    /* Gorizontal tablar o'rnini pastki navigatsiya oladi. */
+    body.tz-shell .tz-nav { display: none; }
+
+    /* Kontent cheti 12px, pastda nav uchun joy. */
+    body.tz-shell .tz-main {
+        padding: 12px 12px calc(76px + env(safe-area-inset-bottom));
+    }
+
+    /* ---------------- Pastki navigatsiya ---------------- */
+    .tz-bnav {
+        display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+        background: #fff; border-top: 1.5px solid var(--tzp-line);
+        height: calc(58px + env(safe-area-inset-bottom));
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .tz-bnav-item {
+        flex: 1; min-width: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 3px;
+        font-family: inherit; font-size: 10px; font-weight: 700; line-height: 1;
+        color: var(--tzp-muted); text-decoration: none;
+        background: none; border: 0; padding: 0 2px; position: relative; cursor: pointer;
+    }
+    .tz-bnav-item span {
+        max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .tz-bnav-item:hover, .tz-bnav-item:focus { color: var(--tzp-brand); text-decoration: none; }
+    .tz-bnav-item.tz-on { color: var(--tzp-brand); }
+    .tz-bnav-item.tz-on::before {
+        content: ""; position: absolute; top: 0; left: 24%; right: 24%; height: 3px;
+        background: var(--tzp-brand); border-radius: 0 0 3px 3px;
+    }
+    .tz-mbadge {
+        position: absolute; top: 4px; right: calc(50% - 21px);
+        background: var(--tzp-bad); color: #fff; font-style: normal;
+        font-size: 9px; font-weight: 800; border-radius: 8px;
+        padding: 0 4px; line-height: 13px; min-width: 13px; text-align: center;
+    }
+
+    /* ---------------- «Yana» paneli (bottom sheet) ---------------- */
+    .tz-sheetwrap { display: block; position: fixed; inset: 0; z-index: 70; }
+    .tz-sheetwrap[hidden] { display: none; }
+    .tz-mdim { position: absolute; inset: 0; background: rgba(7, 16, 31, .45); }
+    .tz-sheet {
+        position: absolute; left: 0; right: 0; bottom: 0; background: #fff;
+        border-radius: 16px 16px 0 0;
+        padding: 8px 14px calc(14px + env(safe-area-inset-bottom));
+        max-height: 80dvh; overflow-y: auto;
+        box-shadow: 0 -10px 30px rgba(7, 16, 31, .25);
+    }
+    .tz-sheet-grab {
+        width: 38px; height: 4px; border-radius: 3px; background: var(--tzp-line);
+        margin: 0 auto 10px;
+    }
+    .tz-sheet-usr {
+        display: flex; align-items: center; gap: 10px; background: #f3f5f4;
+        border-radius: 11px; padding: 9px 11px; margin-bottom: 6px;
+    }
+    .tz-sheet-av {
+        width: 34px; height: 34px; border-radius: 50%; background: var(--tzp-brand);
+        color: #fff; display: flex; align-items: center; justify-content: center;
+        font-size: 12px; font-weight: 800; flex: none;
+    }
+    .tz-sheet-kim { flex: 1; min-width: 0; }
+    .tz-sheet-kim b {
+        display: block; font-size: 13px;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tz-sheet-chiq { color: var(--tzp-bad); font-size: 12px; font-weight: 800; text-decoration: none; }
+    .tz-sheet-item {
+        display: flex; align-items: center; gap: 12px; padding: 12px 4px;
+        border-top: 1px solid #eef1f0; font-size: 13.5px; font-weight: 700;
+        color: #1b2420; text-decoration: none; min-height: 44px;
+    }
+    .tz-sheet-item:hover { color: var(--tzp-brand); text-decoration: none; }
+    .tz-sheet-item.tz-on { color: var(--tzp-brand); }
+    .tz-sheet-item svg { flex: none; color: var(--tzp-brand); }
+    .tz-sheet-item .tz-mbadge { position: static; margin-left: auto; }
+    .tz-sheet-langrow { display: flex; gap: 7px; padding: 12px 2px 2px; }
+    .tz-sheet-til {
+        border: 1.5px solid var(--tzp-line); border-radius: 8px; padding: 7px 14px;
+        font-size: 11.5px; font-weight: 800; color: var(--tzp-muted); text-decoration: none;
+    }
+    .tz-sheet-til.tz-on { background: var(--tzp-brand); border-color: var(--tzp-brand); color: #fff; }
+
+    /* ---------------- Kontent qonunlari (A3) ---------------- */
+    /* iOS fokus-zoom oldini olish: matn kiritish maydonlari ≥16px. */
+    body.tz-shell input[type="text"], body.tz-shell input[type="date"],
+    body.tz-shell input[type="number"], body.tz-shell input[type="search"],
+    body.tz-shell select, body.tz-shell textarea { font-size: 16px; }
+    /* Tugmalar barmoq o'lchamida. */
+    body.tz-shell .tzp-btn { padding: 10px 14px; font-size: 14px; }
+    .tzp-h1 { font-size: 21px; }
+    /* Statistika plitalari 2x2. */
+    .tz-statgrid { grid-template-columns: 1fr 1fr; gap: 9px; }
+    .tz-stat-num { font-size: 21px; }
+    /* Dars lentasi: vaqt ustuni torayadi, tugma to'liq bosiladi. */
+    .tzp-lesson { padding: 10px 11px; gap: 9px; }
+    .tzp-lesson .tzp-time { min-width: 56px; }
+    .tzp-lesson .tzp-what { min-width: 120px; }
+    /* Modal/popup to'liq kenglikda. */
+    .tz-rec-popup { max-width: 96vw; }
+
+    /* ---------------- Baholarim jadvali: birinchi ustun qotadi ------- */
+    .tz-baholarim th:first-child, .tz-baholarim td:first-child {
+        position: sticky; left: 0; background: #fff; z-index: 1;
+        min-width: 130px; max-width: 160px; box-shadow: 2px 0 0 var(--tzp-line);
+    }
+    .tz-baholarim thead th:first-child { background: #f7f9f8; z-index: 2; }
+    .tz-fdet td:first-child { position: static; box-shadow: none; max-width: none; }
+
+    /* ---------------- Jadval: kun-chiplari ko'rinishi ---------------- */
+    .tz-oqp-deskjadval { display: none; }
+    .tz-oqp-mobjadval { display: block; }
+
+    /* ---------------- Muloqot: suhbat ochiq = ro'yxat yashirin ------- */
+    .tz-chatwrap.tz-conv-ochiq .tz-clist { display: none; }
+    #tz-mchat-back {
+        display: inline-flex; align-items: center; gap: 4px;
+        font-weight: 800; color: var(--tzp-brand); text-decoration: none;
+        padding: 6px 10px 6px 2px; font-size: 14px;
+    }
+}
+
+/* Kun-chiplari (jadval, telefon) — media'dan tashqarida, chunki klass
+   baribir faqat .tz-oqp-mobjadval ichida ishlatiladi. */
+.tz-jkunlar { display: flex; gap: 7px; overflow-x: auto; padding: 2px 0 10px; }
+.tz-jkun-chip {
+    font: inherit; font-size: 12.5px; font-weight: 800; color: var(--tzp-muted);
+    background: #fff; border: 1.5px solid var(--tzp-line); border-radius: 9px;
+    padding: 9px 13px; white-space: nowrap; cursor: pointer; flex: none;
+}
+.tz-jkun-chip.tz-on { background: var(--tzp-brand); border-color: var(--tzp-brand); color: #fff; }
+.tz-jkun-chip small { display: block; font-weight: 600; font-size: 10px; }
+
+/* Bugun maktabda (turniket) mini-kartasi — o'quvchi/ota-ona Bugun sahifasi. */
+.tz-kcmini { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tz-kcmini-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    border: 1.5px solid var(--tzp-line); border-radius: 8px; padding: 4px 9px;
+    font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.tz-kcmini-chip.tz-kirdi { border-color: #bfe3cb; background: var(--tzp-ok-bg); color: var(--tzp-ok); }
+.tz-kcmini-chip.tz-chiqdi { border-color: #f2d6b3; background: var(--tzp-warn-bg); color: var(--tzp-warn); }
+
+@media (prefers-reduced-motion: reduce) {
+    .tz-sheet { transition: none; }
+}
+
+/* ---- Tahlil: JAZO reytingi (erta ketish / sababsiz) ---- */
+.tz-ta-formula.jazo { background: #fdf6f6; border-bottom-color: #f3dede; color: #8a4a46; }
+.tz-ta-orn.jazo { color: #b91c1c; }
+.tz-ta-orn.jazo.top { width: 26px; height: 26px; line-height: 26px; border-radius: 50%;
+    background: #fdebeb; border: 1px solid #efc5c5; font-size: 12.5px; }
+.tz-ta-ballbar.jazo .t i { background: #cf6f6a; }
+.tz-ta-ballbar.jazo .b { color: #b91c1c; }

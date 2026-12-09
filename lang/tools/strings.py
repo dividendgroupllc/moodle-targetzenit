@@ -4058,6 +4058,26 @@ S = {
         "Ball = davomat % − 4×kechikish − 4×sababsiz erta ketish − 12×sababsiz kun. Ruxsat, kasallik va xizmat kunlari hisobdan chiqariladi — qonuniy sabab ball yemaydi.",
         "Балл = посещаемость % − 4×опоздание − 4×ранний уход без причины − 12×день без причины. Дни с разрешением, болезнью и службой исключаются из базы.",
     ),
+    "kt_b_erta_j": (
+        "Early exits — penalty rating (most at top)",
+        "Erta ketish — jazo reytingi (eng ko'pi tepada)",
+        "Ранние уходы — антирейтинг (худшие сверху)",
+    ),
+    "kt_b_sbz_j": (
+        "Unexcused absence — penalty rating (most at top)",
+        "Sababsiz kelmaslik — jazo reytingi (eng ko'pi tepada)",
+        "Пропуски без причины — антирейтинг (худшие сверху)",
+    ),
+    "kt_j_erta_izoh": (
+        "Who left before 18:00 most often this month. An exit with permission or a written explanation is shown next to each day.",
+        "Shu oyda 18:00 dan oldin eng ko'p chiqib ketganlar. Ruxsatli yoki tushuntirishli kunlar har qator yonida ko'rsatilgan.",
+        "Кто чаще всех уходил до 18:00 в этом месяце. Разрешение или объяснительная показаны рядом с каждым днём.",
+    ),
+    "kt_j_sbz_izoh": (
+        "Who missed work without a reason most often this month — with or without a written explanation.",
+        "Shu oyda sababsiz eng ko'p kelmaganlar — tushuntirish yozgan-yozmagani kunlar yonida.",
+        "Кто чаще всех отсутствовал без причины в этом месяце — с объяснительной или без.",
+    ),
     "kt_r_kech": ("late", "kechikish", "опозд."),
     "kt_r_erta": ("early", "erta ketish", "ранний уход"),
     "kt_r_toza": ("perfect record", "benuqson", "без замечаний"),
@@ -4606,4 +4626,18 @@ S = {
     "dir_catprofile": ("Score breakdown — categories (vs norm)", "Baho tarkibi — kategoriyalar (normaga nisbatan)", "Состав оценки — категории (к норме)"),
     "dir_analyzed": ("Analyzed lessons — click to open the analysis", "Tahlil qilingan darslar — bosib tahlilni oching", "Проанализированные уроки — откройте анализ"),
     "dir_fullcard": ("Full teacher card →", "To'liq o'qituvchi kartasi →", "Полная карта учителя →"),
+    # ------------------------------------------- mobil qobiq (telefon, 0.84.0)
+    "mob_yana": ("More", "Yana", "Ещё"),
+    "oq_kc_card": ("At school today", "Bugun maktabda", "Сегодня в школе"),
+    "oq_kc_none": (
+        "No turnstile passes yet today",
+        "Bugun hali turniketdan o'tish yo'q",
+        "Сегодня проходов через турникет ещё нет",
+    ),
+    "oq_kc_inside": ("At school now", "Hozir maktabda", "Сейчас в школе"),
+    "oq_kc_left": ("Left school", "Maktabdan chiqqan", "Вышел(а) из школы"),
+    "oq_kc_kirdi": ("in", "kirdi", "вошёл"),
+    "oq_kc_chiqdi": ("out", "chiqdi", "вышел"),
+    "oq_kc_all": ("Full history", "To'liq tarix", "Вся история"),
+    "mob_chats": ("Chats", "Suhbatlar", "Чаты"),
 }

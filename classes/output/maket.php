@@ -57,6 +57,10 @@ class maket {
                 'imt' => ['oq_nav_imt', $ou('imt')],
                 'olimp' => ['oq_nav_olimp', $ou('olimp')],
                 'elon' => ['oq_nav_elon', $ou('elon')],
+                // Ota-ona bo'limlari (ota-ona farzand akkaunti bilan kiradi):
+                // o'qituvchilar sharhi va murojaat javoblari ham portal ichida.
+                'sharh' => ['sh_mine', '/local/targetzenit/sharhlarim.php'],
+                'murojaat' => ['mur_mine', '/local/targetzenit/murojaatim.php'],
                 'muloqot' => ['chat_nav', '/local/targetzenit/muloqot.php'],
             ];
         }
@@ -161,6 +165,159 @@ class maket {
         return $natija = true;            // o'quvchi
     }
 
+    // ========================================================= MOBIL QOBIQ
+    // Telefonda (≤768px, styles.css hal qiladi) gorizontal tablar o'rniga:
+    // pastki navigatsiya (4 asosiy bo'lim + «Yana») va pastdan chiqadigan
+    // «Yana» paneli (qolgan bo'limlar, til, foydalanuvchi, chiqish).
+    // Desktop hech narsani yo'qotmaydi — bu qatlam u yerda ko'rinmaydi.
+
+    /** Pastki navigatsiyada turadigan 4 bo'lim — rolga qarab. */
+    protected static function bnav_kalitlar(array $tablar): array {
+        foreach ([
+            ['bugun', 'jadval', 'baho', 'vaz'],              // o'quvchi
+            ['bosh', 'jadval', 'darslarim', 'jurnal'],       // o'qituvchi
+            ['bugun', 'oquvchilar', 'suhbatlar', 'caselar'], // psixolog
+        ] as $taklif) {
+            $bor = array_values(array_filter($taklif, fn($k) => isset($tablar[$k])));
+            if (count($bor) === 4) {
+                return $bor;
+            }
+        }
+        return array_slice(array_keys($tablar), 0, 4);
+    }
+
+    /** Kichik chiziqli SVG (stroke=currentColor) — bottom nav va sheet uchun. */
+    protected static function svg(string $ich, bool $fill = false): string {
+        $attr = $fill ? 'fill="currentColor"'
+            : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+        return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" ' . $attr . '>'
+            . $ich . '</svg>';
+    }
+
+    /** Tab kaliti → ikonka. Yangi tab qo'shilsa shu xaritaga ham qo'shiladi. */
+    protected static function ikonka(string $kalit): string {
+        $home = '<path d="M3 11l9-7 9 7v9h-6v-6h-6v6H3z"/>';
+        $cal = '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>';
+        $chat = '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>';
+        $check = '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.8-5.3"/>';
+        $clip = '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2h6v4H9zM9.5 13l2 2 3.5-4"/>';
+        $xarita = [
+            'bugun' => $home, 'bosh' => $home,
+            'jadval' => $cal, 'uchrashuvlar' => $cal,
+            'baho' => '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+            'davomat' => '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
+            'vaz' => $check, 'testlar' => $check,
+            'imt' => $clip, 'imtihon' => $clip,
+            'olimp' => '<circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-2.5L17 21l-1.5-8"/>',
+            'elon' => '<path d="M3 9v6h3l8 4V5L6 9H3z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
+            'muloqot' => $chat, 'suhbatlar' => $chat,
+            'sharh' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
+            'murojaat' => '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.3 2.4c-.7.3-.9.7-.9 1.6M12 16.4h.01"/>',
+            'jurnal' => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
+            's360' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/>',
+            'darslarim' => '<path d="M4 19V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h13"/>',
+            'oquvchilar' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 4-5 6.5-5s5.5 1.5 6.5 5"/>'
+                . '<circle cx="17" cy="9" r="3"/><path d="M21.5 20c-.7-2.6-2.4-4-4.5-4.5"/>',
+            'caselar' => '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+            'stat' => '<path d="M5 20v-6M11 20V8M17 20V10M3 20h18"/>',
+            'kirdichiqdi' => '<path d="M10 17l5-5-5-5M15 12H3M19 3v18"/>',
+            'oylik' => '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M15 15h3"/>',
+        ];
+        return self::svg($xarita[$kalit]
+            ?? '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1"/>');
+    }
+
+    /** Bitta sheet-qatori: ikonka + matn (+ badge). */
+    protected static function sheet_qator(string $kalit, string $url, string $matn,
+            int $son, bool $faol): string {
+        $badge = $son > 0 ? html_writer::tag('em', (string) $son, ['class' => 'tz-mbadge']) : '';
+        return html_writer::link(new moodle_url($url),
+            self::ikonka($kalit) . html_writer::tag('span', $matn) . $badge,
+            ['class' => 'tz-sheet-item' . ($faol ? ' tz-on' : '')]);
+    }
+
+    /**
+     * Pastki navigatsiya + «Yana» paneli HTML'i (CSS telefonda ko'rsatadi).
+     * $tablar — tablar() natijasi, $faol — joriy tab kaliti.
+     */
+    protected static function mobil_qobiq(array $tablar, string $faol): void {
+        global $PAGE, $USER;
+
+        $bnav = self::bnav_kalitlar($tablar);
+        $yana = get_string('mob_yana', 'local_targetzenit');
+        $faol_sheetda = !in_array($faol, $bnav, true);
+
+        // ---- Pastki navigatsiya: 4 bo'lim + «Yana».
+        echo html_writer::start_tag('nav', ['class' => 'tz-bnav', 'aria-label' => $yana]);
+        foreach ($bnav as $k) {
+            [$satr, $url] = $tablar[$k];
+            $son = (int) ($tablar[$k][2] ?? 0);
+            $badge = $son > 0 ? html_writer::tag('em', (string) $son, ['class' => 'tz-mbadge']) : '';
+            echo html_writer::link(new moodle_url($url),
+                self::ikonka($k) . html_writer::tag('span', get_string($satr, 'local_targetzenit')) . $badge,
+                ['class' => 'tz-bnav-item' . ($k === $faol ? ' tz-on' : '')]);
+        }
+        echo html_writer::tag('button',
+            self::svg('<circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>', true)
+            . html_writer::tag('span', $yana),
+            ['class' => 'tz-bnav-item' . ($faol_sheetda ? ' tz-on' : ''), 'type' => 'button',
+             'id' => 'tz-bnav-yana', 'aria-expanded' => 'false', 'aria-controls' => 'tz-sheetwrap']);
+        echo html_writer::end_tag('nav');
+
+        // ---- «Yana» paneli.
+        echo html_writer::start_div('tz-sheetwrap', ['id' => 'tz-sheetwrap', 'hidden' => 'hidden']);
+        echo html_writer::div('', 'tz-mdim', ['data-tz-yop' => '1']);
+        echo html_writer::start_div('tz-sheet', ['role' => 'dialog', 'aria-modal' => 'true',
+            'aria-label' => $yana]);
+        echo html_writer::div('', 'tz-sheet-grab');
+
+        // Foydalanuvchi qatori: avatar + ism + chiqish.
+        $harflar = \core_text::strtoupper(
+            \core_text::substr((string) $USER->firstname, 0, 1)
+            . \core_text::substr((string) $USER->lastname, 0, 1));
+        echo html_writer::div(
+            html_writer::tag('span', s($harflar), ['class' => 'tz-sheet-av'])
+            . html_writer::tag('span',
+                html_writer::tag('b', s(trim($USER->firstname . ' ' . $USER->lastname))),
+                ['class' => 'tz-sheet-kim'])
+            . html_writer::link(new moodle_url('/login/logout.php', ['sesskey' => sesskey()]),
+                get_string('logout'), ['class' => 'tz-sheet-chiq']),
+            'tz-sheet-usr');
+
+        // Pastki navigatsiyaga sig'magan bo'limlar.
+        foreach ($tablar as $k => $tab) {
+            if (in_array($k, $bnav, true)) {
+                continue;
+            }
+            echo self::sheet_qator($k, $tab[1],
+                get_string($tab[0], 'local_targetzenit'), (int) ($tab[2] ?? 0), $k === $faol);
+        }
+        // Shaxsiy burchak (desktop nav o'ng tomoni bilan bir xil).
+        echo self::sheet_qator('kirdichiqdi', '/local/targetzenit/kirdi_chiqdi.php',
+            get_string('kc_title', 'local_targetzenit'), 0, $faol === 'kirdichiqdi');
+        if (!self::oquvchimi()) {
+            echo self::sheet_qator('oylik', '/local/targetzenit/oylik.php',
+                get_string('mypayroll', 'local_targetzenit'), 0, $faol === 'oylik');
+        }
+
+        // Til qatori (profilga yoziladi — boshla() dagi mantiq bilan bir xil).
+        $tillar = get_string_manager()->get_list_of_translations();
+        $joriy = current_language();
+        $til = '';
+        foreach (['uz', 'ru', 'en'] as $t) {
+            if (!isset($tillar[$t])) {
+                continue;
+            }
+            $til .= html_writer::link(new moodle_url($PAGE->url, ['lang' => $t]), strtoupper($t),
+                ['class' => 'tz-sheet-til' . (strpos($joriy, $t) === 0 ? ' tz-on' : '')]);
+        }
+        if ($til !== '') {
+            echo html_writer::div($til, 'tz-sheet-langrow');
+        }
+        echo html_writer::end_div();   // sheet
+        echo html_writer::end_div();   // sheetwrap
+    }
+
     /**
      * Qobiq boshи: Moodle header (embedded, yalang'och) + top-bar + tablar.
      *
@@ -186,6 +343,8 @@ class maket {
         }
 
         $PAGE->add_body_class('tz-shell');
+        // Mobil qobiq skripti (sheet, kun-chiplari, muloqot) — header'dan OLDIN.
+        $PAGE->requires->js(new moodle_url('/local/targetzenit/js/mobil.js'));
         echo $OUTPUT->header();
 
         // ------- Yashil top-bar (maket .top)
@@ -243,8 +402,9 @@ class maket {
         echo html_writer::end_div();
 
         // ------- Tab-navigatsiya (maket nav)
+        $tabs = self::tablar();
         echo html_writer::start_tag('nav', ['class' => 'tz-nav']);
-        foreach (self::tablar() as $kalit => $tab) {
+        foreach ($tabs as $kalit => $tab) {
             $satr = $tab[0];
             $url = $tab[1];
             // Ixtiyoriy 3-element — qizil son belgisi (masalan vazifalar soni).
@@ -267,6 +427,9 @@ class maket {
             get_string('mypayroll', 'local_targetzenit'),
             ['class' => 'tz-nav-tab' . ($faol === 'oylik' ? ' tz-on' : '')]);
         echo html_writer::end_tag('nav');
+
+        // ------- Telefon qatlami: pastki navigatsiya + «Yana» paneli.
+        self::mobil_qobiq($tabs, $faol);
 
         echo html_writer::start_tag('main', ['class' => 'tz-main']);
     }

@@ -59,12 +59,14 @@ if (!$ozim) {
 }
 $odam = $ozim ? $USER : core_user::get_user($userid, '*', MUST_EXIST);
 
+// O'quvchi/ota-ona o'z sahifasini ochsa — portal (maket) qobig'i, telefonda
+// pastki navigatsiya bilan (darsim.php naqshi). Boshqa hollar — standart.
+$portalmi = $ozim && \local_targetzenit\output\maket::oquvchimi();
+
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/targetzenit/sharhlarim.php',
     $ozim ? [] : ['userid' => $userid]));
-$PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('sh_mine', 'local_targetzenit'));
-$PAGE->set_heading($ozim ? get_string('sh_mine', 'local_targetzenit') : fullname($odam));
 
 $rows = sharh::mine((int) $userid);
 
@@ -74,7 +76,27 @@ if ($ozim && $rows) {
     sharh::korildi((int) $userid);
 }
 
-echo $OUTPUT->header();
+if ($portalmi) {
+    $PAGE->set_pagelayout('embedded');
+    $PAGE->requires->css('/local/targetzenit/styles.css');
+    \local_targetzenit\output\maket::boshla('sharh');
+    echo html_writer::start_div('tz-oqp', ['style' => 'max-width:1180px;margin:0 auto']);
+    echo html_writer::div(get_string('sh_mine', 'local_targetzenit'), 'tzp-h1');
+} else {
+    $PAGE->set_pagelayout('standard');
+    $PAGE->set_heading($ozim ? get_string('sh_mine', 'local_targetzenit') : fullname($odam));
+    echo $OUTPUT->header();
+}
+
+// Qobiqni to'g'ri yopish — ikkala chiqish nuqtasida ham shu ishlatiladi.
+$yop = function () use ($portalmi, $OUTPUT) {
+    if ($portalmi) {
+        echo html_writer::end_div();
+        \local_targetzenit\output\maket::tugat();
+    } else {
+        echo $OUTPUT->footer();
+    }
+};
 
 $t = fn(string $k, $a = null) => get_string($k, 'local_targetzenit', $a);
 
@@ -91,7 +113,7 @@ echo html_writer::div(
 
 if (!$rows) {
     echo $OUTPUT->notification($t('sh_emptymine'), 'info');
-    echo $OUTPUT->footer();
+    $yop();
     exit;
 }
 
@@ -121,4 +143,4 @@ foreach ($kurslar as $k) {
 }
 
 echo html_writer::end_div();
-echo $OUTPUT->footer();
+$yop();

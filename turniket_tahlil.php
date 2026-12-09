@@ -381,7 +381,9 @@ if ($dist !== null && array_sum($dist) > 0) {
 }
 
 // ---- filtrlangan ro'yxatlar (hammasi chiziladi, JS bittasini ko'rsatadi)
-$list_titles = ['kech' => 'kt_b_kech', 'erta' => 'kt_b_erta', 'sababsiz' => 'kt_b_sbz',
+$list_titles = ['kech' => 'kt_b_kech',
+    'erta' => $rejim === 'oy' ? 'kt_b_erta_j' : 'kt_b_erta',
+    'sababsiz' => $rejim === 'oy' ? 'kt_b_sbz_j' : 'kt_b_sbz',
     'ruxsat' => 'kt_b_ruxsat', 'kasal' => 'kt_b_kasal2',
     'vaqtida' => $rejim === 'oy' ? 'kt_b_reyting' : 'kt_b_vaqtida2',
     'hammasi' => 'kt_b_hammasi'];
@@ -464,6 +466,43 @@ foreach ($royxat as $k => $items) {
                 . html_writer::div(
                     html_writer::span(html_writer::tag('i', '', ['data-w' => $it['ball'] . '%']), 't')
                     . html_writer::span((string) $it['ball'], 'b'), 'tz-ta-ballbar'),
+                'tz-ta-row', ['data-ism' => core_text::strtolower($it['ism'])]);
+        }
+        echo html_writer::end_div();
+        continue;
+    }
+
+    // ---- JAZO reytingi (oy rejimida erta/sababsiz): o'rin + qizil jarima chizig'i.
+    // Medal/podium YO'Q — bu rag'bat emas; ro'yxat jiddiy, eng ko'pi tepada.
+    $jazomi = $rejim === 'oy' && in_array($k, ['erta', 'sababsiz'], true) && $items;
+    if ($jazomi) {
+        echo html_writer::div(tz_kt($k === 'erta' ? 'kt_j_erta_izoh' : 'kt_j_sbz_izoh'),
+            'tz-ta-formula jazo');
+        $jmax = max(1, $items[0]['marta'] ?? 1);
+        $orn = 0;
+        foreach ($items as $it) {
+            $orn++;
+            $ism = s($it['ism']);
+            $link = $it['userid'] > 0
+                ? html_writer::link(new moodle_url('/local/targetzenit/kirdi_chiqdi.php',
+                    ['userid' => $it['userid'], 'yil' => $yil, 'oy' => $oy]), $ism)
+                : $ism;
+            $bosh_harf = '';
+            foreach (array_slice(preg_split('/\s+/', trim($it['ism'])), 0, 2) as $soz) {
+                $bosh_harf .= core_text::strtoupper(core_text::substr($soz, 0, 1));
+            }
+            $chips = implode('', array_map(
+                fn($c) => html_writer::span(s($c[0]), 'tz-ta-chip ' . $c[1]), $it['chips']));
+            echo html_writer::div(
+                html_writer::div((string) $orn, 'tz-ta-orn jazo' . ($orn <= 3 ? ' top' : ''))
+                . html_writer::div($bosh_harf, 'tz-ta-av')
+                . html_writer::div(html_writer::div($link, 'tz-ta-ism')
+                    . html_writer::div($chips, 'tz-ta-rchips'), 'tz-ta-kim')
+                . html_writer::div(
+                    html_writer::span(html_writer::tag('i', '', ['data-w' =>
+                        (int) round(($it['marta'] ?? 0) / $jmax * 100) . '%']), 't')
+                    . html_writer::span((string) ($it['marta'] ?? 0), 'b'),
+                    'tz-ta-ballbar jazo'),
                 'tz-ta-row', ['data-ism' => core_text::strtolower($it['ism'])]);
         }
         echo html_writer::end_div();

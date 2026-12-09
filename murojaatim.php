@@ -21,9 +21,11 @@ $id = optional_param('id', 0, PARAM_INT);
 $context = context_system::instance();
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/targetzenit/murojaatim.php'));
-$PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('mur_mine', 'local_targetzenit'));
-$PAGE->set_heading(get_string('mur_mine', 'local_targetzenit'));
+
+// O'quvchi/ota-ona uchun portal (maket) qobig'i — telefonda pastki
+// navigatsiya bilan (sharhlarim.php bilan bir xil naqsh).
+$portalmi = \local_targetzenit\output\maket::oquvchimi();
 
 $rows = murojaat::meniki((int) $USER->id);
 
@@ -37,13 +39,32 @@ if ($id) {
     }
 }
 
-echo $OUTPUT->header();
+if ($portalmi) {
+    $PAGE->set_pagelayout('embedded');
+    $PAGE->requires->css('/local/targetzenit/styles.css');
+    \local_targetzenit\output\maket::boshla('murojaat');
+    echo html_writer::start_div('tz-oqp', ['style' => 'max-width:1180px;margin:0 auto']);
+    echo html_writer::div(get_string('mur_mine', 'local_targetzenit'), 'tzp-h1');
+} else {
+    $PAGE->set_pagelayout('standard');
+    $PAGE->set_heading(get_string('mur_mine', 'local_targetzenit'));
+    echo $OUTPUT->header();
+}
+
+$yop = function () use ($portalmi, $OUTPUT) {
+    if ($portalmi) {
+        echo html_writer::end_div();
+        \local_targetzenit\output\maket::tugat();
+    } else {
+        echo $OUTPUT->footer();
+    }
+};
 
 $t = fn(string $k, $a = null) => get_string($k, 'local_targetzenit', $a);
 
 if (!$rows) {
     echo $OUTPUT->notification($t('mur_emptymine'), 'info');
-    echo $OUTPUT->footer();
+    $yop();
     exit;
 }
 
@@ -87,4 +108,4 @@ foreach ($rows as $m) {
 }
 
 echo html_writer::end_div();
-echo $OUTPUT->footer();
+$yop();
