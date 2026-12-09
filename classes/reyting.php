@@ -409,4 +409,21 @@ class reyting {
         }
         return $out;
     }
+
+    /**
+     * Bir o'qituvchining davr ichidagi TAHLIL QILINGAN darslari — reyting
+     * qatorini ochganda "qaysi darslardan qancha ball" ko'rinishi uchun.
+     * Har dars dars_tahlil.php ga (slotid) bog'lanadi.
+     */
+    public static function teacher_lessons(int $userid, string $from, string $to): array {
+        global $DB;
+        return array_values($DB->get_records_sql("
+            SELECT f.slotid, s.lessondate, s.lessonno, s.subjectname, s.groupname,
+                   f.overallscore
+              FROM {local_targetzenit_fact} f
+              JOIN {local_targetzenit_slot} s ON s.id = f.slotid
+             WHERE f.attributeduserid = :u AND s.lessondate >= :a AND s.lessondate <= :b
+               AND f.analysestatus = 'ok' AND f.overallscore IS NOT NULL
+          ORDER BY s.lessondate DESC, s.lessonno DESC", ['u' => $userid, 'a' => $from, 'b' => $to]));
+    }
 }

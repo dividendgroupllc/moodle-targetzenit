@@ -873,5 +873,22 @@
         <INDEX NAME="vaqt" UNIQUE="false" FIELDS="vaqt"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="local_targetzenit_sabab" COMMENT="Yo'qlamadagi sabab qaydi (Frappe Davomat Sabab nusxasi) — kun bo'yicha to'liq almashtiriladi (push_sabab). Direktor turniket tahlili uchun.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="useridnumber" TYPE="char" LENGTH="140" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="sana" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="sabab" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="tushuntirish" TYPE="char" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="sana_user" UNIQUE="true" FIELDS="sana, useridnumber"/>
+        <INDEX NAME="useridnumber" UNIQUE="false" FIELDS="useridnumber"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

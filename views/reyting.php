@@ -132,19 +132,22 @@ if ($kesim === 'teacher') {
     }
     echo html_writer::end_tag('tr') . html_writer::end_tag('thead');
 
+    // Kategoriya profillari — qatorni ochganda "baho nimadan yig'ilgani".
+    $profillar = reyting::categories('teacher', $davr['from'], $davr['to']);
+
     echo html_writer::start_tag('tbody');
     foreach ($oqituvchilar['rows'] as $i => $r) {
-        echo html_writer::start_tag('tr');
+        // Qator bosiladi -> tagidagi tahlil ochiladi/yopiladi.
+        echo html_writer::start_tag('tr', ['class' => 'tz-dir-rowlink',
+            'id' => 'reyrow-' . $i, 'onclick' => 'tzRey(' . (int) $i . ')']);
         echo html_writer::tag('td',
             html_writer::tag('span', (string) ($i + 1), ['class' => 'tz-dir-rank']));
-        // Ism — o'qituvchi kartasiga havola. Reyting "kim pastda" degan
-        // savolga javob beradi, keyingi savol esa doim "NEGA" — u javob
-        // o'qituvchi kartasida (dars-dars ro'yxati va kategoriya profili).
+        // Ism — o'qituvchi kartasiga havola (stopPropagation: qator ochilmasin).
         $ismkor = $r->userid
             ? html_writer::link(
                 new moodle_url('/local/targetzenit/oqituvchi.php',
                     ['userid' => $r->userid, 'davr' => $davrkod]),
-                s($r->nomi))
+                s($r->nomi), ['onclick' => 'event.stopPropagation()'])
             : s($r->nomi);
         echo html_writer::tag('td', html_writer::div(
             tz_av($r->nomi) . html_writer::div(
@@ -157,8 +160,6 @@ if ($kesim === 'teacher') {
             ? html_writer::tag('span', '—', ['class' => 'tz-dir-sub'])
             : html_writer::tag('span', ($r->trend >= 0 ? '+' : '') . $r->trend . '%',
                 ['class' => 'tz-dir-t-' . ($r->trend >= 0 ? 'pos' : 'neg')]));
-
-        // Kuchli tomon — NORMAGA NISBATAN tanlangan, mutlaq ballga qarab emas
         echo html_writer::tag('td', $r->kuchli
             ? tz_chip('good', $r->kuchli['nom'],
                 get_string('dir_strongwhy', 'local_targetzenit', (object) [
@@ -166,12 +167,71 @@ if ($kesim === 'teacher') {
                     'delta' => ($r->kuchli['delta'] >= 0 ? '+' : '') . $r->kuchli['delta'],
                 ]))
             : html_writer::tag('span', '—', ['class' => 'tz-dir-sub']));
-
         echo html_writer::tag('td',
             html_writer::tag('b', $r->ball . '%') . ' '
             . tz_chip($r->band['status'], $r->band['nom'])
-            . tz_bar($r->ball, $norma));
+            . tz_bar($r->ball, $norma)
+            . html_writer::tag('span', ' ▾', ['class' => 'tz-dir-sub']));
         echo html_writer::end_tag('tr');
+
+        // ---------- OCHILADIGAN TAFSILOT: kategoriya profili + darslar
+        $prof = $profillar[$r->kalit] ?? [];
+        uasort($prof, fn($a, $b) => $b['delta'] <=> $a['delta']);
+        $kat = '';
+        foreach ($prof as $p) {
+            if (empty($p['ishonchli'])) {
+                continue;
+            }
+            $w = max(2, min(100, (int) $p['avg']));
+            $dtxt = ($p['delta'] >= 0 ? '+' : '') . $p['delta'];
+            $kat .= html_writer::div(
+                html_writer::tag('span', s($p['nom']), ['class' => 'cn'])
+                . html_writer::div(html_writer::tag('i', '', ['style' => 'width:' . $w . '%']),
+                    'tz-rey-cbar')
+                . html_writer::tag('span', (string) $p['avg'], ['class' => 'tz-rey-cavg'])
+                . html_writer::tag('span', $dtxt,
+                    ['class' => 'tz-rey-d ' . ($p['delta'] >= 0 ? 'pos' : 'neg')]),
+                'tz-rey-cat');
+        }
+        if ($kat === '') {
+            $kat = html_writer::tag('span', '—', ['class' => 'tz-dir-sub']);
+        }
+
+        $les = '';
+        foreach ($r->userid
+                ? reyting::teacher_lessons((int) $r->userid, $davr['from'], $davr['to']) : [] as $l) {
+            $sc = (int) $l->overallscore;
+            $col = $sc >= 66 ? ['#e9f7ee', '#15803d']
+                : ($sc >= 40 ? ['#fdf3e3', '#b45309'] : ['#fdebeb', '#b91c1c']);
+            $les .= html_writer::link(
+                new moodle_url('/local/targetzenit/dars_tahlil.php', ['slotid' => (int) $l->slotid]),
+                html_writer::tag('span',
+                    html_writer::tag('b', userdate(strtotime($l->lessondate), '%d-%b')
+                        . ' · ' . format_string($l->subjectname) . ' ' . s($l->groupname))
+                    . html_writer::tag('small', get_string('ck_lessonno', 'local_targetzenit',
+                        (int) $l->lessonno)))
+                . html_writer::tag('span', (string) $sc,
+                    ['class' => 'tz-rey-lb', 'style' => 'background:' . $col[0] . ';color:' . $col[1]]),
+                ['class' => 'tz-rey-les']);
+        }
+        if ($les === '') {
+            $les = html_writer::tag('span', '—', ['class' => 'tz-dir-sub']);
+        }
+        if ($r->userid) {
+            $les .= html_writer::link(new moodle_url('/local/targetzenit/oqituvchi.php',
+                ['userid' => $r->userid, 'davr' => $davrkod]),
+                get_string('dir_fullcard', 'local_targetzenit'),
+                ['style' => 'font-size:12.5px;font-weight:700;display:inline-block;margin-top:4px']);
+        }
+
+        echo html_writer::tag('tr',
+            html_writer::tag('td', html_writer::div(
+                html_writer::div(html_writer::tag('h5',
+                    get_string('dir_catprofile', 'local_targetzenit')) . $kat)
+                . html_writer::div(html_writer::tag('h5',
+                    get_string('dir_analyzed', 'local_targetzenit')) . $les), 'tz-rey-box'),
+                ['colspan' => 6]),
+            ['class' => 'tz-rey-det', 'id' => 'rey-' . $i, 'style' => 'display:none']);
     }
     echo html_writer::end_tag('tbody');
 } else {
@@ -247,3 +307,15 @@ foreach ([
 }
 
 echo html_writer::end_div();
+
+// Reyting qatorini bosganda tagidagi tahlil ochiladi/yopiladi.
+echo html_writer::script("
+window.tzRey = function(i){
+  var d = document.getElementById('rey-' + i);
+  if (!d) return;
+  var ochiq = (d.style.display === 'none' || d.style.display === '');
+  d.style.display = ochiq ? 'table-row' : 'none';
+  var row = document.getElementById('reyrow-' + i);
+  if (row) row.classList.toggle('tz-ochiq', ochiq);
+};
+");

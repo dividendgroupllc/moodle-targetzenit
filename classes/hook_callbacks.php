@@ -73,6 +73,14 @@ class hook_callbacks {
                 null,
                 'tzkirdikun'
             );
+            // Turniket OYLIK tahlili — intizom manzarasi (kech/erta/sabab).
+            $nav->add(
+                get_string('kt_title', 'local_targetzenit'),
+                '/local/targetzenit/turniket_tahlil.php',
+                \navigation_node::TYPE_CUSTOM,
+                null,
+                'tztahlil'
+            );
         }
 
         // "OTA-ONA MUROJAATLARI" — CEO, direktor va zavuch uchun.

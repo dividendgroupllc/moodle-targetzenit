@@ -25,6 +25,11 @@ class shell {
         $page->set_pagelayout('embedded');
         $page->set_title($title);
         $page->set_heading('');
+        // YANGI DIZAYN (2026-12-09): direktor paneli ham maket qobig'ida —
+        // yashil top-bar + gorizontal tablar. `tz-shell` Moodle chrome'ini
+        // yashiradi va fonni beradi (maket::boshla bilan bir xil).
+        $page->requires->css('/local/targetzenit/styles.css');
+        $page->add_body_class('tz-shell');
     }
 
     /**
@@ -52,42 +57,27 @@ class shell {
      */
     public static function start_menu(string $active, string $title, string $sub,
                                         string $tools, array $menu): void {
-        global $SITE, $USER;
-
-        echo \html_writer::start_div('tz-dir');
-        echo \html_writer::start_div('tz-dir-shell');
-
-        // ---------------------------------------------------- yon panel
-        echo \html_writer::start_div('tz-dir-side');
-        echo \html_writer::div(\html_writer::tag('span', '◧') . 'Edulytics', 'tz-dir-logo');
-        echo \html_writer::link(new \moodle_url('/my/'),
-            '← ' . format_string($SITE->shortname ?: $SITE->fullname),
-            ['class' => 'tz-dir-back']);
-
+        // Guruhli menyuni tekis tablarga aylantiramiz (maket gorizontal navi).
+        // Nomlar allaqachon get_string bilan yechilган — navbar ularni to'g'ridan
+        // chizadi.
+        $tabs = [];
         foreach ($menu as $guruh) {
-            if (!empty($guruh['items']) && !empty($guruh['lab'])) {
-                echo \html_writer::div($guruh['lab'], 'tz-dir-navlab');
-            }
             foreach ($guruh['items'] ?? [] as [$kod, $nom, $url]) {
-                self::item($active, $kod, $nom, $url);
+                $tabs[$kod] = [$nom, $url];
             }
         }
 
-        echo \html_writer::div(
-            \html_writer::div(s(fullname($USER)), 'tz-dir-username')
-            . \html_writer::link(new \moodle_url('/login/logout.php', ['sesskey' => sesskey()]),
-                get_string('logout'), ['class' => 'tz-dir-logout']),
-            'tz-dir-user');
-        echo \html_writer::end_div();
+        maket::topbar();
+        maket::navbar($tabs, $active);
 
-        // ------------------------------------------------ asosiy ustun
-        echo \html_writer::start_div('tz-dir-main');
+        echo \html_writer::start_tag('main', ['class' => 'tz-main']);
 
-        echo \html_writer::start_div('tz-dir-top');
+        // Sahifa sarlavhasi: salom + izoh + vositalar (qidiruv formasi) — eski
+        // tz-dir-top o'rniga maket ichidagi header blok.
+        echo \html_writer::start_div('tz-dir-head');
         echo \html_writer::div(
-            \html_writer::div(format_string($SITE->fullname), 'tz-dir-school')
-            . \html_writer::tag('h2', $title, ['class' => 'tz-dir-hello'])
-            . ($sub !== '' ? \html_writer::div($sub, 'tz-dir-sub') : ''));
+            \html_writer::tag('h2', $title, ['class' => 'tzp-h1'])
+            . ($sub !== '' ? \html_writer::div($sub, 'tzp-sub') : ''));
         if ($tools !== '') {
             echo \html_writer::div($tools, 'tz-dir-tools');
         }
@@ -319,18 +309,13 @@ class shell {
      */
     public static function plain_start(string $title, string $sub = '',
                                         string $tools = ''): void {
-        global $SITE;
-
-        echo \html_writer::start_div('tz-dir tz-plain');
-        echo \html_writer::start_div('tz-plain-main');
-
-        echo \html_writer::start_div('tz-dir-top');
+        // Tablarsiz — lekin o'sha yashil top-bar (maket) va header blok.
+        maket::topbar();
+        echo \html_writer::start_tag('main', ['class' => 'tz-main']);
+        echo \html_writer::start_div('tz-dir-head');
         echo \html_writer::div(
-            \html_writer::link(new \moodle_url('/my/'),
-                '← ' . format_string($SITE->shortname ?: $SITE->fullname),
-                ['class' => 'tz-plain-back'])
-            . \html_writer::tag('h2', $title, ['class' => 'tz-dir-hello'])
-            . ($sub !== '' ? \html_writer::div($sub, 'tz-dir-sub') : ''));
+            \html_writer::tag('h2', $title, ['class' => 'tzp-h1'])
+            . ($sub !== '' ? \html_writer::div($sub, 'tzp-sub') : ''));
         if ($tools !== '') {
             echo \html_writer::div($tools, 'tz-dir-tools');
         }
@@ -339,14 +324,11 @@ class shell {
 
     /** Yon panelsiz qobiqni yopadi. */
     public static function plain_end(): void {
-        echo \html_writer::end_div();   // .tz-plain-main
-        echo \html_writer::end_div();   // .tz-dir
+        echo \html_writer::end_tag('main');
     }
 
     /** Asosiy ustun va qobiqni yopadi. */
     public static function end(): void {
-        echo \html_writer::end_div();   // .tz-dir-main
-        echo \html_writer::end_div();   // .tz-dir-shell
-        echo \html_writer::end_div();   // .tz-dir
+        echo \html_writer::end_tag('main');
     }
 }

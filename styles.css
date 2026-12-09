@@ -2718,3 +2718,57 @@ body.tz-shell {
 .tz-reja-target { font-size: 14px; background: #fff7e6; border: 1px solid
     #f0c36d; border-radius: 8px; padding: 6px 12px; margin-bottom: 8px;
     display: inline-block; }
+
+/* ======= REYTING: ochiladigan o'qituvchi (kategoriya + dars tahlillari) ======= */
+.tz-dir-rowlink { cursor: pointer; }
+.tz-dir-rowlink:hover td { background: var(--tz-brand-soft, #e6f2ef); }
+.tz-dir-rowlink.tz-ochiq td { background: var(--tz-brand-soft, #e6f2ef); }
+.tz-rey-det td { background: #fafcfb; padding: 0; }
+.tz-rey-box { padding: 13px 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 860px) { .tz-rey-box { grid-template-columns: 1fr; } }
+.tz-rey-box h5 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--tzp-muted, #5f6b66); }
+.tz-rey-cat { display: grid; grid-template-columns: 160px 1fr 34px 48px; gap: 9px; align-items: center; font-size: 12.5px; margin: 4px 0; }
+.tz-rey-cat .cn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tz-rey-cbar { height: 7px; background: #eef1f0; border-radius: 4px; overflow: hidden; }
+.tz-rey-cbar i { display: block; height: 100%; background: var(--tz-brand, #0e6e5c); }
+.tz-rey-cavg { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tz-rey-d { font-size: 10.5px; font-weight: 800; border-radius: 6px; padding: 1px 6px; text-align: center; }
+.tz-rey-d.pos { background: var(--tz-good-bg, #e9f7ee); color: var(--tz-good, #15803d); }
+.tz-rey-d.neg { background: var(--tz-bad-bg, #fdebeb); color: var(--tz-bad, #b91c1c); }
+.tz-rey-les { border: 1px solid var(--tz-line, #d6ddda); border-radius: 8px; padding: 7px 10px; margin: 6px 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-decoration: none; color: var(--tz-ink, #1b2420); }
+.tz-rey-les:hover { border-color: var(--tz-brand, #0e6e5c); background: #fff; }
+.tz-rey-les small { color: var(--tzp-muted, #5f6b66); display: block; }
+.tz-rey-lb { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; font-weight: 800; font-size: 13px; flex: none; }
+
+/* ---- Turniket OYLIK TAHLIL (turniket_tahlil.php) — direktor ---- */
+.tz-kt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+    gap: 14px; align-items: start; }
+@media (max-width: 1000px) { .tz-kt-grid { grid-template-columns: 1fr; } }
+.tz-kt-card { background: #fff; border: 1px solid #d6ddda; border-radius: 10px;
+    padding: 14px 16px; box-shadow: 0 1px 3px rgba(0, 32, 72, .06); }
+.tz-kt-card.warn { border-top: 3px solid #b45309; }
+.tz-kt-card.bad { border-top: 3px solid #b91c1c; }
+.tz-kt-card.ok { border-top: 3px solid #15803d; }
+.tz-kt-card.ragbat { border-top: 3px solid #15803d; background: #f6fbf7; }
+.tz-kt-h2 { margin: 0 0 9px; font-size: 12px; font-weight: 800; letter-spacing: .6px;
+    text-transform: uppercase; color: #1b2420; display: flex; align-items: center; gap: 8px; }
+.tz-kt-soni { background: #e8edf5; color: #002048; border-radius: 10px;
+    padding: 1px 9px; font-size: 11.5px; }
+.tz-kt-bosh { color: #5f6b66; font-size: 13px; font-style: italic; }
+.tz-kt-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.tz-kt-tbl td { padding: 6px 6px; border-bottom: 1px solid #eef1f0; vertical-align: top; }
+.tz-kt-tbl tr:last-child td { border-bottom: 0; }
+.tz-kt-tbl td.ism { white-space: nowrap; font-weight: 600; }
+.tz-kt-tbl td.ism a { color: #002048; }
+.tz-kt-tbl td.soni { width: 36px; text-align: center; font-variant-numeric: tabular-nums; }
+.tz-kt-tbl td.chips { color: #5f6b66; }
+.tz-kt-chip { display: inline-block; border-radius: 6px; border: 1px solid; padding: 1px 7px;
+    font-size: 11px; font-weight: 600; margin: 1px 3px 1px 0; white-space: nowrap;
+    font-variant-numeric: tabular-nums; }
+.tz-kt-chip.kech { color: #b45309; background: #fdf3e3; border-color: #ecd4ae; }
+.tz-kt-chip.erta { color: #b91c1c; background: #fdebeb; border-color: #efc5c5; }
+.tz-kt-chip.ruxsat { color: #15803d; background: #e9f7ee; border-color: #bfe4cc; }
+.tz-kt-chip.kasal { color: #1f5fa8; background: #e9f1fa; border-color: #c3d6ec; }
+.tz-kt-chip.xizmat { color: #002048; background: #e8edf5; border-color: #c3cfe0; }
+.tz-kt-chip.yozgan { color: #b45309; background: #fdf3e3; border-color: #ecd4ae; }
+.tz-kt-chip.yozmagan { color: #b91c1c; background: #fdebeb; border-color: #efc5c5; }

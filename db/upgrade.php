@@ -1740,6 +1740,37 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120810, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026120910) {
+
+        // ====== YO'QLAMA SABAB QAYDLARI + DIREKTOR TURNIKET TAHLILI (2026-12-09)
+        // Frappe «Davomat Sabab» nusxasi — push_sabab kun bo'yicha to'liq
+        // almashtiradi; turniket_tahlil.php shu jadval + checkin'dan o'qiydi.
+        $t = new xmldb_table('local_targetzenit_sabab');
+        $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $t->add_field('useridnumber', XMLDB_TYPE_CHAR, '140', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('sana', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('sabab', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('tushuntirish', XMLDB_TYPE_CHAR, '10', null, null, null, null);
+        $t->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $t->add_index('sana_user', XMLDB_INDEX_UNIQUE, ['sana', 'useridnumber']);
+        $t->add_index('useridnumber', XMLDB_INDEX_NOTUNIQUE, ['useridnumber']);
+        if (!$dbman->table_exists($t)) {
+            $dbman->create_table($t);
+        }
+
+        // push_sabab funksiyasini Frappe servisiga biriktirish.
+        // TRY/CATCH SHART: qulaylik qadami migratsiyani yiqitmasin.
+        try {
+            \local_targetzenit\servis::sinxronla();
+        } catch (\Throwable $e) {
+            mtrace('  OGOHLANTIRISH: web-servis sinxroni o\'tmadi — '
+                . $e->getMessage());
+        }
+
+        upgrade_plugin_savepoint(true, 2026120910, 'local', 'targetzenit');
+    }
+
     return true;
 }
 

@@ -46,6 +46,15 @@ $functions = [
     // (KTP_OQITUVCHI_ARXITEKTURA.md).
     // Turniket kirdi-chiqdi — Frappe webhook'idan real vaqtda keladi,
     // egasiga standart bildirishnoma ketadi (classes/turniket.php).
+    // Yo'qlama sabab qaydlari (Davomat Sabab) — kun bo'yicha to'liq almashtirish.
+    'local_targetzenit_push_sabab' => [
+        'classname'   => 'local_targetzenit\\external\\push_sabab',
+        'methodname'  => 'execute',
+        'description' => "Frappe'dan yo'qlama sabab qaydlarini (kun bo'yicha) qabul qiladi",
+        'type'        => 'write',
+        'capabilities' => 'local/targetzenit:push',
+        'ajax'        => false,
+    ],
     'local_targetzenit_push_checkin' => [
         'classname'   => 'local_targetzenit\\external\\push_checkin',
         'methodname'  => 'execute',

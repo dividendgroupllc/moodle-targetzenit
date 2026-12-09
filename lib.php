@@ -436,9 +436,13 @@ function local_targetzenit_after_config() {
         return;
     }
 
-    // Faqat O'QUVCHI (xodim/ma'mur emas).
+    // O'QUVCHI -> o'z portali.
     if (\local_targetzenit\output\maket::oquvchimi()) {
         redirect(new moodle_url('/local/targetzenit/oquvchi_portal.php',
             ['view' => 'bugun']));
+    }
+    // DIREKTOR/ZAVUCH (viewteachers) -> direktor paneli (yangi maket dizayni).
+    if (has_capability('local/targetzenit:viewteachers', \context_system::instance())) {
+        redirect(new moodle_url('/local/targetzenit/direktor.php', ['view' => 'darslar']));
     }
 }

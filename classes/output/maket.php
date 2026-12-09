@@ -277,4 +277,83 @@ class maket {
         echo html_writer::end_tag('main');
         echo $OUTPUT->footer();
     }
+
+    /** Rolga mos bosh sahifa (top-bar logotipi havolasi). */
+    public static function bosh_url(): moodle_url {
+        $ctx = \context_system::instance();
+        if (self::oquvchimi()) {
+            return new moodle_url('/local/targetzenit/oquvchi_portal.php', ['view' => 'bugun']);
+        }
+        if (has_capability('local/targetzenit:psixolog', $ctx)) {
+            return new moodle_url('/local/targetzenit/psixolog.php', ['view' => 'bugun']);
+        }
+        if (has_capability('local/targetzenit:viewteachers', $ctx)) {
+            return new moodle_url('/local/targetzenit/direktor.php', ['view' => 'darslar']);
+        }
+        return new moodle_url('/local/targetzenit/bosh.php');
+    }
+
+    /**
+     * Yashil top-bar (logo + sana + til almashtirgich + foydalanuvchi) — TABLARSIZ.
+     * `$OUTPUT->header()` CHAQIRILGANDAN keyin ishlatiladi (chaqiruvchi beradi).
+     * Direktor qobig'i (shell) ham shuni ishlatadi — dizayn bitta.
+     */
+    public static function topbar(): void {
+        global $OUTPUT, $PAGE, $USER;
+
+        $chiqish = new moodle_url('/login/logout.php', ['sesskey' => sesskey()]);
+        $ism = trim((string) $USER->firstname . ' ' . (string) $USER->lastname);
+        $bosh_harflar = \core_text::strtoupper(
+            \core_text::substr((string) $USER->firstname, 0, 1)
+            . \core_text::substr((string) $USER->lastname, 0, 1));
+
+        echo html_writer::start_div('tz-top');
+        echo html_writer::link(self::bosh_url(),
+            html_writer::empty_tag('img', [
+                'src' => $OUTPUT->image_url('logo_oq', 'local_targetzenit')->out(false),
+                'alt' => 'Target International School', 'class' => 'tz-top-logo',
+            ])
+            . html_writer::tag('small', get_string('shell_sub', 'local_targetzenit'),
+                ['class' => 'tz-top-brandtxt']),
+            ['class' => 'tz-top-brand']);
+        echo html_writer::tag('span', '', ['class' => 'tz-top-sp']);
+        echo html_writer::tag('span', userdate(time(), '%A, %d-%B %Y'), ['class' => 'tz-top-date']);
+
+        $tillar = get_string_manager()->get_list_of_translations();
+        $joriy = current_language();
+        echo html_writer::start_tag('span', ['class' => 'tz-top-lang']);
+        foreach (['uz', 'ru', 'en'] as $t) {
+            if (!isset($tillar[$t])) {
+                continue;
+            }
+            echo html_writer::link(new moodle_url($PAGE->url, ['lang' => $t]), strtoupper($t),
+                ['class' => 'tz-top-lang-btn' . (strpos($joriy, $t) === 0 ? ' tz-on' : '')]);
+        }
+        echo html_writer::end_tag('span');
+        echo html_writer::tag('span', s($bosh_harflar), ['class' => 'tz-top-avatar']);
+        echo html_writer::tag('span', s($ism), ['class' => 'tz-top-name']);
+        echo html_writer::link($chiqish, get_string('logout'), ['class' => 'tz-top-exit']);
+        echo html_writer::end_div();
+    }
+
+    /**
+     * Gorizontal tab-navigatsiya. $tabs = [kalit => [matn, moodle_url, son?]].
+     * $right — o'ngga qo'yiladigan tayyor HTML (ixtiyoriy shaxsiy havolalar).
+     */
+    public static function navbar(array $tabs, string $active, string $right = ''): void {
+        echo html_writer::start_tag('nav', ['class' => 'tz-nav']);
+        foreach ($tabs as $kalit => $tab) {
+            $belgi = (isset($tab[2]) && (int) $tab[2] > 0)
+                ? html_writer::tag('span', (int) $tab[2], [
+                    'style' => 'background:#b91c1c;color:#fff;border-radius:10px;'
+                        . 'padding:0 6px;font-size:10px;font-weight:700;margin-left:5px']) : '';
+            echo html_writer::link($tab[1], $tab[0] . $belgi,
+                ['class' => 'tz-nav-tab' . ((string) $kalit === $active ? ' tz-on' : '')]);
+        }
+        if ($right !== '') {
+            echo html_writer::tag('span', '', ['class' => 'tz-top-sp']);
+            echo $right;
+        }
+        echo html_writer::end_tag('nav');
+    }
 }

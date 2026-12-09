@@ -4010,6 +4010,131 @@ S = {
         "09:00 dan kech kirish",
         "входов после 09:00",
     ),
+    "kt_title": (
+        "Turnstile — monthly analysis",
+        "Turniket — oylik tahlil",
+        "Турникет — месячный анализ",
+    ),
+    "kt_sub": (
+        "Staff discipline for the month: late arrivals, early exits, absences and their reasons. Click a name for the personal history.",
+        "Oy bo'yicha xodimlar intizomi: kechikishlar, erta ketishlar, kelmagan kunlar va sabablari. Ism bosilsa — shaxsiy tarix.",
+        "Дисциплина сотрудников за месяц: опоздания, ранние уходы, пропуски и их причины. Нажмите имя — личная история.",
+    ),
+    "kt_p_ish": (
+        "working days: {$a}",
+        "ish kunlari: {$a}",
+        "рабочих дней: {$a}",
+    ),
+    "kt_p_kech": (
+        "late arrivals: {$a}",
+        "kechikishlar: {$a}",
+        "опозданий: {$a}",
+    ),
+    "kt_p_erta": (
+        "early exits: {$a}",
+        "erta ketishlar: {$a}",
+        "ранних уходов: {$a}",
+    ),
+    "kt_p_ruxsat": (
+        "with permission: {$a}",
+        "ruxsat bilan: {$a}",
+        "с разрешения: {$a}",
+    ),
+    "kt_p_kasal": (
+        "sick days: {$a}",
+        "kasallik: {$a}",
+        "по болезни: {$a}",
+    ),
+    "kt_p_xizmat": (
+        "on duty: {$a}",
+        "xizmatda: {$a}",
+        "по службе: {$a}",
+    ),
+    "kt_p_sbz": (
+        "unexcused: {$a->yozgan} explained / {$a->yozmagan} not",
+        "sababsiz: {$a->yozgan} tushuntirishli / {$a->yozmagan} tushuntirishsiz",
+        "без причины: {$a->yozgan} с объяснительной / {$a->yozmagan} без",
+    ),
+    "kt_b_kech": (
+        "Late arrivals (after 09:00)",
+        "Kech kelganlar (09:00 dan keyin)",
+        "Опоздавшие (после 09:00)",
+    ),
+    "kt_b_erta": (
+        "Early exits (before 18:00)",
+        "Erta ketganlar (18:00 dan oldin)",
+        "Рано ушедшие (до 18:00)",
+    ),
+    "kt_b_sbz": (
+        "Absent without reason",
+        "Sababsiz kelmaganlar",
+        "Отсутствовали без причины",
+    ),
+    "kt_b_ruxsat": (
+        "Asked for permission",
+        "Javob so'raganlar (ruxsat bilan)",
+        "Отпросившиеся (с разрешения)",
+    ),
+    "kt_b_kasal": (
+        "Sick",
+        "Kasal bo'lganlar",
+        "Болевшие",
+    ),
+    "kt_b_xizmat": (
+        "On school duty",
+        "Xizmatda bo'lganlar",
+        "Были по службе",
+    ),
+    "kt_b_kelmay_yozgan": (
+        "Absent but wrote an explanation",
+        "Kelmasdan tushuntirish yozganlar",
+        "Не пришли, но написали объяснительную",
+    ),
+    "kt_b_erta_yozgan": (
+        "Left early but wrote an explanation",
+        "Erta ketib tushuntirish yozganlar",
+        "Ушли рано, но написали объяснительную",
+    ),
+    "kt_b_vaqtida": (
+        "Always on time, no late arrivals (>={$a} days)",
+        "Doim o'z vaqtida kelganlar (>={$a} kun, 0 kechikish)",
+        "Всегда вовремя, без опозданий (>={$a} дней)",
+    ),
+    "kt_b_toliq": (
+        "Full month, no days missed (>={$a} days)",
+        "Oyni qoldirmasdan ishlaganlar (>={$a} kun)",
+        "Отработали месяц без пропусков (>={$a} дней)",
+    ),
+    "kt_yozgan": (
+        "explained",
+        "tushuntirishli",
+        "с объясн.",
+    ),
+    "kt_yozmagan": (
+        "no explanation",
+        "tushuntirishsiz",
+        "без объясн.",
+    ),
+    "kt_kun_soni": (
+        "{$a} days at school",
+        "{$a} kun kelgan",
+        "{$a} дн. в школе",
+    ),
+    "kt_hech_kim": (
+        "Nobody this month.",
+        "Bu oyda hech kim yo'q.",
+        "В этом месяце никого.",
+    ),
+    "kt_hech_kim_hali": (
+        "Nobody meets the criteria yet.",
+        "Hozircha mezonga mos xodim yo'q.",
+        "Пока никто не соответствует критерию.",
+    ),
+    "kt_izoh": (
+        "Staff only (students are not assessed by this schedule). Late = first pass after 09:00; early = last pass is an exit before 18:00 on a finished day (Sundays excluded). Reasons come from the attendance page in Frappe. Encouragement lists: on time = present on ~80% of elapsed working days with zero late arrivals; full month = ~90% with no absence records.",
+        "Faqat xodimlar (o'quvchilar bu jadval bilan baholanmaydi). Kech = birinchi o'tish 09:00 dan keyin; erta = yakunlangan kunda oxirgi o'tish 18:00 dan oldingi chiqish (yakshanba hisobga olinmaydi). Sabablar Frappe'dagi yo'qlama sahifasidan keladi. Rag'bat: o'z vaqtida = o'tgan ish kunlarining ~80% ida kelgan va 0 kechikish; to'liq oy = ~90% va birorta sabab qaydisiz.",
+        "Только сотрудники. Опоздание — первый проход после 09:00; ранний уход — последний проход-выход до 18:00 в завершённый день (воскресенья не учитываются). Причины приходят со страницы посещаемости в Frappe. Поощрение: вовремя — ~80% прошедших рабочих дней без опозданий; полный месяц — ~90% без записей о причинах.",
+    ),
     "kk_title": (
         "Turnstile — day overview",
         "Turniket — kun paneli",
@@ -4485,4 +4610,7 @@ S = {
         "5. Группа выбирается на странице загрузки \u2014 один файл "
         "можно применить к нескольким вашим группам.",
     ),
+    "dir_catprofile": ("Score breakdown — categories (vs norm)", "Baho tarkibi — kategoriyalar (normaga nisbatan)", "Состав оценки — категории (к норме)"),
+    "dir_analyzed": ("Analyzed lessons — click to open the analysis", "Tahlil qilingan darslar — bosib tahlilni oching", "Проанализированные уроки — откройте анализ"),
+    "dir_fullcard": ("Full teacher card →", "To'liq o'qituvchi kartasi →", "Полная карта учителя →"),
 }
