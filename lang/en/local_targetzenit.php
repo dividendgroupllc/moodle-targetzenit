@@ -1473,6 +1473,7 @@ $string['reja_file_choraklar'] = 'Quarters in the file: {$a}.';
 $string['reja_gap_warn'] = 'There were {$a} empty lesson(s) BETWEEN filled ones — topics are attached one after another, so later topics moved up to earlier dates.';
 $string['reja_grid_hint'] = 'Rows are this quarter\'s real lessons. Type a topic next to each date; identical topics on consecutive lessons merge into one plan row (hours add up).';
 $string['reja_grid_t'] = 'Enter by lesson dates';
+$string['reja_grid_xavf'] = '«{$a->guruh}»: this quarter’s plan covers {$a->bor} lessons, but the form shows only {$a->korinadi} — saving would DELETE the invisible topics, so this group was skipped. Edit the full plan via Excel (the Template button downloads it in full).';
 $string['reja_hint'] = 'Your yearly plan: enter the topic for every lesson date — by hand or from an Excel file. Topics are attached to lesson dates automatically; when the timetable changes they shift by themselves.';
 $string['reja_mavzu_ph'] = 'Topic of this lesson';
 $string['reja_namuna_btn'] = 'Download the template (Excel)';

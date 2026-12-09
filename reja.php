@@ -193,25 +193,54 @@ if (optional_param('saqla', 0, PARAM_INT) && confirm_sesskey()) {
         ];
     }
     $k = reja::kataklardan($kataklar);
+    $korinadi = count($slotlar);
 
     $guruhlar = $guruhlarni_yig();
     $jami = ['qoshildi' => 0, 'biriktirildi' => 0, 'bosh_slot' => 0,
              'sigmagan' => 0];
+    $saqlandi = 0;
+    $otkazildi = [];
     foreach ($guruhlar as $g) {
+        // QISQARTIRISH QALQONI (2026-12-09 hodisasi): jadval-forma faqat
+        // JADVALDA BOR darslarni ko'rsatadi. Guruhning shu chorak rejasida
+        // undan KO'P mavzu bo'lsa (Excel bilan yuklangan to'liq reja),
+        // formadan saqlash ko'rinmagan mavzularni jimgina O'CHIRIB yuborardi
+        // — 3A da 56 mavzu 3 taga tushib, «fayl yuklanmayapti» bo'lib
+        // ko'ringan. Bunday guruh o'tkazib yuboriladi: to'liq rejani
+        // qisqartirish ongli ish — u Excel orqali qilinadi.
+        $bor = (int) $DB->get_field_sql(
+            'SELECT COALESCE(SUM(soat), 0) FROM {local_targetzenit_mavzu}
+              WHERE academicyear = ? AND subjectkey = ? AND groupkey = ?
+                AND chorak = ?', [$year, $fan, $g, $chorak]);
+        if ($bor > $korinadi) {
+            $otkazildi[] = $t('reja_grid_xavf', (object) [
+                'guruh' => $g, 'bor' => $bor, 'korinadi' => $korinadi]);
+            continue;
+        }
         $h = reja::saqla($year, $fan, $g, [$chorak => $k['rows']], (int) $USER->id);
+        $saqlandi++;
         foreach ($jami as $kalit => $v) {
             $jami[$kalit] += $h[$kalit];
         }
     }
 
-    $xabar = $hisobot_matn($jami, count($guruhlar));
+    if (!$saqlandi) {
+        // Hech narsa saqlanmadi — bu ogohlantirish emas, to'xtash.
+        redirect($PAGE->url, implode(' ', $otkazildi), null,
+            \core\output\notification::NOTIFY_ERROR);
+    }
+
+    $xabar = $hisobot_matn($jami, $saqlandi);
+    if ($otkazildi) {
+        $xabar .= ' ' . implode(' ', $otkazildi);
+    }
     if ($k['oraliq_bosh']) {
         // Oraliqda bo'sh qoldirilgan kataklar — mavzular suriladi, o'qituvchi
         // ko'rgan sana endi boshqa mavzuga tegadi. Aytib qo'yamiz.
         $xabar .= ' ' . $t('reja_gap_warn', $k['oraliq_bosh']);
     }
     redirect($PAGE->url, $xabar, null,
-        ($jami['sigmagan'] || $k['oraliq_bosh'])
+        ($jami['sigmagan'] || $k['oraliq_bosh'] || $otkazildi)
             ? \core\output\notification::NOTIFY_WARNING
             : \core\output\notification::NOTIFY_SUCCESS);
 }
@@ -263,7 +292,13 @@ if (optional_param('yukla', 0, PARAM_INT) && confirm_sesskey()) {
         }
     }
 
-    $xabar = $t('reja_file_choraklar', implode(', ', array_keys($fayldagi)))
+    // Chorak-chorak sonlar — «fayl butun yilni oldimi» savoliga xabarning
+    // o'zi javob bersin: «1-chorak: 72, 2-chorak: 56, …».
+    $bolaklar = [];
+    foreach ($fayldagi as $ch => $chrows) {
+        $bolaklar[] = $ch . '-chorak: ' . count($chrows);
+    }
+    $xabar = $t('reja_file_choraklar', implode(', ', $bolaklar))
         . ' ' . $hisobot_matn($jami, count($guruhlar));
     redirect($PAGE->url, $xabar, null,
         $jami['sigmagan'] ? \core\output\notification::NOTIFY_WARNING

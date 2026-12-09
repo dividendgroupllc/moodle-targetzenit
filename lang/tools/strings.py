@@ -4307,7 +4307,8 @@ S = {
         "plan row (hours add up).",
         "Qatorlar \u2014 shu chorakning haqiqiy darslari. Har sana "
         "yoniga mavzu yozing; ketma-ket darslardagi bir xil mavzu bitta "
-        "reja qatoriga birlashadi (soat yig'iladi).",
+        "reja qatoriga birlashadi (soat yig'iladi). YILLIK rejani esa "
+        "Excel bilan yuklang \u2014 bu forma mavjudini tahrirlash uchun.",
         "Строки \u2014 реальные уроки этой четверти. Впишите тему к "
         "каждой дате; одинаковая тема на подряд идущих уроках сливается "
         "в одну строку плана (часы складываются).",
@@ -4411,6 +4412,23 @@ S = {
         "Will be saved for: {$a}",
         "Qaysi juftlikka yoziladi: {$a}",
         "Будет записано для: {$a}",
+    ),
+    "reja_grid_xavf": (
+        "\u00ab{$a->guruh}\u00bb: this quarter\u2019s plan covers "
+        "{$a->bor} lessons, but the form shows only {$a->korinadi} \u2014 "
+        "saving would DELETE the invisible topics, so this group was "
+        "skipped. Edit the full plan via Excel (the Template button "
+        "downloads it in full).",
+        "\u00ab{$a->guruh}\u00bb: bu chorak rejasida {$a->bor} darslik "
+        "mavzu bor, formada esa faqat {$a->korinadi} dars ko'rinadi \u2014 "
+        "saqlash ko'rinmagan mavzularni O'CHIRIB yuborardi, shuning uchun "
+        "bu guruh o'tkazib yuborildi. To'liq rejani Excel orqali tahrirlang "
+        "(\u00abNamuna\u00bb tugmasi to'liq rejani beradi).",
+        "\u00ab{$a->guruh}\u00bb: план этой четверти покрывает "
+        "{$a->bor} уроков, а форма показывает только {$a->korinadi} \u2014 "
+        "сохранение УДАЛИЛО бы невидимые темы, поэтому группа пропущена. "
+        "Полный план редактируйте через Excel (кнопка \u00ab\u0428\u0430\u0431\u043b\u043e\u043d\u00bb "
+        "скачивает его целиком).",
     ),
     "reja_xls_guide": ("Guide", "Qo'llanma", "Инструкция"),
     "reja_xls_title": (
