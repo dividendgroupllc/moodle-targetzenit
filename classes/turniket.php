@@ -298,6 +298,16 @@ class turniket {
         return ['xodimlar' => $xodimlar, 'ish_kunlari' => $ish];
     }
 
+    /** Bitta kunning sabab qaydlari (Frappe nusxasi) — [idnumber => row]. */
+    public static function kun_sabablar(string $sana): array {
+        global $DB;
+        $out = [];
+        foreach ($DB->get_records('local_targetzenit_sabab', ['sana' => $sana]) as $r) {
+            $out[$r->useridnumber] = $r;
+        }
+        return $out;
+    }
+
     /**
      * Moodle'ning STANDART bildirishnoma tizimi orqali xabar — egasining
      * O'Z akkauntiga (o'quvchida ota-ona bolasining logini bilan kiradi).
