@@ -104,6 +104,11 @@ class shell {
         $boshqaruv = [
             ['tutorlar', $t('dir_tutors'), $u('tutorlar.php')],
             ['jadval', $t('timetable'), $u('index.php')],
+            // Turniket: kun paneli (kim kelgan/ketgan) + tahlil dashbordi.
+            // Yuqori menyuda Boost ularni "More" ichiga yashirishi mumkin —
+            // direktorning kundalik joyi shu yon menyu (2026-12-10 shikoyati).
+            ['tkun', $t('kk_title'), $u('kirdi_chiqdi_kun.php')],
+            ['ttahlil', $t('kt_title'), $u('turniket_tahlil.php')],
             // Psixologiya statistikasi — FAQAT SONLAR (suhbat matni emas,
             // u faqat psixologga — PSIXOLOG_ARXITEKTURA.md 4).
             ['psixstat', $t('psix_nav_stat'), $u('psixolog.php', ['view' => 'stat'])],
