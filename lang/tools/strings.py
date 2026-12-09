@@ -4039,7 +4039,6 @@ S = {
         "{$a} tasi tushuntirishsiz",
         "{$a} без объяснительной",
     ),
-    "kt_s_chegara": (">={$a} days, 0 late", ">={$a} kun, 0 kechikish", ">={$a} дн., 0 опозданий"),
     "kt_s_ish": ("of {$a} working days", "{$a} ish kunidan", "из {$a} раб. дней"),
     "kt_s_0900": ("entered by 09:00", "09:00 gacha kirgan", "вошли до 09:00"),
     "kt_s_tugamagan": (
@@ -4047,6 +4046,21 @@ S = {
         "kun hali tugamagan",
         "день ещё не закончился",
     ),
+    "kt_k_reyting": ("🏆 Rating", "🏆 Reyting", "🏆 Рейтинг"),
+    "kt_s_lider": ("leader: {$a}", "lider: {$a}", "лидер: {$a}"),
+    "kt_b_reyting": (
+        "Attendance rating — encouragement",
+        "Davomat reytingi — rag'batlantirish",
+        "Рейтинг посещаемости — поощрение",
+    ),
+    "kt_r_formula": (
+        "Score = attendance % − 4×late − 4×unexcused early exit − 12×unexcused absence. Permission, sick and duty days are excluded from the base, so a legitimate absence costs nothing.",
+        "Ball = davomat % − 4×kechikish − 4×sababsiz erta ketish − 12×sababsiz kun. Ruxsat, kasallik va xizmat kunlari hisobdan chiqariladi — qonuniy sabab ball yemaydi.",
+        "Балл = посещаемость % − 4×опоздание − 4×ранний уход без причины − 12×день без причины. Дни с разрешением, болезнью и службой исключаются из базы.",
+    ),
+    "kt_r_kech": ("late", "kechikish", "опозд."),
+    "kt_r_erta": ("early", "erta ketish", "ранний уход"),
+    "kt_r_toza": ("perfect record", "benuqson", "без замечаний"),
     "kt_b_kasal2": ("Sick · On duty", "Kasal · Xizmatda", "Болезнь · Служба"),
     "kt_b_vaqtida2": (
         "Always on time (no late arrivals)",

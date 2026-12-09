@@ -129,17 +129,41 @@ if ($rejim === 'oy') {
         }
     }
 
-    // Rag'bat: chegara oyning O'TGAN qismiga nisbatan (oy boshida ham ishlasin)
-    $vaqtida_chegara = max(3, (int) floor($ish_kunlari * 0.8));
+    // RAG'BAT REYTINGI — tushunarli ball (0..100):
+    //   ball = davomat% − 4×kechikish − 4×sababsiz erta − 12×sababsiz kun
+    // Davomat% maxrajidan ruxsat/kasal/xizmat kunlari CHIQARILADI — qonuniy
+    // sababli yo'q bo'lgan odam jarima olmasin. Erta ketish jarimasi faqat
+    // sababi yozilmagan yoki tushuntirishsiz kunlar uchun.
     foreach ($xodimlar as $x) {
-        if ($x->kelgan >= $vaqtida_chegara && !count($x->kech)) {
-            $royxat['vaqtida'][] = ['userid' => $x->userid, 'ism' => $x->ism,
-                'chips' => [], 'marta' => null, 'bar' => [$x->kelgan, $ish_kunlari]];
+        $qonuniy = count($x->ruxsat) + count($x->kasal) + count($x->xizmat);
+        $eff = max(0, $ish_kunlari - $qonuniy);
+        if (!$x->kelgan || $eff <= 0) {
+            continue;
         }
+        $ruxsat_kunlar = array_column($x->ruxsat, 'sana');
+        $sbz = [];
+        foreach ($x->sababsiz as $q) {
+            $sbz[$q->sana] = $q->tushuntirish;
+        }
+        $erta_j = 0;
+        foreach ($x->erta as $q) {
+            if (!in_array($q->sana, $ruxsat_kunlar, true)
+                    && ($sbz[$q->sana] ?? null) !== 'Yozgan') {
+                $erta_j++;
+            }
+        }
+        $ball = (int) round(100 * min(1, $x->kelgan / $eff))
+            - 4 * count($x->kech) - 4 * $erta_j - 12 * count($x->sababsiz);
+        $royxat['vaqtida'][] = ['userid' => $x->userid, 'ism' => $x->ism,
+            'chips' => [], 'marta' => null, 'bar' => null,
+            'ball' => max(0, min(100, $ball)),
+            'kelgan' => $x->kelgan, 'eff' => $eff,
+            'kech' => count($x->kech), 'erta_j' => $erta_j,
+            'sbz' => count($x->sababsiz)];
     }
-    foreach (['vaqtida', 'hammasi'] as $k) {
-        usort($royxat[$k], fn($a, $b) => $b['bar'][0] <=> $a['bar'][0]);
-    }
+    usort($royxat['vaqtida'], fn($a, $b) => [$b['ball'], $b['kelgan']]
+        <=> [$a['ball'], $a['kelgan']]);
+    usort($royxat['hammasi'], fn($a, $b) => $b['bar'][0] <=> $a['bar'][0]);
 
     $kpi_qiymat = [
         'kech' => [$kech_marta, tz_kt('kt_s_xodim', count($royxat['kech']))],
@@ -147,7 +171,10 @@ if ($rejim === 'oy') {
         'sababsiz' => [$sbz_yozgan + $sbz_yozmagan, tz_kt('kt_s_tsiz', $sbz_yozmagan)],
         'ruxsat' => [$ruxsat_k, tz_kt('kt_s_kun')],
         'kasal' => [$kasal_k + $xizmat_k, tz_kt('kt_s_kun')],
-        'vaqtida' => [count($royxat['vaqtida']), tz_kt('kt_s_chegara', $vaqtida_chegara)],
+        'vaqtida' => [$royxat['vaqtida'] ? $royxat['vaqtida'][0]['ball'] : 0,
+            $royxat['vaqtida']
+                ? tz_kt('kt_s_lider', explode(' ', $royxat['vaqtida'][0]['ism'])[0])
+                : tz_kt('kt_s_kun')],
         'hammasi' => [count($royxat['hammasi']), tz_kt('kt_s_ish', $ish_kunlari)],
     ];
     $dist = ['ruxsat' => $ruxsat_k, 'kasal' => $kasal_k, 'xizmat' => $xizmat_k,
@@ -316,7 +343,8 @@ shell::plain_start(tz_kt('kt_title'), tz_kt('kt_sub'),
 $kpi_meta = [
     'kech' => ['warn', 'kt_k_kech'], 'erta' => ['warn', 'kt_k_erta'],
     'sababsiz' => ['bad', 'kt_k_sbz'], 'ruxsat' => ['ok', 'kt_k_ruxsat'],
-    'kasal' => ['info', 'kt_k_kasal'], 'vaqtida' => ['ok', 'kt_k_vaqtida'],
+    'kasal' => ['info', 'kt_k_kasal'],
+    'vaqtida' => ['ok', $rejim === 'oy' ? 'kt_k_reyting' : 'kt_k_vaqtida'],
     'hammasi' => ['', 'kt_k_hammasi'],
 ];
 echo html_writer::start_div('tz-ta-kpis');
@@ -354,7 +382,8 @@ if ($dist !== null && array_sum($dist) > 0) {
 
 // ---- filtrlangan ro'yxatlar (hammasi chiziladi, JS bittasini ko'rsatadi)
 $list_titles = ['kech' => 'kt_b_kech', 'erta' => 'kt_b_erta', 'sababsiz' => 'kt_b_sbz',
-    'ruxsat' => 'kt_b_ruxsat', 'kasal' => 'kt_b_kasal2', 'vaqtida' => 'kt_b_vaqtida2',
+    'ruxsat' => 'kt_b_ruxsat', 'kasal' => 'kt_b_kasal2',
+    'vaqtida' => $rejim === 'oy' ? 'kt_b_reyting' : 'kt_b_vaqtida2',
     'hammasi' => 'kt_b_hammasi'];
 
 echo html_writer::start_div('tz-ta-list');
@@ -366,12 +395,81 @@ echo html_writer::empty_tag('input', ['type' => 'text', 'class' => 'tz-ta-q',
     'placeholder' => tz_kt('kk_qidiruv')]);
 echo html_writer::end_div();
 
+// Umumiy qator chizg'ichi (reyting bo'lmagan ro'yxatlar uchun pastda ishlatiladi)
 foreach ($royxat as $k => $items) {
     echo html_writer::start_div('tz-ta-body', ['data-l' => $k,
         'data-title' => tz_kt($list_titles[$k]), 'data-soni' => count($items), 'hidden' => 'hidden']);
     if (!$items) {
         echo html_writer::div(tz_kt('kt_hech_kim'), 'tz-ta-bosh');
     }
+
+    // ---- REYTING ko'rinishi (oy rejimida 'vaqtida' kartasi): podium + o'rinlar
+    if ($items && isset($items[0]['ball'])) {
+        echo html_writer::div(tz_kt('kt_r_formula'), 'tz-ta-formula');
+        $bosh_harf_ol = function (string $ism): string {
+            $h = '';
+            foreach (array_slice(preg_split('/\s+/', trim($ism)), 0, 2) as $soz) {
+                $h .= core_text::strtoupper(core_text::substr($soz, 0, 1));
+            }
+            return $h;
+        };
+        $link_ol = fn($it, $matn) => $it['userid'] > 0
+            ? html_writer::link(new moodle_url('/local/targetzenit/kirdi_chiqdi.php',
+                ['userid' => $it['userid'], 'yil' => $yil, 'oy' => $oy]), $matn)
+            : $matn;
+        $chip_ol = function ($it) {
+            $c = html_writer::span(tz_kt('kt_dav', (object) ['k' => $it['kelgan'],
+                'm' => $it['eff']]), 'tz-ta-chip ok');
+            if ($it['kech']) {
+                $c .= html_writer::span($it['kech'] . '× ' . tz_kt('kt_r_kech'), 'tz-ta-chip kech');
+            }
+            if ($it['erta_j']) {
+                $c .= html_writer::span($it['erta_j'] . '× ' . tz_kt('kt_r_erta'), 'tz-ta-chip erta');
+            }
+            if ($it['sbz']) {
+                $c .= html_writer::span($it['sbz'] . '× ' . tz_kt('kt_k_sbz'), 'tz-ta-chip erta');
+            }
+            if (!$it['kech'] && !$it['erta_j'] && !$it['sbz']) {
+                $c .= html_writer::span(tz_kt('kt_r_toza'), 'tz-ta-chip ok');
+            }
+            return $c;
+        };
+
+        // Podium: 2-1-3 tartibida (g'olib o'rtada, balandroq)
+        $top = array_slice($items, 0, 3);
+        $tartib = count($top) === 3 ? [1, 0, 2] : (count($top) === 2 ? [1, 0] : [0]);
+        echo html_writer::start_div('tz-ta-podium');
+        foreach ($tartib as $idx) {
+            $it = $top[$idx];
+            $orn = $idx + 1;
+            echo html_writer::div(
+                html_writer::div(['🥇', '🥈', '🥉'][$idx], 'medal')
+                . html_writer::div($bosh_harf_ol($it['ism']), 'av')
+                . html_writer::div($link_ol($it, s($it['ism'])), 'ism')
+                . html_writer::div((string) $it['ball'], 'ball')
+                . html_writer::div($chip_ol($it), 'chips'),
+                'tz-ta-pod p' . $orn);
+        }
+        echo html_writer::end_div();
+
+        // 4-o'rindan boshlab qatorlar
+        $orn = 3;
+        foreach (array_slice($items, 3) as $it) {
+            $orn++;
+            echo html_writer::div(
+                html_writer::div((string) $orn, 'tz-ta-orn')
+                . html_writer::div($bosh_harf_ol($it['ism']), 'tz-ta-av')
+                . html_writer::div(html_writer::div($link_ol($it, s($it['ism'])), 'tz-ta-ism')
+                    . html_writer::div($chip_ol($it), 'tz-ta-rchips'), 'tz-ta-kim')
+                . html_writer::div(
+                    html_writer::span(html_writer::tag('i', '', ['data-w' => $it['ball'] . '%']), 't')
+                    . html_writer::span((string) $it['ball'], 'b'), 'tz-ta-ballbar'),
+                'tz-ta-row', ['data-ism' => core_text::strtolower($it['ism'])]);
+        }
+        echo html_writer::end_div();
+        continue;
+    }
+
     foreach ($items as $it) {
         $ism = s($it['ism']);
         $link = $it['userid'] > 0
@@ -388,8 +486,8 @@ foreach ($royxat as $k => $items) {
         if ($it['bar']) {
             [$kk2, $mm] = $it['bar'];
             $ong = html_writer::div(
-                html_writer::span(html_writer::tag('i', '', ['style' =>
-                    'width:' . min(100, (int) round($kk2 / max(1, $mm) * 100)) . '%']), 't')
+                html_writer::span(html_writer::tag('i', '', ['data-w' =>
+                    min(100, (int) round($kk2 / max(1, $mm) * 100)) . '%']), 't')
                 . html_writer::span(tz_kt('kt_dav', (object) ['k' => $kk2, 'm' => $mm])),
                 'tz-ta-davbar');
         } else if ($it['marta'] !== null) {
@@ -422,6 +520,13 @@ echo html_writer::script("
             if (on) {
                 document.getElementById('tz-ta-title').textContent = d.dataset.title;
                 document.querySelector('.tz-ta-lsoni').textContent = d.dataset.soni;
+                // chiziqlar 0 dan jonli o'sadi
+                d.querySelectorAll('i[data-w]').forEach(function (i) {
+                    i.style.width = '0';
+                    requestAnimationFrame(function () {
+                        requestAnimationFrame(function () { i.style.width = i.dataset.w; });
+                    });
+                });
             }
         });
         qidir();

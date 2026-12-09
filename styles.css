@@ -2819,3 +2819,41 @@ body.tz-shell {
 .tz-ta-davbar .t i { display: block; height: 100%; background: #15803d; border-radius: 3px; }
 .tz-ta-davbar span:last-child { font-size: 11px; color: #5f6b66; font-variant-numeric: tabular-nums; }
 .tz-ta-bosh { padding: 16px; color: #5f6b66; font-style: italic; font-size: 13px; }
+
+/* ---- Tahlil: REYTING (podium + o'rinlar) va jonlantirishlar ---- */
+.tz-ta-row { transition: background .12s; }
+.tz-ta-row:hover { background: #f7f9fb; }
+.tz-ta-davbar .t i, .tz-ta-ballbar .t i { transition: width .7s cubic-bezier(.2,.7,.3,1); }
+.tz-ta-formula { padding: 10px 16px; font-size: 11.5px; color: #5f6b66;
+    background: #fafbfa; border-bottom: 1px solid #e9edeb; }
+.tz-ta-podium { display: flex; gap: 12px; align-items: flex-end; justify-content: center;
+    padding: 18px 16px 14px; border-bottom: 1px solid #e9edeb;
+    background: linear-gradient(180deg, #f7fcf8, #fff); }
+.tz-ta-pod { flex: 0 1 230px; text-align: center; border: 1px solid #d6ddda;
+    border-radius: 12px; background: #fff; padding: 12px 12px 10px;
+    box-shadow: 0 1px 3px rgba(0,32,72,.07); }
+.tz-ta-pod .medal { font-size: 24px; line-height: 1; }
+.tz-ta-pod .av { width: 44px; height: 44px; border-radius: 50%; background: #e8edf5;
+    color: #002048; font-size: 15px; font-weight: 800; display: flex; align-items: center;
+    justify-content: center; margin: 7px auto 5px; }
+.tz-ta-pod .ism { font-weight: 700; font-size: 13.5px; }
+.tz-ta-pod .ism a { color: #002048; }
+.tz-ta-pod .ball { font-size: 30px; font-weight: 800; color: #15803d;
+    font-variant-numeric: tabular-nums; line-height: 1.2; }
+.tz-ta-pod .chips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+.tz-ta-pod.p1 { padding-top: 18px; border-color: #d9b64e; background: #fffdf4;
+    box-shadow: 0 3px 12px rgba(190,150,40,.18); }
+.tz-ta-pod.p1 .av { width: 54px; height: 54px; font-size: 18px; background: #faf0cf; color: #7a5c0d; }
+.tz-ta-pod.p1 .ball { font-size: 36px; }
+.tz-ta-pod.p2 { border-color: #c3cbd4; }
+.tz-ta-pod.p3 { border-color: #ddc0a8; }
+.tz-ta-orn { width: 26px; font-size: 13px; font-weight: 800; color: #5f6b66;
+    text-align: center; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.tz-ta-rchips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+.tz-ta-ballbar { display: flex; align-items: center; gap: 9px; min-width: 185px; justify-content: flex-end; }
+.tz-ta-ballbar .t { height: 6px; border-radius: 3px; background: #e2ebe4; width: 120px;
+    overflow: hidden; display: inline-block; }
+.tz-ta-ballbar .t i { display: block; height: 100%; background: #15803d; border-radius: 3px; }
+.tz-ta-ballbar .b { font-size: 16px; font-weight: 800; color: #15803d; min-width: 30px;
+    text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .tz-ta-podium { flex-wrap: wrap; } }
