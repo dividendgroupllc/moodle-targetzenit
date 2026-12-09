@@ -1468,6 +1468,7 @@ $string['reja_col_n'] = 'No.';
 $string['reja_col_sana'] = 'Date (for reference)';
 $string['reja_col_soat'] = 'Hours';
 $string['reja_col_turi'] = 'Lesson type';
+$string['reja_darslar_qayerda'] = 'This group has only {$a->soni} lesson(s) of this subject in this quarter — that is why little is shown here. The subject’s lessons are in: {$a->royxat}. Open that group — the plan attaches to its lessons there.';
 $string['reja_emptysheets'] = 'Quarter sheets were found, but every Topic cell is empty — fill in the topics and upload again.';
 $string['reja_file_choraklar'] = 'Quarters in the file: {$a}.';
 $string['reja_gap_warn'] = 'There were {$a} empty lesson(s) BETWEEN filled ones — topics are attached one after another, so later topics moved up to earlier dates.';

@@ -511,6 +511,67 @@ class imtihon {
     }
 
     /**
+     * Moodle modul (quiz/assign) imtihonini boshqarish huquqi: admin/koordinator
+     * (manageexams) YOKI shu kursda dars beruvchi o'qituvchi (o'ziniki).
+     */
+    public static function modul_boshqara(int $courseid, int $userid): bool {
+        if (has_capability('local/targetzenit:manageexams', \context_system::instance(), $userid)) {
+            return true;
+        }
+        $ctx = \context_course::instance($courseid, IGNORE_MISSING);
+        return $ctx && has_capability('local/targetzenit:teach', $ctx, $userid);
+    }
+
+    /**
+     * Moodle modul imtihonini O'CHIRADI: nizom bog'lanishini (agar bor bo'lsa)
+     * tozalaydi + chorak balini qayta hisoblaydi, so'ng `course_delete_module`
+     * bilan modulni (quiz/assign) va uning barcha ma'lumotini o'chiradi.
+     */
+    public static function modul_ochir(int $cmid, int $userid): bool {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/course/lib.php');
+
+        $cm = get_coursemodule_from_id('', $cmid, 0, false, IGNORE_MISSING);
+        if (!$cm) {
+            return false;
+        }
+        if (!self::modul_boshqara((int) $cm->course, $userid)) {
+            self::$xato = 'noperm';
+            return false;
+        }
+        // Nizom bog'lanishi — tozalash + ta'sirlangan o'quvchilar chorak qayta hisob.
+        $link = self::nizom_link($cmid);
+        if ($link) {
+            $exam = exam::get((int) $link->examid);
+            $studentids = $DB->get_fieldset_select('local_targetzenit_exam_result',
+                'studentid', 'sittingid = :s', ['s' => $link->sittingid]);
+            $DB->delete_records('local_targetzenit_exam_result', ['sittingid' => $link->sittingid]);
+            $DB->delete_records('local_targetzenit_exam_sitting', ['id' => $link->sittingid]);
+            $DB->delete_records('local_targetzenit_imtihon', ['cmid' => $cmid]);
+            if ($exam && !$DB->record_exists('local_targetzenit_exam_sitting', ['examid' => $exam->id])) {
+                $DB->delete_records('local_targetzenit_exam', ['id' => $exam->id]);
+            }
+            if ($exam) {
+                foreach (array_unique(array_map('intval', $studentids)) as $sid) {
+                    try {
+                        exam::term_score_save($sid, (int) $cm->course,
+                            (string) $exam->academicyear, (string) $exam->termname);
+                    } catch (\Throwable $e) {
+                        debugging('modul_ochir term: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                    }
+                }
+            }
+        }
+        try {
+            course_delete_module($cmid);
+        } catch (\Throwable $e) {
+            self::$xato = $e->getMessage();
+            return false;
+        }
+        return true;
+    }
+
+    /**
      * Paper imtihonni boshqarish huquqi: admin/koordinator (manageexams) YOKI
      * imtihonni yaratgan o'qituvchi.
      */

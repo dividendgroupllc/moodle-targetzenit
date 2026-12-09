@@ -22,6 +22,13 @@ $PAGE->set_pagelayout('embedded');
 $PAGE->set_title($t('im_nav'));
 $PAGE->requires->css('/local/targetzenit/styles.css');
 
+// Moodle modul imtihonini o'chirish (admin/koordinator yoki o'qituvchi o'ziniki).
+if (optional_param('ochir', 0, PARAM_INT) && confirm_sesskey()) {
+    imtihon::modul_ochir(required_param('cmid', PARAM_INT), (int) $USER->id);
+    redirect(new moodle_url('/local/targetzenit/imtihonlar.php'),
+        $t('im_p_deleted'), null, \core\output\notification::NOTIFY_SUCCESS);
+}
+
 $rows = imtihon::royxat((int) $USER->id);
 list($faol, $baho, $buhafta) = imtihon::stat($rows);
 $yaratkurslar = topshiriq::yaratish_kurslari((int) $USER->id);
@@ -107,9 +114,25 @@ if (!$rows) {
         $hujayra .= html_writer::tag('td', html_writer::tag('span',
             $t($r->holatkey), ['class' => 'tz-exstat tz-exstat-' . $r->holat]));
         $hujayra .= html_writer::tag('td', $prog, ['class' => 'tz-im-prog']);
-        $hujayra .= html_writer::tag('td', html_writer::link($amalurl,
-            $t($amallab) . ' →',
-            ['class' => 'btn btn-sm ' . ($asosiy ? 'btn-primary' : 'btn-outline-secondary')]));
+        $amal = html_writer::link($amalurl, $t($amallab) . ' →',
+            ['class' => 'btn btn-sm ' . ($asosiy ? 'btn-primary' : 'btn-outline-secondary')]);
+        // Tahrir + o'chirish — admin/koordinator yoki shu kurs o'qituvchisi.
+        if (imtihon::modul_boshqara((int) $r->courseid, (int) $USER->id)) {
+            $amal .= ' ' . html_writer::link(new moodle_url('/course/modedit.php',
+                ['update' => (int) $r->cmid, 'return' => 0]),
+                $t('im_p_edit'), ['class' => 'btn btn-sm btn-outline-secondary']);
+            $df = html_writer::start_tag('form', ['method' => 'post',
+                'action' => $PAGE->url->out(false), 'style' => 'display:inline',
+                'onsubmit' => 'return confirm(' . json_encode($t('im_p_confirm_del')) . ')']);
+            $df .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+            $df .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'ochir', 'value' => 1]);
+            $df .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'cmid', 'value' => (int) $r->cmid]);
+            $df .= html_writer::tag('button', '🗑', ['type' => 'submit',
+                'class' => 'btn btn-sm btn-outline-danger', 'title' => $t('im_p_delete')]);
+            $df .= html_writer::end_tag('form');
+            $amal .= ' ' . $df;
+        }
+        $hujayra .= html_writer::tag('td', $amal, ['class' => 'tz-nowrap']);
 
         echo html_writer::tag('tr', $hujayra);
     }

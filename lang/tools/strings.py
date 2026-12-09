@@ -4430,6 +4430,20 @@ S = {
         "Полный план редактируйте через Excel (кнопка \u00ab\u0428\u0430\u0431\u043b\u043e\u043d\u00bb "
         "скачивает его целиком).",
     ),
+    "reja_darslar_qayerda": (
+        "This group has only {$a->soni} lesson(s) of this subject in this "
+        "quarter \u2014 that is why little is shown here. The subject\u2019s "
+        "lessons are in: {$a->royxat}. Open that group \u2014 the plan "
+        "attaches to its lessons there.",
+        "Bu guruhda bu chorakda bu fandan atigi {$a->soni} ta dars bor \u2014 "
+        "shuning uchun bu yerda kam ko'rinadi. Bu fan darslari mana bu "
+        "guruhda: {$a->royxat}. O'sha guruhni oching \u2014 reja darslariga "
+        "o'sha yerda biriktiriladi.",
+        "У этой группы в этой четверти всего {$a->soni} урок(ов) этого "
+        "предмета \u2014 поэтому здесь мало что видно. Уроки предмета в "
+        "группе: {$a->royxat}. Откройте её \u2014 план привязан к урокам "
+        "там.",
+    ),
     "reja_xls_guide": ("Guide", "Qo'llanma", "Инструкция"),
     "reja_xls_title": (
         "KTP \u2014 yearly plan: {$a->fan} | {$a->guruh} | {$a->yil}",

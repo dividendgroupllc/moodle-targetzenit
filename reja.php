@@ -374,6 +374,35 @@ if (reja::yillik_bor($year, $fan, $guruh)) {
     echo \core\notification::warning($t('reja_yillik_warn'));
 }
 
+// «DARSLAR QAYERDA» KO'RSATKICHI (2026-12-09 chalkashligi): maktabda fan
+// chorak o'rtasida sinf guruhidan DARAJA guruhiga ko'chadi (ENGLISH 3A ->
+// ENGLISH High 3). O'qituvchi sinf guruhini tanlab «reja biriktirilmayapti»
+// deb o'ylaydi — aslida bu guruhda bu chorakda DARS YO'Q. Sahifaning o'zi
+// aytsin: shu fandan darslar qaysi guruhda ekanini havola bilan ko'rsatamiz.
+if (count($slotlar) < 5 && $boshqalar) {
+    $taklif = [];
+    foreach ($boshqalar as $g => $nomi) {
+        $soni = $DB->count_records_select('local_targetzenit_slot',
+            'academicyear = ? AND subjectkey = ? AND groupkey = ?
+             AND lessondate >= ? AND lessondate <= ?',
+            [$year, $fan, $g, (string) $choraklar[$chorak]['boshi'],
+             (string) $choraklar[$chorak]['oxiri']]);
+        if ($soni >= 5) {
+            $taklif[] = html_writer::link(
+                new moodle_url('/local/targetzenit/reja.php',
+                    ['fan' => $fan, 'guruh' => $g, 'chorak' => $chorak]),
+                s($nomi) . ' (' . $soni . ' ' . $t('reja_para') . ')',
+                ['class' => 'fw-bold']);
+        }
+    }
+    if ($taklif) {
+        echo \core\notification::info($t('reja_darslar_qayerda', (object) [
+            'soni' => count($slotlar),
+            'royxat' => implode(' · ', $taklif),
+        ]));
+    }
+}
+
 // ------------------------------------------------- Excel kartasi
 echo html_writer::start_div('tz-dir-card tz-reja-excel');
 echo html_writer::tag('h5', $t('reja_upload_t'));

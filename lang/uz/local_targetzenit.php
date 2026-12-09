@@ -1468,6 +1468,7 @@ $string['reja_col_n'] = '№';
 $string['reja_col_sana'] = 'Sana (ma\'lumot uchun)';
 $string['reja_col_soat'] = 'Soat';
 $string['reja_col_turi'] = 'Dars turi';
+$string['reja_darslar_qayerda'] = 'Bu guruhda bu chorakda bu fandan atigi {$a->soni} ta dars bor — shuning uchun bu yerda kam ko\'rinadi. Bu fan darslari mana bu guruhda: {$a->royxat}. O\'sha guruhni oching — reja darslariga o\'sha yerda biriktiriladi.';
 $string['reja_emptysheets'] = 'Chorak varaqlari topildi, lekin hamma «Mavzu» katagi bo\'sh — mavzularni to\'ldirib qaytadan yuklang.';
 $string['reja_file_choraklar'] = 'Fayldagi choraklar: {$a}.';
 $string['reja_gap_warn'] = 'To\'ldirilganlar ORASIDA {$a} ta bo\'sh dars qoldirilgan — mavzular ketma-ket biriktiriladi, keyingi mavzular oldinroq sanalarga surildi.';
