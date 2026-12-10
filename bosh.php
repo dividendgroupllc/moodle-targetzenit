@@ -19,7 +19,12 @@ $context = context_system::instance();
 $PAGE->set_context($context);
 
 if (!teacher::has_any((int) $USER->id)) {
-    // Dars o'tmaydiganga bu portal emas — Moodle'ning o'z dashboard'iga.
+    // Dars o'tmaydigan TUTOR — o'z ish joyiga; qolganlar Moodle dashboard'iga
+    // (/my dagi hook ularni roliga qarab o'zi taqsimlaydi).
+    $tyil = \local_targetzenit\timetable::current_year();
+    if ($tyil && \local_targetzenit\tutorpanel::guruhlarim((int) $USER->id, $tyil)) {
+        redirect(new moodle_url('/local/targetzenit/tutor.php'));
+    }
     redirect(new moodle_url('/my/'));
 }
 

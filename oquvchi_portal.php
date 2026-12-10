@@ -353,6 +353,55 @@ case 'baho':
         $term = $terms[$termidx] ?? null;
         $lenta = $term
             ? student_view::baholar_kunlik($uid, $term->startdate, $term->enddate) : [];
+
+        // --- FILTRLAR (2026-12-11, foydalanuvchi): fan va aniq sana.
+        // Chorak standart-joriy (joriy_term sanadan hisoblaydi — 3-chorak
+        // boshlanishi bilan o'zi o'tadi), chiplardan boshqasi tanlanadi.
+        $ffan = optional_param('fan', 0, PARAM_INT);
+        $fsana = optional_param('sana', '', PARAM_TEXT);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fsana)) {
+            $fsana = '';
+        }
+        // Fan ro'yxati FILTRDAN OLDINGI lentadan — tanlov hech qachon
+        // "yo'qolib" qolmasin (filtrlangan bo'sh natijada ham ro'yxat turadi).
+        $fanlarsel = [];
+        foreach ($lenta as $r) {
+            $fanlarsel[(int) $r->courseid] = format_string($r->coursename);
+        }
+        asort($fanlarsel);
+
+        echo html_writer::start_tag('form', ['method' => 'get',
+            'class' => 'tz-mur-filtr', 'style' => 'margin-bottom:12px']);
+        foreach (['view' => 'baho', 'rejim' => 'kun', 'term' => $termidx] as $k => $v) {
+            echo html_writer::empty_tag('input',
+                ['type' => 'hidden', 'name' => $k, 'value' => $v]);
+        }
+        echo html_writer::start_tag('select', ['name' => 'fan',
+            'class' => 'tz-kurs-sel', 'onchange' => 'this.form.submit()',
+            'title' => $t('subject')]);
+        echo html_writer::tag('option', $t('oq_all_fan'), ['value' => '0']);
+        foreach ($fanlarsel as $cid => $nom) {
+            echo html_writer::tag('option', $nom, ['value' => $cid]
+                + ($cid === $ffan ? ['selected' => 'selected'] : []));
+        }
+        echo html_writer::end_tag('select');
+        echo html_writer::empty_tag('input', ['type' => 'date', 'name' => 'sana',
+            'value' => $fsana, 'onchange' => 'this.form.submit()',
+            'min' => $term->startdate ?? '', 'max' => $term->enddate ?? '']);
+        if ($ffan || $fsana !== '') {
+            echo html_writer::link($rurl('kun', $termidx), $t('oq_show_all'),
+                ['class' => 'tzp-btn']);
+        }
+        echo html_writer::end_tag('form');
+
+        if ($ffan) {
+            $lenta = array_values(array_filter($lenta,
+                fn($r) => (int) $r->courseid === $ffan));
+        }
+        if ($fsana !== '') {
+            $lenta = array_values(array_filter($lenta,
+                fn($r) => $r->lessondate === $fsana));
+        }
         if (!$lenta) {
             echo html_writer::div($t('mg_nogrades'), 'tz-dir-none');
             break;

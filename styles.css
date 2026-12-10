@@ -3803,3 +3803,8 @@ textarea.tzc-in { resize: vertical; margin-top: 8px; }
   vertical-align: middle; }
 .tzc-tbl tr:last-child td { border-bottom: 0; }
 .tzc-tblwrap { overflow-x: auto; }
+
+/* Chorak tanlagich: TANLANGAN chip yaqqol ko'rinsin (2026-12-11 talabi) */
+.tz-mur-filtr .tz-dir-chip.tz-on {
+    background: var(--tzp-brand); border-color: var(--tzp-brand); color: #fff;
+}

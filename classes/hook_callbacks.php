@@ -40,8 +40,13 @@ class hook_callbacks {
                 return;
             }
             $ctx = \context_system::instance();
+            $tyil = \local_targetzenit\timetable::current_year();
             if (teacher::has_any((int) $USER->id)) {
                 $manzil = new \moodle_url('/local/targetzenit/bosh.php');
+            } else if ($tyil && \local_targetzenit\tutorpanel::guruhlarim((int) $USER->id, $tyil)) {
+                // Dars o'tmaydigan TUTOR — o'z ish joyiga (2026-12-11: avval
+                // oquvchimi() uni o'quvchi deb o'quvchi portaliga yuborardi).
+                $manzil = new \moodle_url('/local/targetzenit/tutor.php');
             } else if (\local_targetzenit\output\maket::oquvchimi()
                     || \local_targetzenit\ota::otami()) {
                 $manzil = new \moodle_url('/local/targetzenit/oquvchi_portal.php',

@@ -1309,6 +1309,7 @@ $string['norm_yozuv_ulushi_desc'] = '100 — yozuv har darsda majburiy.';
 $string['openlesson'] = 'Darsni ochish';
 $string['oq_above'] = 'o\'rtachadan yuqori';
 $string['oq_all'] = 'Hammasi';
+$string['oq_all_fan'] = 'Barcha fanlar';
 $string['oq_all_grades'] = 'Barcha baholarim';
 $string['oq_att_bymonth'] = 'Oy bo\'yicha';
 $string['oq_att_bysubject'] = 'Fan bo\'yicha';

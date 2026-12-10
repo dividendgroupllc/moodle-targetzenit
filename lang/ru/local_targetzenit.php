@@ -1309,6 +1309,7 @@ $string['norm_yozuv_ulushi_desc'] = '100 — запись обязательна
 $string['openlesson'] = 'Открыть урок';
 $string['oq_above'] = 'выше среднего';
 $string['oq_all'] = 'Всё';
+$string['oq_all_fan'] = 'Все предметы';
 $string['oq_all_grades'] = 'Все мои оценки';
 $string['oq_att_bymonth'] = 'По месяцам';
 $string['oq_att_bysubject'] = 'По предметам';

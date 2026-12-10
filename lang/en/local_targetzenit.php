@@ -1309,6 +1309,7 @@ $string['norm_yozuv_ulushi_desc'] = '100 — recording every lesson is mandatory
 $string['openlesson'] = 'Open lesson';
 $string['oq_above'] = 'above average';
 $string['oq_all'] = 'All';
+$string['oq_all_fan'] = 'All subjects';
 $string['oq_all_grades'] = 'All my grades';
 $string['oq_att_bymonth'] = 'By month';
 $string['oq_att_bysubject'] = 'By subject';

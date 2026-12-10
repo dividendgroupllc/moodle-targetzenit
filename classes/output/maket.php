@@ -183,6 +183,15 @@ class maket {
         if ($natija !== null) {
             return $natija;
         }
+        // XODIM HECH QACHON O'QUVCHI EMAS (2026-12-11 bugfix): dars o'tmaydigan
+        // tutor kurslarga yozilgani sabab bu yerda «o'quvchi» chiqib, o'quvchi
+        // portali va menyusiga (baholarim, to'lovlar, imtihonlarim...) tushib
+        // qolgan edi. Frappe sinxronidagi ishonchli belgi — idnumber prefiksi:
+        // HR-EMP (Employee) yoki INSTR- (hisobga ulanmagan o'qituvchi).
+        $idn = (string) ($USER->idnumber ?? '');
+        if (str_starts_with($idn, 'HR-EMP') || str_starts_with($idn, 'INSTR-')) {
+            return $natija = false;
+        }
         $sys = \context_system::instance();
         if (has_capability('local/targetzenit:viewteachers', $sys)
                 || has_capability('local/targetzenit:manageexams', $sys)

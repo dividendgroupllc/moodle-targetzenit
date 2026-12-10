@@ -420,40 +420,44 @@ if ($ijrochimi) {
     if ($ijro->rejim === 'sorov' && in_array($ijro->holat, ['yangi', 'korildi'], true)) {
         $amallar .= $forma('qabul', '✓ ' . $t('ii_qabul'), false, '', 'tzc-btn ok');
         $amallar .= html_writer::tag('details',
-            html_writer::tag('summary', $t('ii_rad'), ['class' => 'tzc-btn xatar'])
+            html_writer::tag('summary', $t('ii_rad') . '…', ['class' => 'tzc-btn xatar'])
             . $forma('rad', $t('ii_rad'), true, $t('ii_rad_hint'), 'tzc-btn xatar'),
             ['class' => 'tzc-dets']);
     } else if ($ochiq_holat) {
-        // Izoh ixtiyoriy — required'siz maxsus forma.
-        $f = html_writer::start_tag('form', ['method' => 'post', 'class' => 'tzc-izoh']);
+        // "✓ Bajardim" DARHOL yuboradi (2026-12-11 bugfix: avval bu tugma
+        // faqat yig'ma panelni ochar edi — tutor bosib "bajarildi" deb
+        // o'ylagan, forma KETMAGAN, direktor hech narsa ko'rmagan). Izoh
+        // ixtiyoriy — xuddi shu formaning "+ Izoh qo'shish" bo'limida.
+        $f = html_writer::start_tag('form', ['method' => 'post',
+            'style' => 'display:flex;gap:9px;align-items:flex-start;flex-wrap:wrap']);
         foreach (['sesskey' => sesskey(), 'amal' => 'bajarildi'] + $qayt->params() as $k => $v) {
             $f .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $k, 'value' => $v]);
         }
-        $f .= html_writer::tag('textarea', '', ['name' => 'matn', 'rows' => 2,
-            'placeholder' => $t('ii_bajarildi_hint')]);
         $f .= html_writer::tag('button', '✓ ' . $t('ii_bajarildi_tugma'),
             ['type' => 'submit', 'class' => 'tzc-btn ok']);
-        $f .= html_writer::end_tag('form');
-        $amallar .= html_writer::tag('details',
-            html_writer::tag('summary', '✓ ' . $t('ii_bajarildi_tugma'),
-                ['class' => 'tzc-btn ok'])
-            . (!empty($i->faylkerak)
-                ? html_writer::div($t('ii_faylkerak_hint'), 'tzc-hint') : '')
-            . $f,
+        $f .= html_writer::tag('details',
+            html_writer::tag('summary', '＋ ' . $t('mur_addcomment'), ['class' => 'tzc-btn'])
+            . html_writer::div(html_writer::tag('textarea', '', ['name' => 'matn',
+                'rows' => 2, 'placeholder' => $t('ii_bajarildi_hint')]), 'tzc-izoh'),
             ['class' => 'tzc-dets']);
+        if (!empty($i->faylkerak)) {
+            $f .= html_writer::div($t('ii_faylkerak_hint'), 'tzc-hint');
+        }
+        $f .= html_writer::end_tag('form');
+        $amallar .= $f;
     }
 }
 if ($tasdiqchi && $ijro->holat === 'bajarildi' && !$ijrochimi) {
     $amallar .= $forma('tasdiqla', '✓ ' . $t('ii_tasdiqla'), false, '', 'tzc-btn ok');
     $amallar .= html_writer::tag('details',
-        html_writer::tag('summary', '↩ ' . $t('ii_qaytar'), ['class' => 'tzc-btn'])
+        html_writer::tag('summary', '↩ ' . $t('ii_qaytar') . '…', ['class' => 'tzc-btn'])
         . $forma('qaytar', $t('ii_qaytar'), true, $t('ii_qaytar_hint')),
         ['class' => 'tzc-dets']);
 }
 if (($beruvchimi || $nazoratchi) && in_array($ijro->holat, ish::OCHIQ, true)
         && $ijro->rejim !== 'ozim') {
     $amallar .= html_writer::tag('details',
-        html_writer::tag('summary', $t('ii_bekor'), ['class' => 'tzc-btn xatar'])
+        html_writer::tag('summary', $t('ii_bekor') . '…', ['class' => 'tzc-btn xatar'])
         . $forma('bekor', $t('ii_bekor'), true, $t('ii_bekor_hint'), 'tzc-btn xatar'),
         ['class' => 'tzc-dets tzc-ong']);
 }
