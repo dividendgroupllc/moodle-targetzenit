@@ -92,6 +92,15 @@ $messageproviders = [
             'email' => MESSAGE_PERMITTED,
         ],
     ],
+    'ish' => [   // ichki CRM topshirig'i (ishlarim): yangi ish, holat, muddat.
+        // `capability` ATAYLAB YO'Q: ijrochi O'QUVCHI ham bo'ladi (sharh/
+        // murojaat bilan bir xil sabab) — shart qo'yilsa unga yetmasdi.
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'tzpush' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED,
+        ],
+    ],
     'turniket_xodim' => [   // zam direktorga: xodim kirdi/chiqdi
         'defaults' => [
             'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,

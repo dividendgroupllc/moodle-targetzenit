@@ -873,11 +873,18 @@ if (!$audioyoq) {
     echo html_writer::end_div();
     echo html_writer::end_div();
 
+    // Yozuv qo'riqchisi: popup muzlab qolsa/yopilsa SHU sahifa ogohlantiradi
+    // (banner + ovoz + bildirishnoma) — popup o'zi muzlaganda jim bo'ladi.
+    $PAGE->requires->js(new moodle_url('/local/targetzenit/js/recwatch.js',
+        ['v' => get_config('local_targetzenit', 'version')]));
     $PAGE->requires->js_amd_inline("
         require([], function() {
             var b = document.getElementById('tz-rec-open');
             if (b) {
                 b.addEventListener('click', function() {
+                    // User gesture ichida: ovozli signal va Notification
+                    // ruxsati faqat shu paytda olinadi.
+                    if (window.tzRecWatchArm) { window.tzRecWatchArm(); }
                     window.open(b.getAttribute('data-url'), 'tzrec',
                         'width=420,height=460,menubar=no,toolbar=no,location=no');
                 });

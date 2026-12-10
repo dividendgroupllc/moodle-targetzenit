@@ -523,6 +523,55 @@ case 'davomat':
         }
     }
     echo html_writer::end_div();
+
+    // --- TURNIKET KIRDI-CHIQDI — oxirgi 10 kun TO'LIQ (2026-12-10,
+    // ota-ona talabi: «qachon kirdi, qachon chiqdi — hammasi ko'rinsin»).
+    // Ota-ona davomatni ochganda turniketni ham shu yerda kutadi; to'liq
+    // oylik tarix esa kirdi_chiqdi.php da (havola pastda).
+    if (turniket::has_any($uid)) {
+        $tzobj = \core_date::get_user_timezone_object($USER);
+        $hoz = new DateTime('now', $tzobj);
+        $kcrows = turniket::oy_rows($uid, (int) $hoz->format('Y'),
+            (int) $hoz->format('n'), $USER);
+        // Oy boshi bo'lsa 10 kun to'lmaydi — oldingi oy ham olinadi.
+        $oldoy = (clone $hoz)->modify('first day of previous month');
+        $kcrows = array_merge(turniket::oy_rows($uid, (int) $oldoy->format('Y'),
+            (int) $oldoy->format('n'), $USER), $kcrows);
+        $kckunlar = [];
+        foreach ($kcrows as $r) {
+            $k = (new DateTime('@' . $r->vaqt))->setTimezone($tzobj)->format('Y-m-d');
+            $kckunlar[$k][] = $r;
+        }
+        krsort($kckunlar);
+        $kckunlar = array_slice($kckunlar, 0, 10, true);
+
+        echo html_writer::start_div('tzp-card');
+        echo html_writer::div($t('oq_kc_card10'), 'tzp-h3');
+        if (!$kckunlar) {
+            echo html_writer::div($t('oq_kc_none'), 'tzp-sub');
+        }
+        foreach ($kckunlar as $sana => $evs) {
+            $chips = '';
+            foreach ($evs as $r) {
+                $belgi = $r->yonalish === 'kirdi' ? '↓ '
+                    : ($r->yonalish === 'chiqdi' ? '↑ ' : '· ');
+                $chips .= html_writer::tag('span',
+                    $belgi . userdate((int) $r->vaqt, '%H:%M'),
+                    ['class' => 'tz-kcmini-chip'
+                        . ($r->yonalish === 'kirdi' ? ' tz-kirdi'
+                            : ($r->yonalish === 'chiqdi' ? ' tz-chiqdi' : '')),
+                     'title' => s((string) $r->terminal)]);
+            }
+            echo html_writer::div(
+                html_writer::div(userdate(strtotime($sana), '%d-%b, %a'), 'tz-kc10-sana')
+                . html_writer::div($chips, 'tz-kcmini'), 'tz-kc10-kun');
+        }
+        echo html_writer::div(html_writer::link(
+            new moodle_url('/local/targetzenit/kirdi_chiqdi.php'),
+            $t('oq_kc_all') . ' →'), 'tzp-sub');
+        echo html_writer::end_div();
+    }
+
     echo html_writer::div($t('oq_att_note'), 'tzp-note');
     echo html_writer::end_div();   // right
 
@@ -747,6 +796,28 @@ case 'imt':
         $shakli = html_writer::tag('span',
             $e->shakli === 'qogoz' ? $t('oq_imt_paper') : $t('oq_imt_online'),
             ['class' => 'tz-pill']);
+
+        // ONLAYN IMTIHON OCHIQ BO'LSA — «Topshirish» tugmasi (2026-12-10,
+        // foydalanuvchi talabi). Sitting'ga quiz/assign biriktirilgan va u
+        // o'quvchiga KO'RINADIGAN bo'lsagina (uservisible: o'qituvchi hali
+        // yashirgan yoki muddati ochilmagan modulga tugma chiqmaydi).
+        $ochiq = '';
+        if ($e->shakli !== 'qogoz' && !empty($e->quizcmid)) {
+            try {
+                $cmlar = get_fast_modinfo((int) $e->sittingcourseid, $uid)->cms;
+                $cm = $cmlar[(int) $e->quizcmid] ?? null;
+                if ($cm && $cm->uservisible) {
+                    $ochiq = html_writer::link(
+                        new moodle_url('/mod/' . $cm->modname . '/view.php',
+                            ['id' => (int) $e->quizcmid]),
+                        $t('oq_imt_topshir'),
+                        ['class' => 'tzp-btn tzp-btn-pri']);
+                }
+            } catch (\Throwable $ex) {
+                $ochiq = '';   // kurs/modul o'chirilgan bo'lsa ro'yxat yiqilmasin
+            }
+        }
+
         echo html_writer::div(
             html_writer::div(
                 html_writer::tag('b', userdate(strtotime((string) $e->sana), '%d-%b'))
@@ -754,8 +825,9 @@ case 'imt':
             . html_writer::div(
                 html_writer::tag('b', format_string($e->coursename) . ' · ' . s($e->turi))
                 . ($e->name ? html_writer::div(format_string($e->name), 'tz-dl-topic') : ''), 'tzp-what')
-            . html_writer::div($shakli . ' ' . $when, 'tzp-sub'),
-            'tzp-lesson');
+            . html_writer::div($shakli . ' ' . $when, 'tzp-sub')
+            . $ochiq,
+            'tzp-lesson' . ($ochiq !== '' ? ' tzp-now' : ''));
     }
     echo html_writer::end_div();
 

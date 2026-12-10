@@ -890,5 +890,134 @@
         <INDEX NAME="useridnumber" UNIQUE="false" FIELDS="useridnumber"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="local_targetzenit_tutor_yoq" COMMENT="Tutorning kunlik yo'qlamasi — dars davomatidan alohida qatlam (ertalabki umumiy yo'qlama, turniket = dalil).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="yoqkey" TYPE="char" LENGTH="32" NOTNULL="true" SEQUENCE="false" COMMENT="md5(sana|studentuserid) — qo'shma unique indeks o'rniga (chegara)"/>
+        <FIELD NAME="academicyear" TYPE="char" LENGTH="50" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="sana" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="YYYY-MM-DD"/>
+        <FIELD NAME="groupkey" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="studentuserid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="holat" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false" COMMENT="keldi|kechikdi|kelmadi|sababli"/>
+        <FIELD NAME="izoh" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="tutorid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="yoqkey" UNIQUE="true" FIELDS="yoqkey"/>
+        <INDEX NAME="sana" UNIQUE="false" FIELDS="sana"/>
+        <INDEX NAME="studentuserid" UNIQUE="false" FIELDS="studentuserid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_targetzenit_tutor_kun" COMMENT="Tutor kunlik hisoboti — sana+guruh bo'yicha bitta matn, 'topshirish' bosilganda yoziladi.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="kunkey" TYPE="char" LENGTH="32" NOTNULL="true" SEQUENCE="false" COMMENT="md5(sana|groupkey)"/>
+        <FIELD NAME="academicyear" TYPE="char" LENGTH="50" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="sana" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="groupkey" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="tutorid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="matn" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="kunkey" UNIQUE="true" FIELDS="kunkey"/>
+        <INDEX NAME="sana" UNIQUE="false" FIELDS="sana"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_targetzenit_tutor_suhbat" COMMENT="Tutor↔ota-ona aloqa jurnali: qanday gaplashildi, xulosa, natija, munosabat. FAQAT QO'SHILADI — tahrir/o'chirish yo'q (ichki CRM xronologiya printsipi).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="studentuserid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="studentidnumber" TYPE="char" LENGTH="140" NOTNULL="false" SEQUENCE="false" COMMENT="Frappe Student.name"/>
+        <FIELD NAME="groupkey" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="tutorid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="sana" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="suhbat vaqti (unix)"/>
+        <FIELD NAME="turi" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false" COMMENT="uchrashuv|telefon|xabar|boshqa"/>
+        <FIELD NAME="xulosa" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="qanday gaplashildi, qanday xulosalar"/>
+        <FIELD NAME="natija" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="munosabat" TYPE="char" LENGTH="16" NOTNULL="false" SEQUENCE="false" COMMENT="ijobiy|neytral|salbiy"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="studentuserid" UNIQUE="false" FIELDS="studentuserid"/>
+        <INDEX NAME="tutorid" UNIQUE="false" FIELDS="tutorid"/>
+        <INDEX NAME="sana" UNIQUE="false" FIELDS="sana"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_targetzenit_ish" COMMENT="Ichki CRM: topshiriq (ish yuklash) — beruvchi N ijrochiga bergan ish. Fayllar File API'da (filearea=ish). ICHKI_CRM_TOPSHIRIQ_ARXITEKTURA.md">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="sarlavha" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="matn" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="beruvchiid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="muddat" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="unix; majburiy"/>
+        <FIELD NAME="faylkerak" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 = natija fayli majburiy"/>
+        <FIELD NAME="ommaviy" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="manbaturi" TYPE="char" LENGTH="16" NOTNULL="false" SEQUENCE="false" COMMENT="murojaat | xavotir_ish | majburiyat (kelajak)"/>
+        <FIELD NAME="manbaid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="bekor" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="bekorsabab" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="beruvchiid" UNIQUE="false" FIELDS="beruvchiid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_targetzenit_ish_ijro" COMMENT="Topshiriqning har ijrochidagi holati. Natija fayllari File API'da (filearea=ish_natija, itemid=shu qator id).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="ishid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="ijrochiid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="ijrochituri" TYPE="char" LENGTH="8" NOTNULL="true" DEFAULT="xodim" SEQUENCE="false" COMMENT="xodim | oquvchi"/>
+        <FIELD NAME="rejim" TYPE="char" LENGTH="8" NOTNULL="true" DEFAULT="buyruq" SEQUENCE="false" COMMENT="buyruq | sorov | ozim"/>
+        <FIELD NAME="holat" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="yangi" SEQUENCE="false" COMMENT="yangi|korildi|jarayonda|bajarildi|yopiq|rad|bekor"/>
+        <FIELD NAME="korildivaqti" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="bajarildivaqti" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="yopilganvaqti" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="qaytarishsoni" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="radsabab" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="tasdiqlovchiid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="default=beruvchi; beruvchi ketsa rahbarga o'tadi"/>
+        <FIELD NAME="eslatmalar" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="bit: 1=kechikdi-push ketdi, 2=o'qilmadi-push ketdi"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="ish_ijrochi" UNIQUE="true" FIELDS="ishid, ijrochiid"/>
+        <INDEX NAME="ijrochi_holat" UNIQUE="false" FIELDS="ijrochiid, holat"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_targetzenit_ish_qadam" COMMENT="Topshiriq xronologiyasi — FAQAT INSERT, tahrir/o'chirish yo'q (audit).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="ijroid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="turi" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="izoh" SEQUENCE="false" COMMENT="izoh|holat|fayl|qaytarish|eskalatsiya"/>
+        <FIELD NAME="matn" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="vaqt" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="ijroid" UNIQUE="false" FIELDS="ijroid"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

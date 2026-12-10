@@ -116,6 +116,7 @@ class shell {
             ['hisobot', $t('hr_nav'), $u('hisobot.php', ['hammasi' => 1])],
             ['oqituvchi', $t('oq_mypanel'), $u('oqituvchi.php')],
             ['topshiriq', $t('tp_nav'), $u('topshiriqlar.php')],
+            ['ishlarim', $t('ii_nav'), $u('ishlarim.php')],
         ];
         $boshqaruv = [
             ['tutorlar', $t('dir_tutors'), $u('tutorlar.php')],
@@ -167,6 +168,20 @@ class shell {
     }
 
     /**
+     * ISHLARIM menyusi: rahbariyatga to'liq direktor menyusi, oddiy xodimga
+     * o'z sahifalari (mur_menu bilan bir xil sabab — boshi berk havola
+     * bo'lmasin).
+     */
+    public static function ish_menu(): array {
+        global $USER;
+        $ctx = \context_system::instance();
+        if (has_capability('local/targetzenit:viewteachers', $ctx)) {
+            return self::dir_menu();
+        }
+        return self::oq_menu((int) $USER->id, true);
+    }
+
+    /**
      * O'QITUVCHI menyusi.
      *
      * Faqat shu odam ochishi mumkin bo'lgan sahifalar. Maktab bo'limi esa
@@ -212,6 +227,8 @@ class shell {
             if (\local_targetzenit\payroll::has_any((int) $userid)) {
                 $mening[] = ['oylik', $t('mypayroll'), $u('oylik.php')];
             }
+            // Ichki CRM inbox'i — har xodimga (o'quvchi portalda ko'radi).
+            $mening[] = ['ishlarim', $t('ii_nav'), $u('ishlarim.php')];
         }
 
         $menu = [['lab' => $t('oq_navmine'), 'items' => $mening]];

@@ -1611,6 +1611,7 @@ class exam {
                    COALESCE(s.room, e.room) AS xona,
                    e.duration, e.maxscore, e.termname, e.subjectkey,
                    s.status AS sitting_status,
+                   s.quizcmid, s.courseid AS sittingcourseid,
                    c.fullname AS coursename, c.idnumber AS courseidnumber,
                    r.score, r.holat, r.capped, r.retake";
 

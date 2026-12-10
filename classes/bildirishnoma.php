@@ -120,6 +120,21 @@ class bildirishnoma {
         }
     }
 
+    /**
+     * Ichki CRM topshirig'i bo'yicha hodisa (ishlarim) — kalit `bn_ish_*`.
+     * Havola to'g'ridan ish kartasiga olib boradi.
+     */
+    public static function ish_hodisa(string $kalit, int $to, \stdClass $a,
+                                       int $ishid, int $ijroid): void {
+        self::yubor('ish', $to, $kalit, $a,
+            '/local/targetzenit/ish.php?id=' . $ishid . '&ijro=' . $ijroid);
+    }
+
+    /** Ish bo'yicha jamlama xabar — havola ro'yxat sahifasiga (ishlarim). */
+    public static function ish_royxat(string $kalit, int $to, \stdClass $a): void {
+        self::yubor('ish', $to, $kalit, $a, '/local/targetzenit/ishlarim.php');
+    }
+
     // ============================================================ YORDAMCHI
 
     public static function is_xodim(string $idnumber): bool {

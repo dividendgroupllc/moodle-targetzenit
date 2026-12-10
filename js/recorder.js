@@ -27,7 +27,17 @@
     var KUTISH_MIN = 3000;     // qayta urinishgacha eng kam kutish
     var KUTISH_MAX = 30000;    // ... va eng ko'p (internet uzoq yo'q bo'lsa)
 
-    function qs(id) { return document.getElementById(id); }
+    // Document PiP hujjati (ochiq bo'lsa) — vidjet DOM'i o'sha yerga
+    // KO'CHIRILADI, shuning uchun qidiruv ikkala hujjatda ham ishlashi kerak.
+    var pipDoc = null;
+
+    function qs(id) {
+        var e = document.getElementById(id);
+        if (!e && pipDoc) {
+            try { e = pipDoc.getElementById(id); } catch (err) { e = null; }
+        }
+        return e;
+    }
 
     function fmtVaqt(s) {
         if (s < 0) { s = 0; }
@@ -59,6 +69,10 @@
         this.jimlikdan = 0;        // mikrofon qachondan beri jim
         this.jurnal = [];          // qora quti
         this.diskda = false;       // IndexedDB ishlayaptimi
+        this.tanOlingan = 0;       // qorovul TAN OLGAN yo'qotish (soniya) — 1749 saboqi
+        this.oxirgiTiklash = 0;    // oxirgi majburiy tiklash vaqti (sovutish uchun)
+        this.tiklashKetma = 0;     // ketma-ket SAMARASIZ tiklashlar (chegara 3)
+        this.flushKutilmoqda = false; // o'layotgan yozuvchining oxirgi parchasi kutilyapti
     }
 
     // =====================================================================
@@ -170,6 +184,41 @@
         var t = this.boshlandi ? Math.floor((Date.now() - this.boshlandi) / 1000) : 0;
         this.jurnal.push([t, hodisa, izoh || '']);
         if (this.jurnal.length > 600) { this.jurnal.splice(0, 100); }
+    };
+
+    /** Pauzasiz o'tgan devor vaqti (soniya). */
+    TzRecorder.prototype.devorSek = function () {
+        if (!this.boshlandi) { return 0; }
+        var pauzada = this.pauzada && this.pauzaBoshi
+            ? Math.floor((Date.now() - this.pauzaBoshi) / 1000) : 0;
+        return Math.floor((Date.now() - this.boshlandi) / 1000)
+            - this.pauzaJami - pauzada;
+    };
+
+    /** Haqiqatan yozilgan ovoz (soniya) — kelgan bo'laklar bo'yicha. */
+    TzRecorder.prototype.ovozSek = function () {
+        return Math.floor(this.bolakSoni * SLICE_MS / 1000);
+    };
+
+    /**
+     * OCHGAN sahifaga xabar (dars.php / index.php dagi recwatch.js ga).
+     *
+     * NEGA (dars 1749): bu oyna muzlatilsa O'ZI hech narsa qila olmaydi —
+     * taymerlari ham, ogohlantirishlari ham u bilan birga qotadi.
+     * O'qituvchi esa aynan OCHGAN sahifada ishlab o'tiradi. Shuning uchun
+     * holat har bo'lakda o'sha sahifaga yuboriladi: XABAR KELISHI
+     * TO'XTAGANINING O'ZI signal, ogohlantirishni esa muzlamagan sahifa
+     * beradi (banner + ovoz + bildirishnoma).
+     */
+    TzRecorder.prototype.openerGaXabar = function (t) {
+        try {
+            if (!window.opener || window.opener.closed) { return; }
+            window.opener.postMessage({
+                tz: 'tzrec', t: t, lessonid: this.cfg.lessonid,
+                bolak: this.bolakSoni, ovoz: this.ovozSek(),
+                devor: this.devorSek(), uzilish: this.uzilish
+            }, window.location.origin);
+        } catch (e) { /* opener yo'q yoki boshqa origin — ahamiyatsiz */ }
     };
 
     /** Jurnalni serverga yuborish (yo'qolib ketmasin). */
@@ -307,25 +356,132 @@
     TzRecorder.prototype.tekshir = function () {
         if (!this.rec || this.pauzada || this.yakunlanmoqda || this.tamom) { return; }
 
-        var tinch = Date.now() - this.oxirgiBolak;
+        var endi = Date.now();
+        var tinch = endi - this.oxirgiBolak;
+
+        // 2-pog'ona MEZONI — KUMULYATIV FARQ (dars 1749 saboqi, 2026-12-10).
+        //
+        // Avval "oxirgi bo'lakdan beri o'tgan vaqt" o'lchanardi va bu ALDANARDI:
+        // muzlagan oynada qorovul kech uyg'onib `requestData()` chaqirganda
+        // yozuvchi MUZLASHGACHA buferda qolgan parchani flush qilardi, u
+        // `oxirgiBolak`ni yangilab hisobni nolga tushirardi — 2-pog'ona hech
+        // qachon ishlamasdi ("o'zi tiklangan: 0 marta"). Devor vaqti bilan
+        // KELGAN OVOZ orasidagi farqni esa flush alday olmaydi: yo'qolgan
+        // vaqt bo'lak bo'lib qaytmaydi.
+        //
+        // `tanOlingan` — allaqachon tan olingan (tiklash bilan javob berilgan)
+        // yo'qotish: usiz farq bir marta 60 dan oshgach ABADIY oshiq qolib,
+        // qorovul cheksiz qayta boshlash sikliga tushardi.
+        var farq = this.devorSek() - this.ovozSek() - this.tanOlingan;
+
+        if (farq > 60) {
+            // Chegara: ketma-ket 3 tiklash ham bo'lak keltirmagan bo'lsa,
+            // urinishni TO'XTATAMIZ — sikl yo'q, signal esa davom etadi
+            // (holat qatori + opener'dagi recwatch banner/ovoz).
+            if (this.tiklashKetma >= 3) {
+                if (!this.chegaraQayd) {
+                    this.chegaraQayd = true;
+                    this.qayd('qorovul', '3 ta tiklash ham bo\'lak keltirmadi — '
+                        + 'endi faqat ogohlantiramiz');
+                }
+                return;
+            }
+            // Sovutish: 2 daqiqada ko'pi bilan bitta majburiy tiklash.
+            if (endi - this.oxirgiTiklash < 120000) { return; }
+
+            this.uzilish++;
+            this.tiklashKetma++;
+            this.oxirgiTiklash = endi;
+            this.tanOlingan += farq;   // yo'qotish tan olindi — hisob nolga
+            this.qayd('qorovul', 'YOZUV TO\'XTAGAN: farq ' + farq
+                + 's — majburan tiklanadi (' + this.tiklashKetma + '-urinish)');
+            this.soraldi = false;
+            this.oxirgiBolak = endi;
+            this.qayta(true);
+            return;
+        }
 
         // 1-pog'ona: bo'lakni o'zimiz so'rab ko'ramiz (taymer throttle bo'lgan bo'lishi mumkin)
         if (tinch > SLICE_MS * 2.5 && !this.soraldi) {
             this.soraldi = true;
             this.qayd('qorovul', 'bolak kelmadi ' + Math.round(tinch / 1000) + 's — so\'raldi');
             try { this.rec.requestData(); } catch (e) { /* ahamiyatsiz */ }
-            return;
         }
+    };
 
-        // 2-pog'ona: hamon jim — yozuvni MAJBURAN qayta boshlaymiz
-        if (tinch > SLICE_MS * 4) {
-            this.uzilish++;
-            this.qayd('qorovul', 'YOZUV TO\'XTAGAN ' + Math.round(tinch / 1000)
-                + 's — majburan tiklanadi');
-            this.soraldi = false;
-            this.oxirgiBolak = Date.now();
-            this.qayta(true);
+    /**
+     * DOIM USTIDA turadigan kichik oyna (Document Picture-in-Picture).
+     *
+     * ILDIZ MUAMMOGA QARSHI (dars 159 va 1749): oddiy popup kichraytirilsa
+     * yoki boshqa oyna ostida qolsa Chrome uni MUZLATADI va MediaRecorder
+     * bo'lak bermay qo'yadi — dars ovozi qaytmas yo'qoladi. PiP oynasi esa
+     * HAR DOIM boshqa oynalar ustida ko'rinib turadi: uni bekitib bo'lmaydi,
+     * demak muzlatish ham bo'lmaydi. Chrome 116+ da bor; bo'lmasa (yoki
+     * o'qituvchi yopib qo'ysa) oddiy popup qolaveradi — hamma himoya
+     * qatlamlari ishlashda davom etadi.
+     *
+     * DIQQAT: `requestWindow()` faqat foydalanuvchi bosganida (user
+     * activation) ishlaydi — shuning uchun "Boshlash" bosilgan ZAHOTI,
+     * `getUserMedia`dan oldin chaqiriladi (tzAudioInit dagi click ishlovchi).
+     */
+    TzRecorder.prototype.pipOch = function () {
+        var self = this;
+        if (!window.documentPictureInPicture) { self.pipHolat = 'yoq'; return; }
+        if (self.pipWin && !self.pipWin.closed) { return; }
+        try {
+            documentPictureInPicture.requestWindow({width: 400, height: 440})
+                .then(function (w) {
+                    self.pipWin = w;
+                    pipDoc = w.document;
+                    self.pipHolat = 'ochildi';
+                    self.qayd('pip', 'ochildi');
+
+                    // PiP hujjati BO'SH keladi — sahifa uslublarini ko'chiramiz
+                    document.querySelectorAll('link[rel="stylesheet"], style')
+                        .forEach(function (el) {
+                            try { w.document.head.appendChild(el.cloneNode(true)); }
+                            catch (e) { /* bitta style ko'chmasa ham mayli */ }
+                        });
+                    w.document.body.style.padding = '12px';
+
+                    var c = document.querySelector('.tz-rec-popup');
+                    if (!c) { return; }
+                    // Qaytarish nuqtasi: PiP yopilsa vidjet shu joyga qaytadi.
+                    self.pipJoy = document.createElement('div');
+                    c.parentNode.insertBefore(self.pipJoy, c);
+                    // Hodisa ishlovchilari NODE bilan birga ko'chadi.
+                    w.document.body.appendChild(c);
+
+                    var p = document.createElement('div');
+                    p.className = 'alert alert-info';
+                    p.id = 'tz-pip-eslatma';
+                    p.textContent = 'Yozuv kichik (doim ustida turadigan) oynada '
+                        + 'davom etmoqda. Bu oynani YOPMANG — yopilsa yozuv to\'xtaydi.';
+                    self.pipJoy.parentNode.insertBefore(p, self.pipJoy);
+
+                    // PiP yopilsa (✕) — vidjet joyiga qaytadi, yozuv esa DAVOM
+                    // ETADI: MediaRecorder bu sahifada yashaydi, PiP faqat ko'rinish.
+                    w.addEventListener('pagehide', function () { self.pipYop(); });
+                })
+                .catch(function (e) {
+                    self.pipHolat = 'rad: ' + (e && e.name);
+                });
+        } catch (e) { self.pipHolat = 'xato'; }
+    };
+
+    TzRecorder.prototype.pipYop = function () {
+        var c = pipDoc && pipDoc.querySelector('.tz-rec-popup');
+        if (c && this.pipJoy && this.pipJoy.parentNode) {
+            this.pipJoy.parentNode.insertBefore(c, this.pipJoy);
         }
+        var esl = document.getElementById('tz-pip-eslatma');
+        if (esl && esl.parentNode) { esl.parentNode.removeChild(esl); }
+        pipDoc = null;
+        this.qayd('pip', 'yopildi');
+        if (this.pipWin && !this.pipWin.closed) {
+            try { this.pipWin.close(); } catch (e) { /* allaqachon yopilgan */ }
+        }
+        this.pipWin = null;
     };
 
     TzRecorder.prototype.url = function (action, extra) {
@@ -375,6 +531,7 @@
             }
         } catch (e) { /* allaqachon to'xtagan */ }
         window.removeEventListener('beforeunload', this.ogohlantir);
+        this.openerGaXabar('xato');   // opener'dagi qo'riqchi ham ko'rsatsin
         this.holat('⛔ ' + matn + ' — yozilgan qism serverda saqlangan.', 'text-danger');
         var b = qs('tz-audio-start');
         if (b) { b.classList.remove('hidden'); b.textContent = '🎙 Qaytadan boshlash'; }
@@ -529,6 +686,8 @@
                 self.jurnal = [];
                 self.qayd('start', 'mime=' + mime + (j.davom ? ' DAVOM' : '')
                     + ' avlod=' + (j.avlod || 1));
+                // Jurnal yuqorida tozalandi — PiP qanday ochilgani yo'qolmasin
+                if (self.pipHolat) { self.qayd('pip', self.pipHolat); }
                 self.sid = j.sid || '';
                 self.gen = j.avlod || 1;
                 self.seq = 0;
@@ -540,8 +699,18 @@
                     if (!e.data || e.data.size === 0) { return; }
                     self.oxirgiBolak = Date.now();
                     self.soraldi = false;
+                    if (self.flushKutilmoqda) {
+                        // Majburiy tiklashda O'LAYOTGAN yozuvchining oxirgi
+                        // parchasi — bu "tiklanish ishladi" degani EMAS,
+                        // shuning uchun chegara hisobini nolga tushirmaydi.
+                        self.flushKutilmoqda = false;
+                    } else {
+                        self.tiklashKetma = 0;
+                        self.chegaraQayd = false;
+                    }
                     self.bolakSoni++;
                     self.seq++;
+                    self.openerGaXabar('holat');
                     self.qayd('bolak', 'seq=' + self.gen + '-' + self.seq
                         + ' ' + Math.round(e.data.size / 1024) + 'KB');
                     // Har 20 bo'lakda jurnalni serverga tashlab turamiz —
@@ -635,6 +804,11 @@
                 self.visHandler = function () {
                     self.qayd('oyna', document.hidden ? 'YASHIRILDI' : 'ko\'rindi');
                     if (!document.hidden) {
+                        // Yangi vaziyat: oyna qaytdi — muzlagan davrda yopilgan
+                        // tiklash chegarasi qayta ochiladi va darhol tekshiramiz
+                        // (muzlagan oyna uyg'onganda birinchi ishlaydigan hodisa shu).
+                        self.tiklashKetma = 0;
+                        self.chegaraQayd = false;
                         self.wakeLockOl();
                         self.tekshir();
                     }
@@ -662,6 +836,11 @@
                 // vaqt 15 soniyadan ~0 ga tushadi.
                 self.unloadHandler = function () {
                     self.qayd('oyna', 'yopilmoqda');
+                    // Yozuv hali ketayotganda yopilsa — opener'dagi qo'riqchi
+                    // o'qituvchiga darhol aytsin (aks holda u 15 kun bilmay yurardi).
+                    if (self.rec && self.rec.state !== 'inactive' && !self.yakunlanmoqda) {
+                        self.openerGaXabar('yopildi');
+                    }
                     self.jurnalYubor(true);
                     self.oxirginiJonat();
                 };
@@ -790,6 +969,7 @@
             try {
                 self.rec.onstop = null;
                 self.rec.onerror = null;
+                self.flushKutilmoqda = true;   // oxirgi parcha = flush, tiklanish dalili emas
                 self.rec.stop();
             } catch (e) { /* allaqachon o'lgan */ }
         }
@@ -892,6 +1072,7 @@
                 : '  ·  yuklanmoqda: ' + this.navbat.length;
         }
         this.holat(matn, sinf);
+        this.openerGaXabar('holat');
 
         var b = qs('tz-audio-pause');
         if (b) { b.textContent = this.pauzada ? '▶ Davom ettirish' : '⏸ Pauza'; }
@@ -933,6 +1114,9 @@
 
         // Bu bayroq avto-tiklanishni to'xtatadi: endi yozuv ATAYLAB tugatilyapti
         this.yakunlanmoqda = true;
+        // Qo'riqchiga: ataylab tugatildi — "xabar kelmayapti" degan soxta
+        // signal bermasin (yuklash navbati uzoq cho'zilishi mumkin).
+        this.openerGaXabar('tamom');
         this.tozala();
         qs('tz-audio-stop').disabled = true;
         var bp = qs('tz-audio-pause');
@@ -1024,18 +1208,25 @@
         this.rec.stop();
     };
 
+    // Sinov to'plami uchun (webtest/harness) — ishlab chiqarishda ishlatilmaydi.
+    window.TzRecorder = TzRecorder;
+
     window.tzAudioInit = function (cfg) {
         var r = new TzRecorder(cfg);
         r.qurilmalar();
         var b1 = qs('tz-audio-start'), b2 = qs('tz-audio-stop'), b3 = qs('tz-audio-pause');
         if (b1) {
             b1.addEventListener('click', function () {
+                r.pipOch();   // user activation shart — start'dan OLDIN
                 r.start(b1.getAttribute('data-rejim') || 'davom');
             });
         }
         var b4 = qs('tz-audio-yangi');
         if (b4) {
-            b4.addEventListener('click', function () { r.start('yangi'); });
+            b4.addEventListener('click', function () {
+                r.pipOch();
+                r.start('yangi');
+            });
         }
         if (b2) { b2.addEventListener('click', function () { r.stop(); }); }
         if (b3) {

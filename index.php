@@ -334,10 +334,15 @@ if ($view === 'today') {
     // Yozuv havolalarini kichik oynada ochish (dars sahifasidagi bilan bir xil
     // o'lcham). Oyna foydalanuvchi bosganda ochilgani uchun to'silmaydi;
     // `window.open` muvaffaqiyatsiz bo'lsa havola odatdagidek ochiladi.
+    // Yozuv qo'riqchisi: popup muzlab qolsa/yopilsa SHU sahifa ogohlantiradi
+    // (banner + ovoz + bildirishnoma) — popup o'zi muzlaganda jim bo'ladi.
+    $PAGE->requires->js(new moodle_url('/local/targetzenit/js/recwatch.js',
+        ['v' => get_config('local_targetzenit', 'version')]));
     $PAGE->requires->js_amd_inline("
         require([], function() {
             document.querySelectorAll('.tz-recbtn').forEach(function (a) {
                 a.addEventListener('click', function (e) {
+                    if (window.tzRecWatchArm) { window.tzRecWatchArm(); }
                     var w = window.open(a.href, 'tzrec',
                         'width=420,height=460,menubar=no,toolbar=no,location=no');
                     if (w) { e.preventDefault(); w.focus(); }

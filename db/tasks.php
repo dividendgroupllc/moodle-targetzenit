@@ -57,6 +57,17 @@ $tasks = [
         'dayofweek' => '*',
     ],
     [
+        // Har kuni 08:00 (server vaqti) — ichki CRM ish eslatmalari:
+        // kechikdi/o'qilmadi bir martalik pushlar + kunlik jamlama.
+        'classname' => 'local_targetzenit\\task\\ish_digest',
+        'blocking' => 0,
+        'minute' => '0',
+        'hour' => '8',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
+    [
         // Har kuni 04:30 — butun o'quv yili faktini qayta hisoblash.
         // slot_build'dan KEYIN: fakt slotlarga tayanadi.
         'classname' => 'local_targetzenit\\task\\fact_rebuild',

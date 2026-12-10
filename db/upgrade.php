@@ -1771,7 +1771,181 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120910, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026121100) {
+
+        // ====== TUTOR ISH JOYI (2026-12-11): kunlik yo'qlama + kunlik hisobot
+        // + ota-ona aloqa jurnali (tutor.php). Suhbat jurnali keyinchalik ichki
+        // CRM case qadamiga ulanadi (ICHKI_CRM_ARXITEKTURA.md bilan mos).
+        foreach (local_targetzenit_tutorish_jadvallar() as $nom) {
+            $t = local_targetzenit_tutorish_jadval($nom);
+            if (!$dbman->table_exists($t)) {
+                $dbman->create_table($t);
+            }
+        }
+
+        upgrade_plugin_savepoint(true, 2026121100, 'local', 'targetzenit');
+    }
+
+    if ($oldversion < 2026121110) {
+
+        // ====== ICHKI CRM: TOPSHIRIQ (ISH YUKLASH) TIZIMI (2026-12-10)
+        // Beruvchi → ijrochi(lar): buyruq/so'rov, muddat, fayl almashinuv,
+        // o'zgartirilmas xronologiya — ICHKI_CRM_TOPSHIRIQ_ARXITEKTURA.md.
+        foreach (local_targetzenit_ishcrm_jadvallar() as $nom) {
+            $t = local_targetzenit_ishcrm_jadval($nom);
+            if (!$dbman->table_exists($t)) {
+                $dbman->create_table($t);
+            }
+        }
+
+        upgrade_plugin_savepoint(true, 2026121110, 'local', 'targetzenit');
+    }
+
     return true;
+}
+
+/** Ichki CRM topshiriq jadvallari (ishlarim.php) — ro'yxat yagona. */
+function local_targetzenit_ishcrm_jadvallar(): array {
+    return [
+        'local_targetzenit_ish',
+        'local_targetzenit_ish_ijro',
+        'local_targetzenit_ish_qadam',
+    ];
+}
+
+/**
+ * Topshiriq jadvallarining ta'rifi (YAGONA MANBA — install.xml bilan bir xil
+ * bo'lishi SHART; baholash/murojaat/tutorish jadvallari naqshi).
+ */
+function local_targetzenit_ishcrm_jadval(string $nom): xmldb_table {
+    $t = new xmldb_table($nom);
+
+    switch ($nom) {
+        case 'local_targetzenit_ish':
+            $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $t->add_field('sarlavha', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('matn', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $t->add_field('beruvchiid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('muddat', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('faylkerak', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('ommaviy', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('manbaturi', XMLDB_TYPE_CHAR, '16', null, null, null, null);
+            $t->add_field('manbaid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('bekor', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('bekorsabab', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $t->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $t->add_index('beruvchiid', XMLDB_INDEX_NOTUNIQUE, ['beruvchiid']);
+            return $t;
+
+        case 'local_targetzenit_ish_ijro':
+            $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $t->add_field('ishid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('ijrochiid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('ijrochituri', XMLDB_TYPE_CHAR, '8', null, XMLDB_NOTNULL, null, 'xodim');
+            $t->add_field('rejim', XMLDB_TYPE_CHAR, '8', null, XMLDB_NOTNULL, null, 'buyruq');
+            $t->add_field('holat', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'yangi');
+            $t->add_field('korildivaqti', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('bajarildivaqti', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('yopilganvaqti', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('qaytarishsoni', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('radsabab', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $t->add_field('tasdiqlovchiid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('eslatmalar', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $t->add_index('ish_ijrochi', XMLDB_INDEX_UNIQUE, ['ishid', 'ijrochiid']);
+            $t->add_index('ijrochi_holat', XMLDB_INDEX_NOTUNIQUE, ['ijrochiid', 'holat']);
+            return $t;
+
+        case 'local_targetzenit_ish_qadam':
+            $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $t->add_field('ijroid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('turi', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'izoh');
+            $t->add_field('matn', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $t->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('vaqt', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $t->add_index('ijroid', XMLDB_INDEX_NOTUNIQUE, ['ijroid']);
+            return $t;
+    }
+
+    throw new coding_exception('Noma\'lum ish jadvali: ' . $nom);
+}
+
+/** Tutor ish joyi jadvallari (tutor.php) — ro'yxat yagona. */
+function local_targetzenit_tutorish_jadvallar(): array {
+    return [
+        'local_targetzenit_tutor_yoq',
+        'local_targetzenit_tutor_kun',
+        'local_targetzenit_tutor_suhbat',
+    ];
+}
+
+/**
+ * Tutor ish joyi jadvallarining ta'rifi (YAGONA MANBA — install.xml bilan
+ * bir xil bo'lishi SHART; baholash/murojaat jadvallari naqshi).
+ *
+ * DIQQAT: `id` maydonida 6-o'rin — `XMLDB_SEQUENCE` (baholash helperidagi
+ * ogohlantirish bilan bir xil tuzoq).
+ */
+function local_targetzenit_tutorish_jadval(string $nom): xmldb_table {
+    $t = new xmldb_table($nom);
+
+    switch ($nom) {
+        case 'local_targetzenit_tutor_yoq':
+            $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $t->add_field('yoqkey', XMLDB_TYPE_CHAR, '32', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('academicyear', XMLDB_TYPE_CHAR, '50', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('sana', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('groupkey', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('studentuserid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('holat', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('izoh', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+            $t->add_field('tutorid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $t->add_index('yoqkey', XMLDB_INDEX_UNIQUE, ['yoqkey']);
+            $t->add_index('sana', XMLDB_INDEX_NOTUNIQUE, ['sana']);
+            $t->add_index('studentuserid', XMLDB_INDEX_NOTUNIQUE, ['studentuserid']);
+            return $t;
+
+        case 'local_targetzenit_tutor_kun':
+            $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $t->add_field('kunkey', XMLDB_TYPE_CHAR, '32', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('academicyear', XMLDB_TYPE_CHAR, '50', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('sana', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('groupkey', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('tutorid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('matn', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+            $t->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $t->add_index('kunkey', XMLDB_INDEX_UNIQUE, ['kunkey']);
+            $t->add_index('sana', XMLDB_INDEX_NOTUNIQUE, ['sana']);
+            return $t;
+
+        case 'local_targetzenit_tutor_suhbat':
+            $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $t->add_field('studentuserid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('studentidnumber', XMLDB_TYPE_CHAR, '140', null, null, null, null);
+            $t->add_field('groupkey', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+            $t->add_field('tutorid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('sana', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('turi', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('xulosa', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+            $t->add_field('natija', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $t->add_field('munosabat', XMLDB_TYPE_CHAR, '16', null, null, null, null);
+            $t->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $t->add_index('studentuserid', XMLDB_INDEX_NOTUNIQUE, ['studentuserid']);
+            $t->add_index('tutorid', XMLDB_INDEX_NOTUNIQUE, ['tutorid']);
+            $t->add_index('sana', XMLDB_INDEX_NOTUNIQUE, ['sana']);
+            return $t;
+    }
+
+    throw new coding_exception('Noma\'lum tutor jadvali: ' . $nom);
 }
 
 /** Baholash jadvallari — tartib MUHIM emas, lekin ro'yxat yagona. */

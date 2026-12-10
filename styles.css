@@ -3129,3 +3129,89 @@ body.tz-shell {
     .tz-dir-tabs { overflow-x: auto; max-width: 100%; flex-wrap: nowrap; }
     .tz-main table.tz-dir-table { display: block; overflow-x: auto; max-width: 100%; }
 }
+
+/* Davomat sahifasidagi «Turniket — oxirgi 10 kun» kartasi */
+.tz-kc10-kun { padding: 7px 0; border-bottom: 1px dashed var(--tzp-line); }
+.tz-kc10-kun:last-of-type { border-bottom: 0; }
+.tz-kc10-sana { font-size: 12px; font-weight: 700; color: var(--tzp-muted);
+    margin-bottom: 4px; text-transform: capitalize; }
+
+/* ===================================================== TUTOR ISH JOYI (tutor.php) */
+.tz-tut { max-width: 1100px; margin: 0 auto; padding: 14px 12px 40px; }
+.tz-tut-h1 { font-size: 20px; font-weight: 700; margin: 4px 0 2px; }
+.tz-tut-sub { font-size: 12.5px; color: #6b7280; margin-bottom: 8px; }
+.tz-tut-tanlov { margin: 4px 0 8px; font-size: 13px; }
+.tz-tut-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.tz-tut-tab { border: 1px solid #d1d5db; border-radius: 8px; padding: 6px 14px;
+  font-size: 13px; color: #111827; background: #fff; text-decoration: none; }
+.tz-tut-tab.faol { border-color: #15803d; color: #15803d; font-weight: 700;
+  background: #f0fdf4; }
+.tz-tut-tab:hover { text-decoration: none; border-color: #15803d; }
+.tz-tut-guruhlar, .tz-tut-sana { display: flex; gap: 6px; flex-wrap: wrap;
+  align-items: center; margin-bottom: 10px; }
+.tz-tut-chip { display: inline-block; border: 1px solid #d1d5db; border-radius: 6px;
+  padding: 3px 10px; font-size: 12.5px; color: #111827; background: #fff;
+  text-decoration: none; cursor: pointer; }
+.tz-tut-chip.faol { border-color: #15803d; color: #15803d; font-weight: 700;
+  background: #f0fdf4; }
+.tz-tut-chip:hover { text-decoration: none; border-color: #15803d; }
+.tz-tut-sana input[type="date"] { border: 1px solid #d1d5db; border-radius: 6px;
+  padding: 3px 8px; font-size: 13px; }
+.tz-tut-kpi { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; }
+.tz-tut-pill { display: inline-block; border-radius: 999px; padding: 2px 10px;
+  font-size: 12px; background: #f3f4f6; color: #374151; }
+.tz-tut-pill.ok { background: #dcfce7; color: #15803d; }
+.tz-tut-pill.warn { background: #fef3c7; color: #b45309; }
+.tz-tut-pill.bad { background: #fee2e2; color: #b91c1c; }
+.tz-tut-pill.xira { color: #9ca3af; }
+.tz-tut-orab { overflow-x: auto; }
+.tz-tut-jadval { border-collapse: collapse; width: 100%; font-size: 13px;
+  background: #fff; }
+.tz-tut-jadval th, .tz-tut-jadval td { border: 1px solid #e5e7eb; padding: 5px 8px;
+  text-align: center; vertical-align: top; }
+.tz-tut-jadval th { background: #f9fafb; font-weight: 600; }
+.tz-tut-jadval .chap { text-align: left; }
+.tz-tut-ism { font-weight: 600; white-space: nowrap; }
+.tz-tut-holatlar { white-space: nowrap; }
+.tz-tut-radio { display: inline-block; border: 1px solid #d1d5db; border-radius: 6px;
+  padding: 2px 8px; margin-right: 4px; font-size: 12px; cursor: pointer;
+  background: #fff; }
+.tz-tut-radio input { display: none; }
+.tz-tut-radio.faol.keldi, .tz-tut-radio.keldi:has(input:checked)
+  { border-color: #15803d; color: #15803d; background: #f0fdf4; font-weight: 700; }
+.tz-tut-radio.faol.kechikdi, .tz-tut-radio.kechikdi:has(input:checked)
+  { border-color: #b45309; color: #b45309; background: #fffbeb; font-weight: 700; }
+.tz-tut-radio.faol.kelmadi, .tz-tut-radio.kelmadi:has(input:checked)
+  { border-color: #b91c1c; color: #b91c1c; background: #fef2f2; font-weight: 700; }
+.tz-tut-radio.faol.sababli, .tz-tut-radio.sababli:has(input:checked)
+  { border-color: #1d4ed8; color: #1d4ed8; background: #eff6ff; font-weight: 700; }
+.tz-tut-jadval input[type="text"] { width: 100%; min-width: 120px;
+  border: 1px solid #e5e7eb; border-radius: 5px; padding: 2px 6px; font-size: 12px; }
+.tz-tut-amal { margin: 10px 0; }
+.tz-tut-btn { border: 0; border-radius: 8px; background: #15803d; color: #fff;
+  padding: 7px 18px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.tz-tut-btn:hover { background: #166534; }
+.tz-tut-karta { border: 1px solid #e5e7eb; border-radius: 10px; background: #fff;
+  padding: 10px 12px; margin: 12px 0; }
+.tz-tut-karta-sarl { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.tz-tut-karta textarea, .tz-tut-forma textarea { width: 100%;
+  border: 1px solid #d1d5db; border-radius: 6px; padding: 5px 8px; font-size: 13px; }
+.tz-tut-matn { font-size: 13px; white-space: normal; }
+.tz-tut-tarix summary, .tz-tut-forma summary { cursor: pointer; font-size: 12px;
+  color: #1d4ed8; list-style: none; }
+.tz-tut-suhbat { border-top: 1px dashed #e5e7eb; padding: 6px 0; font-size: 12.5px;
+  text-align: left; }
+.tz-tut-forma form { display: flex; flex-direction: column; gap: 6px; padding: 8px 0;
+  min-width: 240px; text-align: left; font-size: 12.5px; }
+.tz-tut-forma select, .tz-tut-forma input[type="date"] { border: 1px solid #d1d5db;
+  border-radius: 6px; padding: 3px 6px; font-size: 12.5px; }
+.tz-tut-dars { border-bottom: 1px dashed #f3f4f6; padding: 2px 0; font-size: 12px; }
+.tz-tut-ok { color: #15803d; }
+.tz-tut-bad { color: #b91c1c; font-weight: 700; }
+.tz-tut-warn { color: #b45309; font-weight: 700; }
+.tz-tut-xira { color: #d1d5db; }
+@media (max-width: 640px) {
+  .tz-tut { padding: 10px 6px 30px; }
+  .tz-tut-jadval { font-size: 12px; }
+  .tz-tut-radio { padding: 2px 5px; margin-right: 2px; }
+}

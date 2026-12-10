@@ -77,6 +77,29 @@ function local_targetzenit_extend_navigation(global_navigation $navigation) {
         $navigation->add_node($oq);
     }
 
+    // TUTOR ISH JOYI — sinf rahbari paneli (kunlik yo'qlama, ota-ona aloqasi,
+    // sinf jadvali, dars davomati nazorati). Shart: shu yil tutor jadvalida
+    // biriktirilgan. TRY/CATCH — jadval hali yaratilmagan bo'lsa (yangilanish
+    // yarim qolgan) butun sayt yiqilmasin (murojaat nav'idagi saboq).
+    try {
+        $tyil = \local_targetzenit\timetable::current_year();
+        if ($tyil && \local_targetzenit\tutorpanel::guruhlarim((int) $USER->id, $tyil)) {
+            $tn = navigation_node::create(
+                get_string('tut_panel', 'local_targetzenit'),
+                new moodle_url('/local/targetzenit/tutor.php'),
+                navigation_node::TYPE_CUSTOM,
+                null,
+                'tztutor',
+                new pix_icon('i/group', '')
+            );
+            $tn->showinflatnavigation = true;
+            $navigation->add_node($tn);
+        }
+    } catch (Throwable $e) {
+        debugging('local_targetzenit tutor navigatsiyasi: ' . $e->getMessage(),
+            DEBUG_DEVELOPER);
+    }
+
     // BAHOLASH — o'quv koordinatori paneli.
     //
     // Direktor panelidan OLDIN turadi: koordinator uchun kundalik kirish
@@ -180,6 +203,39 @@ function local_targetzenit_myprofile_navigation(\core_user\output\myprofile\tree
  */
 function local_targetzenit_pluginfile($course, $cm, $context, $filearea, $args,
                                       $forcedownload, array $options = []) {
+    // ICHKI CRM ISH FAYLLARI — TIZIM kontekstida (kursga bog'liq emas).
+    // Ruxsat: beruvchi, ijrochi, nazorat (zavuch+), o'quvchi ishida tutor —
+    // ish::korish_mumkin bilan AYNAN bir xil qoida.
+    if ($filearea === \local_targetzenit\ish::FILEAREA
+            || $filearea === \local_targetzenit\ish::FILEAREA_NATIJA) {
+        if ($context->contextlevel !== CONTEXT_SYSTEM) {
+            return false;
+        }
+        require_login();
+        global $USER;
+        $itemid = (int) array_shift($args);
+        if ($filearea === \local_targetzenit\ish::FILEAREA_NATIJA) {
+            $ijro = \local_targetzenit\ish::ijro_get($itemid);
+            $ishid = $ijro ? (int) $ijro->ishid : 0;
+        } else {
+            $ishid = $itemid;
+        }
+        $ish = $ishid ? \local_targetzenit\ish::get($ishid) : null;
+        if (!$ish || !\local_targetzenit\ish::korish_mumkin($ish,
+                \local_targetzenit\ish::ijrolar($ishid), (int) $USER->id)) {
+            return false;
+        }
+        $filename = array_pop($args);
+        $fs = get_file_storage();
+        $file = $fs->get_file($context->id, 'local_targetzenit', $filearea,
+            $itemid, '/', $filename);
+        if (!$file || $file->is_directory()) {
+            return false;
+        }
+        send_stored_file($file, 0, 0, true, $options);
+        return true;
+    }
+
     $ruxsatli = [
         \local_targetzenit\audio::FILEAREA,
         \local_targetzenit\material::FILEAREA,
