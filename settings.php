@@ -132,4 +132,24 @@ if ($hassiteconfig) {
         get_string('set_oynasoat', 'local_targetzenit'),
         get_string('set_oynasoat_desc', 'local_targetzenit'),
         '0', PARAM_INT));
+
+    // --- Ichki CRM: avto-bayroq qoidalari (xavotir_avto.php)
+    $settings->add(new admin_setting_heading('local_targetzenit/xvheading',
+        get_string('set_xvheading', 'local_targetzenit'), ''));
+
+    $settings->add(new admin_setting_configcheckbox('local_targetzenit/xv_avto_faol',
+        get_string('set_xvfaol', 'local_targetzenit'),
+        get_string('set_xvfaol_desc', 'local_targetzenit'), 1));
+
+    $settings->add(new admin_setting_configtext('local_targetzenit/xv_dav_kun',
+        get_string('set_xvdav', 'local_targetzenit'),
+        get_string('set_xvdav_desc', 'local_targetzenit'), '3', PARAM_INT));
+
+    $settings->add(new admin_setting_configtext('local_targetzenit/xv_baho_punkt',
+        get_string('set_xvbaho', 'local_targetzenit'),
+        get_string('set_xvbaho_desc', 'local_targetzenit'), '15', PARAM_INT));
+
+    $settings->add(new admin_setting_configtext('local_targetzenit/xv_uv_soni',
+        get_string('set_xvuv', 'local_targetzenit'),
+        get_string('set_xvuv_desc', 'local_targetzenit'), '5', PARAM_INT));
 }

@@ -5,8 +5,13 @@
 > uchun): kategoriya=`_xkat`, xavotir=`_xavotir`, ish(case)=`_xcase`,
 > qadam=`_xcase_qadam`. Kod: `classes/xavotir.php`, sahifalar
 > `xavotir_yoz.php` / `xcase.php` / `xavotirlar.php`, 360 kartada "Xavotir va
-> ishlar" bo'limi, eskalatsiya `task/xavotir_cron` (08:10). Avto-bayroq
-> qoidalari (7-bo'lim) hali yozilmagan — keyingi bosqich.
+> ishlar" bo'limi, eskalatsiya `task/xavotir_cron` (08:10).
+> **AVTO-BAYROQLAR HAM YOZILDI (2026121141)**: `classes/xavotir_avto.php` —
+> 3 qoida (dav: ketma-ket N kun kelmadi tutor_yoq'dan + sabab jadvali oqlovi;
+> baho: chorak o'rtachasi ≥X punkt tushdi term_score'dan, chorakda bir marta;
+> uv: 2 haftada ≥M bajarilmagan vazifa), parametrlar admin sozlamasida
+> (xv_avto_faol/xv_dav_kun/xv_baho_punkt/xv_uv_soni), dublikat himoya
+> (avtokod oynasi + "asossiz" 14 kun tinchligi), xavotir_cron ichida ishlaydi.
 > Manba: `ICHKI_CRM_FUNKSIYALAR.md` (MVP chegarasi va default qarorlar o'sha yerda),
 > tadqiqot: frappe-bench/apps/target_zenit/ICHKI_CRM_TADQIQOT.md.
 > Naqsh manbalari (kodda mavjud): `murojaat` (SLA/holat/qaror), `psix_case`

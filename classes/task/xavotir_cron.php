@@ -15,6 +15,10 @@ class xavotir_cron extends \core\task\scheduled_task {
     }
 
     public function execute() {
+        // Avval avto-qoidalar (yangi signal/ish ochilsin), keyin eskalatsiya.
+        foreach (\local_targetzenit\xavotir_avto::run() as $qoida => $soni) {
+            mtrace("  avto-bayroq $qoida: $soni");
+        }
         $soni = \local_targetzenit\xavotir::eskalatsiya();
         mtrace('  xavotir eskalatsiya: ' . $soni);
     }

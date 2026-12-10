@@ -5207,4 +5207,49 @@ S = {
     "bn_xv_rad_body": ("{$a->xulosa}", "{$a->xulosa}", "{$a->xulosa}"),
     "bn_xv_eskalatsiya_subject": ("Overdue case: {$a->sarlavha}", "Muddati o'tgan ish: {$a->sarlavha}", "Просроченное дело: {$a->sarlavha}"),
     "bn_xv_eskalatsiya_body": ("Deadline was {$a->muddat}", "Muddat {$a->muddat} edi", "Срок был {$a->muddat}"),
+    # --------------------------------- ichki CRM: avto-bayroqlar (4-bosqich)
+    "set_xvheading": (
+        "Internal CRM: automatic concern rules",
+        "Ichki CRM: avto-bayroq qoidalari",
+        "Внутр. CRM: автоматические сигналы",
+    ),
+    "set_xvfaol": ("Enable automatic concerns", "Avto-bayroqlarni yoqish", "Включить автосигналы"),
+    "set_xvfaol_desc": (
+        "The system raises concerns itself: consecutive absences, grade drop, missing homework",
+        "Tizim o'zi xavotir yozadi: ketma-ket kelmaslik, baho tushishi, bajarilmagan vazifalar",
+        "Система сама подаёт сигналы: пропуски подряд, падение оценок, несданные задания",
+    ),
+    "set_xvdav": ("Absence rule: consecutive days", "Davomat qoidasi: ketma-ket kunlar", "Правило посещаемости: дней подряд"),
+    "set_xvdav_desc": (
+        "Raise a concern after this many consecutive unexcused absent days (tutor attendance)",
+        "Shuncha kun ketma-ket sababsiz kelmasa xavotir yoziladi (tutor yo'qlamasidan)",
+        "Сигнал после стольких дней отсутствия без причины подряд (по журналу тьютора)",
+    ),
+    "set_xvbaho": ("Grade rule: drop in points", "Baho qoidasi: tushish punkti", "Правило оценок: падение в баллах"),
+    "set_xvbaho_desc": (
+        "Raise a concern when the term average drops by this many points vs the previous term",
+        "Chorak o'rtachasi avvalgisidan shuncha punktga tushsa xavotir yoziladi",
+        "Сигнал, если средний балл четверти упал на столько пунктов к предыдущей",
+    ),
+    "set_xvuv": ("Homework rule: missing count", "UV qoidasi: bajarilmaganlar soni", "Правило ДЗ: число несданных"),
+    "set_xvuv_desc": (
+        "Raise a concern when this many homeworks are missing over the last two weeks",
+        "So'nggi ikki haftada shuncha uy vazifasi bajarilmagan bo'lsa xavotir yoziladi",
+        "Сигнал, если за две недели не сдано столько домашних заданий",
+    ),
+    "xva_dav_matn": (
+        "Automatic rule: absent without excuse on {$a->n} consecutive marked days ({$a->sanalar}) — tutor attendance.",
+        "Avto-qoida: ketma-ket {$a->n} belgilangan kunda sababsiz kelmadi ({$a->sanalar}) — tutor yo'qlamasi.",
+        "Автоправило: отсутствует без причины {$a->n} отмеченных дня подряд ({$a->sanalar}) — журнал тьютора.",
+    ),
+    "xva_baho_matn": (
+        "Automatic rule: term average dropped from {$a->oldingi} to {$a->joriy} (−{$a->farq} points), term: {$a->chorak}.",
+        "Avto-qoida: chorak o'rtachasi {$a->oldingi} dan {$a->joriy} ga tushdi (−{$a->farq} punkt), chorak: {$a->chorak}.",
+        "Автоправило: средний балл упал с {$a->oldingi} до {$a->joriy} (−{$a->farq} пунктов), четверть: {$a->chorak}.",
+    ),
+    "xva_uv_matn": (
+        "Automatic rule: {$a->soni} homework assignments missing over the last two weeks.",
+        "Avto-qoida: so'nggi ikki haftada {$a->soni} ta uy vazifasi bajarilmagan.",
+        "Автоправило: за последние две недели не сдано {$a->soni} домашних заданий.",
+    ),
 }

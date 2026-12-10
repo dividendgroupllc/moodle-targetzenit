@@ -186,7 +186,8 @@ class xavotir {
             'matn' => $matn,
             'manba' => (string) ($d->manba ?? 'qolda'),
             'avtokod' => $d->avtokod ?? null,
-            'muallifid' => (int) $USER->id,
+            // Avto-qoidalar muallif=0 bilan yozadi (xavotir_avto.php).
+            'muallifid' => (int) ($d->muallifid ?? $USER->id),
             'caseid' => (int) $case->id,
             'holat' => 'ulandi',
             'maxfiy' => $maxfiy,
@@ -198,7 +199,7 @@ class xavotir {
             shorten_text($matn, 160), (int) $USER->id);
 
         // Mas'ulga push — muallifning o'ziga emas.
-        if ((int) $case->masuluserid !== (int) $USER->id) {
+        if ((int) $case->masuluserid !== (int) ($d->muallifid ?? $USER->id)) {
             bildirishnoma::xcase_hodisa($yangimi ? 'bn_xv_yangi' : 'bn_xv_ulandi',
                 (int) $case->masuluserid, (object) [
                     'oquvchi' => fullname($student),
