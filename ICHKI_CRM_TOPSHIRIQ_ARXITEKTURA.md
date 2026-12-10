@@ -4,7 +4,14 @@
 > 2026121110)** — jadvallar (ish/ish_ijro/ish_qadam), `classes/ish.php`
 > (matritsa+hayot sikli+fayl), `ishlarim.php` (inbox), `ish.php` (karta+
 > matritsa), `ish_yangi.php`, portal `?view=ishlar`, push 15 kalit +
-> `ish_digest` cron (08:00). Davriy majburiyatlar (9-bo'lim) hali yozilmagan.
+> `ish_digest` cron (08:00).
+> **2-bosqich (davriy majburiyatlar, 9-bo'lim) HAM YOZILDI (savepoint
+> 2026121130)**: `majburiyat` jadvali + seed (tutor yo'qlamasi 10:00 →
+> zavuch+direktor, psixolog kunligi 17:30 → zavuch), `classes/majburiyat.php`
+> (nishon/qabul, avto-tekshiruv yoqlama_guruh — tutor_yoq jadvalidan,
+> psix_kunlik — faqat sonlar), `task/majburiyat_cron` (har 30 daqiqa 06-20:
+> ochish→avto-yopish→1 soat eslatma→kechikdi + rahbarga jamlama),
+> `majburiyatlar.php` (kunlik matritsa + kodsiz boshqaruv formasi).
 > Ichki CRM endi IKKI USTUN: (1) Xavotir→Ish (o'quvchi muammosi,
 > `ICHKI_CRM_ARXITEKTURA.md`) va (2) **Topshiriq** (odamga yuklangan ish — shu
 > hujjat). Ikkalasi BITTA "Mening ishlarim" inbox'iga tushadi.

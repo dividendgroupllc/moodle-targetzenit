@@ -121,8 +121,14 @@ default:
             $hozir = ($bosh >= 0 && $oxir >= 0 && $nowmin >= $bosh && $nowmin < $oxir);
             $hw = (trim((string) $d->homework) !== '');
             // Mavzu — fakt (o'tilgan) bo'lmasa reja (KTP), ikkalasi ham yo'q bo'lsa bo'sh.
+            // QISQARTIRILADI (2026-12-10, foydalanuvchi): KTP avto-mavzusi butun
+            // dars rejasini («By the end of the lesson students will…») tutishi
+            // mumkin — ro'yxatda o'quvchiga faqat qisqa nom kerak, to'lig'i
+            // «Ko'rish» (darsim) sahifasida qoladi.
             $mavzu = (trim((string) $d->topic) !== '')
-                ? html_writer::div(format_string($d->topic), 'tz-dl-topic') : '';
+                ? html_writer::div(
+                    shorten_text(format_string($d->topic), 90),
+                    'tz-dl-topic', ['title' => format_string($d->topic)]) : '';
             echo html_writer::div(
                 html_writer::div(
                     html_writer::tag('b', $d->starttime ? s($d->starttime) : (string) $d->lessonno)

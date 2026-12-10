@@ -1036,5 +1036,29 @@
         <INDEX NAME="userid" UNIQUE="false" FIELDS="userid"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="local_targetzenit_majburiyat" COMMENT="Davriy majburiyat (hisobot): tizim o'zi kunlik/haftalik ish ochadi, avto-tekshiradi. ICHKI_CRM_TOPSHIRIQ_ARXITEKTURA.md 9-bo'lim.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="nom" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="kimgaturi" TYPE="char" LENGTH="8" NOTNULL="true" DEFAULT="rol" SEQUENCE="false" COMMENT="tutor (joriy yil tutorlari) | rol | odam"/>
+        <FIELD NAME="kimga" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="rol shortname yoki userid; tutor'da bo'sh"/>
+        <FIELD NAME="qabul" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="hisobot oluvchilar CSV: rol:tzzam,user:123"/>
+        <FIELD NAME="davr" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="har_ish_kuni" SEQUENCE="false" COMMENT="har_ish_kuni | haftalik | oylik"/>
+        <FIELD NAME="davrkun" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="haftalik: 1=Du..7=Ya; oylik: oy sanasi"/>
+        <FIELD NAME="muddatsoat" TYPE="char" LENGTH="5" NOTNULL="true" DEFAULT="18:00" SEQUENCE="false"/>
+        <FIELD NAME="tekshiruv" TYPE="char" LENGTH="8" NOTNULL="true" DEFAULT="qolda" SEQUENCE="false" COMMENT="avto | qolda"/>
+        <FIELD NAME="avtokod" TYPE="char" LENGTH="32" NOTNULL="false" SEQUENCE="false" COMMENT="yoqlama_guruh | psix_kunlik"/>
+        <FIELD NAME="faylkerak" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="faol" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="faol" UNIQUE="false" FIELDS="faol"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

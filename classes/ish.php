@@ -332,7 +332,8 @@ class ish {
         global $DB;
         $r = $DB->get_record_sql("
             SELECT ij.*, i.sarlavha, i.matn AS ishmatn, i.beruvchiid, i.muddat,
-                   i.faylkerak, i.ommaviy, i.bekor AS ishbekor, i.timecreated AS ishvaqti
+                   i.faylkerak, i.ommaviy, i.bekor AS ishbekor, i.timecreated AS ishvaqti,
+                   i.manbaturi, i.manbaid
               FROM {local_targetzenit_ish_ijro} ij
               JOIN {local_targetzenit_ish} i ON i.id = ij.ishid
              WHERE ij.id = :id", ['id' => $ijroid]);
@@ -436,11 +437,13 @@ class ish {
             throw new \moodle_exception('error', 'local_targetzenit', '',
                 get_string('ii_err_faylkerak', 'local_targetzenit'));
         }
-        if ($ijro->rejim === 'ozim') {
-            // O'z eslatmasi — tasdiq bosqichisiz to'g'ridan yopiladi.
-            self::otish($ijro, ['jarayonda'], 'yopiq',
+        if ($ijro->rejim === 'ozim' || ($ijro->manbaturi ?? '') === 'majburiyat') {
+            // O'z eslatmasi va DAVRIY MAJBURIYAT — tasdiq bosqichisiz yopiladi
+            // (majburiyatda rahbar matritsani ko'radi, tasdiq ortiqcha — 9.2/4).
+            self::otish($ijro, ['yangi', 'korildi', 'jarayonda'], 'yopiq',
                 ['bajarildivaqti' => time(), 'yopilganvaqti' => time()]);
-            self::qadam((int) $ijro->id, 'holat', 'bajarildi', $userid);
+            self::qadam((int) $ijro->id, 'holat',
+                'bajarildi' . ($izoh !== '' ? ': ' . $izoh : ''), $userid);
             return;
         }
         self::otish($ijro, ['jarayonda', 'korildi', 'yangi'], 'bajarildi',

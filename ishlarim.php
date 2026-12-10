@@ -74,6 +74,11 @@ foreach ($tablar as $kod => $kalit) {
     $chip .= html_writer::link($u(['tab' => $kod, 'holat' => $holat]), $t($kalit),
         ['class' => 'tz-dir-tab' . ($tab === $kod ? ' tz-on' : '')]);
 }
+if (ish::hammasi_mumkin($men)) {
+    // Davriy majburiyatlar matritsasi — alohida rahbar sahifasi.
+    $chip .= html_writer::link(new moodle_url('/local/targetzenit/majburiyatlar.php'),
+        $t('maj_panel'), ['class' => 'tz-dir-tab']);
+}
 echo html_writer::div($chip, 'tz-dir-tabs');
 
 // ---- holat filtri

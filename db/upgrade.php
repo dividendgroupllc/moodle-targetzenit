@@ -1824,6 +1824,56 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121120, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026121130) {
+
+        // ====== ICHKI CRM: DAVRIY MAJBURIYATLAR (2026-12-10)
+        // Kunlik/haftalik hisobotlar: tizim o'zi ish ochadi va avto-tekshiradi
+        // (tutor yo'qlamasi, psixolog kunligi) — 9-bo'lim. Jadval ta'rifi
+        // INLINE (install.xml upgrade'da yuklanmaydi).
+        $t = new xmldb_table('local_targetzenit_majburiyat');
+        $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $t->add_field('nom', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('kimgaturi', XMLDB_TYPE_CHAR, '8', null, XMLDB_NOTNULL, null, 'rol');
+        $t->add_field('kimga', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $t->add_field('qabul', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('davr', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'har_ish_kuni');
+        $t->add_field('davrkun', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('muddatsoat', XMLDB_TYPE_CHAR, '5', null, XMLDB_NOTNULL, null, '18:00');
+        $t->add_field('tekshiruv', XMLDB_TYPE_CHAR, '8', null, XMLDB_NOTNULL, null, 'qolda');
+        $t->add_field('avtokod', XMLDB_TYPE_CHAR, '32', null, null, null, null);
+        $t->add_field('faylkerak', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('faol', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '1');
+        $t->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $t->add_index('faol', XMLDB_INDEX_NOTUNIQUE, ['faol']);
+        if (!$dbman->table_exists($t)) {
+            $dbman->create_table($t);
+        }
+
+        // Ikki standart majburiyat (tutor yo'qlamasi, psixolog kunligi) —
+        // TRY/CATCH SHART: qulaylik qadami migratsiyani yiqitmasin.
+        try {
+            \local_targetzenit\majburiyat::seed();
+        } catch (\Throwable $e) {
+            mtrace('  OGOHLANTIRISH: majburiyat seed o\'tmadi — ' . $e->getMessage());
+        }
+
+        upgrade_plugin_savepoint(true, 2026121130, 'local', 'targetzenit');
+    }
+
+    if ($oldversion < 2026121131) {
+        // push_tolov funksiyasini Frappe servisiga biriktirish — yangi WS
+        // funksiya har doim sinxronla bilan keladi (2026121120 blokida esdan
+        // chiqqan edi, lokal sinov accessexception bilan ushladi).
+        try {
+            \local_targetzenit\servis::sinxronla();
+        } catch (\Throwable $e) {
+            debugging('servis sinxronla: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+        upgrade_plugin_savepoint(true, 2026121131, 'local', 'targetzenit');
+    }
+
     return true;
 }
 

@@ -57,6 +57,17 @@ $tasks = [
         'dayofweek' => '*',
     ],
     [
+        // Har 30 daqiqada (06:00-20:00) — davriy majburiyatlar: ochish,
+        // avto-tekshirib yopish, 1 soat qolganda eslatma, kechikdi pushlari.
+        'classname' => 'local_targetzenit\\task\\majburiyat_cron',
+        'blocking' => 0,
+        'minute' => '*/30',
+        'hour' => '6-20',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
+    [
         // Har kuni 08:00 (server vaqti) — ichki CRM ish eslatmalari:
         // kechikdi/o'qilmadi bir martalik pushlar + kunlik jamlama.
         'classname' => 'local_targetzenit\\task\\ish_digest',
