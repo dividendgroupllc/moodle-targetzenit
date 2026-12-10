@@ -21,9 +21,11 @@ use local_targetzenit\turniket;
 
 require_login();
 $ctx = context_system::instance();
-// Bu portal o'quvchining O'Z ma'lumotini ($USER) ko'rsatadi — xodim bo'lsa
-// o'z ish portaliga yo'naltiramiz (bu sahifada ko'radigan narsasi yo'q).
-if (!\local_targetzenit\output\maket::oquvchimi()) {
+// Bu portal o'quvchining ma'lumotini ko'rsatadi: o'quvchining O'ZI ($USER)
+// yoki OTA-ONA (Guardian akkaunti — tanlangan FARZAND ma'lumoti). Xodim
+// bo'lsa o'z ish portaliga yo'naltiramiz.
+$otami = \local_targetzenit\ota::otami();
+if (!$otami && !\local_targetzenit\output\maket::oquvchimi()) {
     redirect(new moodle_url('/local/targetzenit/bosh.php'));
 }
 
@@ -38,6 +40,12 @@ $PAGE->requires->css('/local/targetzenit/styles.css');
 
 $year = timetable::current_year();
 $uid = (int) $USER->id;
+// Ota-ona: barcha ma'lumot TANLANGAN FARZAND bo'yicha (sessiyada turadi,
+// ?farzand=ID bilan almashtiriladi — tanlagich chiplar pastda chiziladi).
+if ($otami) {
+    $uid = \local_targetzenit\ota::joriy((int) $USER->id,
+        optional_param('farzand', 0, PARAM_INT));
+}
 
 // --------------------------------------------------- yordamchi: chorak tanlash
 $terms = array_values(timetable::terms($year));
@@ -71,6 +79,17 @@ $katak = function ($it) {
 maket::boshla($view);
 // O'qituvchi paneli o'lchamida — keng monitor­da gorizontal yoyilib ketmasin.
 echo html_writer::start_div('tz-oqp', ['style' => 'max-width:1180px;margin:0 auto']);
+
+if ($otami) {
+    if (!$uid) {
+        // Farzand akkauntlari hali ochilmagan (ertalabki sinxrondan oldin).
+        echo html_writer::div($t('ota_farzand_yoq'), 'tz-mur-ogoh');
+        echo html_writer::end_div();
+        maket::tugat();
+        exit;
+    }
+    echo \local_targetzenit\ota::tanlagich((int) $USER->id, $uid, $PAGE->url);
+}
 
 switch ($view) {
 
@@ -141,7 +160,10 @@ default:
                     . $mavzu, 'tzp-what')
                 . ($hw ? html_writer::tag('span', $t('oq_hw_given'),
                     ['class' => 'tz-pill tz-pill-a']) : '')
-                . html_writer::link($darsurl($d), $t('oq_view'), ['class' => 'tzp-btn']),
+                // Ota-onaga dars sahifasi havolasi chizilmaydi (darsim
+                // o'quvchi akkauntiga mo'ljallangan — yozilish tekshiradi).
+                . ($otami ? '' : html_writer::link($darsurl($d), $t('oq_view'),
+                    ['class' => 'tzp-btn'])),
                 'tzp-lesson' . ($hozir ? ' tzp-now' : ''));
         }
     }
@@ -194,7 +216,8 @@ default:
             echo html_writer::end_div();
         }
         echo html_writer::div(html_writer::link(
-            new moodle_url('/local/targetzenit/kirdi_chiqdi.php'),
+            new moodle_url('/local/targetzenit/kirdi_chiqdi.php',
+                $otami ? ['userid' => $uid] : []),
             $t('oq_kc_all') . ' →'), 'tzp-sub');
         echo html_writer::end_div();
     }
@@ -240,7 +263,8 @@ default:
     } else {
         foreach ($bugbaho as $d) {
             echo html_writer::div(
-                html_writer::link($darsurl($d), format_string($d->subjectname))
+                ($otami ? format_string($d->subjectname)
+                    : html_writer::link($darsurl($d), format_string($d->subjectname)))
                 . html_writer::tag('span', $katak($d)), 'tz-kv');
         }
     }
@@ -296,17 +320,95 @@ case 'baho':
     if (!isset($terms[$termidx])) {
         $termidx = $joriy_term();
     }
+    // Ikki rejim (2026-12-10, foydalanuvchi): «Fanlar» — chorak jadvali,
+    // «Kunlar» — kundalik lenta («9-dekabrda nima oldi?» savoliga javob).
+    $rejim = optional_param('rejim', 'fan', PARAM_ALPHA);
+    if ($rejim !== 'kun') {
+        $rejim = 'fan';
+    }
+    $rurl = fn(string $r, int $ti) => new moodle_url(
+        '/local/targetzenit/oquvchi_portal.php',
+        ['view' => 'baho', 'term' => $ti, 'rejim' => $r]);
+    echo html_writer::div(
+        html_writer::link($rurl('fan', $termidx), $t('oq_baho_fan_rejim'),
+            ['class' => 'tz-vtab' . ($rejim === 'fan' ? ' tz-on' : '')])
+        . html_writer::link($rurl('kun', $termidx), $t('oq_baho_kun_rejim'),
+            ['class' => 'tz-vtab' . ($rejim === 'kun' ? ' tz-on' : '')]),
+        'tz-vtabs', ['style' => 'margin-bottom:10px']);
     // Chorak tanlagich (chiplar).
     if ($terms) {
         $chips = '';
         foreach ($terms as $i => $tm) {
             $chips .= html_writer::link(
                 new moodle_url('/local/targetzenit/oquvchi_portal.php',
-                    ['view' => 'baho', 'term' => $i]),
+                    ['view' => 'baho', 'term' => $i, 'rejim' => $rejim]),
                 s($tm->name), ['class' => 'tz-dir-chip' . ($i === $termidx ? ' tz-on' : '')]);
         }
         echo html_writer::div($t('oq_term') . ': ' . $chips, 'tz-mur-filtr');
     }
+
+    // ---------------- KUNLAR REJIMI: kundalik lenta
+    if ($rejim === 'kun') {
+        echo html_writer::div($t('oq_baho_kun_sub'), 'tzp-sub');
+        $term = $terms[$termidx] ?? null;
+        $lenta = $term
+            ? student_view::baholar_kunlik($uid, $term->startdate, $term->enddate) : [];
+        if (!$lenta) {
+            echo html_writer::div($t('mg_nogrades'), 'tz-dir-none');
+            break;
+        }
+        $attinfo = [
+            'absent' => [$t('att_absent'), 'tz-pill-r'],
+            'late' => [$t('att_late'), 'tz-pill-a'],
+            'excused' => [$t('att_excused'), ''],
+        ];
+        $kunlar = [];
+        foreach ($lenta as $r) {
+            $kunlar[$r->lessondate][] = $r;
+        }
+        foreach ($kunlar as $sana => $qatorlar) {
+            echo html_writer::start_div('tzp-card');
+            echo html_writer::div(
+                userdate(strtotime($sana), '%d-%B, %A'), 'tzp-h3');
+            foreach ($qatorlar as $r) {
+                $ong = '';
+                if ($r->grade !== null && $r->grade !== '') {
+                    $g = (int) $r->grade;
+                    $ong .= html_writer::tag('span', s($r->grade),
+                        ['class' => 'tz-g tz-g-'
+                            . ($g >= 4 ? 'ok' : ($g >= 3 ? 'mid' : 'low'))]);
+                }
+                if ($r->hwgrade !== null && (int) $r->hwgrade > 0) {
+                    $hg = (int) $r->hwgrade;
+                    $ong .= ' ' . html_writer::tag('span',
+                        $t('oq_uv_qisqa') . ': ' . $hg,
+                        ['class' => 'tz-pill '
+                            . ($hg >= 4 ? 'tz-pill-g' : ($hg >= 3 ? 'tz-pill-a' : 'tz-pill-r'))]);
+                }
+                if (($r->attendance ?? 'present') !== 'present'
+                        && isset($attinfo[$r->attendance])) {
+                    [$lab, $cls] = $attinfo[$r->attendance];
+                    $ong .= ' ' . html_writer::tag('span', $lab,
+                        ['class' => 'tz-pill ' . $cls]);
+                }
+                $izoh = trim((string) $r->comment);
+                echo html_writer::div(
+                    html_writer::tag('span',
+                        html_writer::tag('b', format_string($r->coursename))
+                        . (trim((string) $r->topic) !== ''
+                            ? html_writer::tag('small',
+                                ' · ' . shorten_text(format_string($r->topic), 60),
+                                ['class' => 'tzp-sub']) : '')
+                        . ($izoh !== ''
+                            ? html_writer::tag('small', ' · ' . s($izoh),
+                                ['class' => 'tzp-sub']) : ''))
+                    . html_writer::tag('b', $ong), 'tz-kv');
+            }
+            echo html_writer::end_div();
+        }
+        break;
+    }
+
     echo html_writer::div($t('oq_baho_sub'), 'tzp-sub');
     echo html_writer::div($t('oq_baho_note'), 'tzp-note');
     $term = $terms[$termidx] ?? null;
@@ -573,7 +675,8 @@ case 'davomat':
                 . html_writer::div($chips, 'tz-kcmini'), 'tz-kc10-kun');
         }
         echo html_writer::div(html_writer::link(
-            new moodle_url('/local/targetzenit/kirdi_chiqdi.php'),
+            new moodle_url('/local/targetzenit/kirdi_chiqdi.php',
+                $otami ? ['userid' => $uid] : []),
             $t('oq_kc_all') . ' →'), 'tzp-sub');
         echo html_writer::end_div();
     }
@@ -646,7 +749,7 @@ case 'vaz':
             html_writer::tag('b', format_string($h->coursename)) . ' ' . $badge, 'tzp-h3')
             . html_writer::div(format_text((string) $h->homework, FORMAT_PLAIN), 'tz-dl-topic')
             . html_writer::div($meta, 'tzp-sub');
-        if (!empty($h->assigncmid) && $h->hwgrade === null) {
+        if (!$otami && !empty($h->assigncmid) && $h->hwgrade === null) {
             // Topshirish endi PORTAL ICHIDA — darsim sahifasidagi yuklash
             // bloki (standart assign sahifasiga chiqib ketilmaydi).
             $card .= html_writer::link(new moodle_url('/local/targetzenit/darsim.php',
@@ -811,7 +914,7 @@ case 'imt':
         // o'quvchiga KO'RINADIGAN bo'lsagina (uservisible: o'qituvchi hali
         // yashirgan yoki muddati ochilmagan modulga tugma chiqmaydi).
         $ochiq = '';
-        if ($e->shakli !== 'qogoz' && !empty($e->quizcmid)) {
+        if (!$otami && $e->shakli !== 'qogoz' && !empty($e->quizcmid)) {
             try {
                 $cmlar = get_fast_modinfo((int) $e->sittingcourseid, $uid)->cms;
                 $cm = $cmlar[(int) $e->quizcmid] ?? null;
@@ -966,7 +1069,8 @@ case 'tolov':
     $pdfbor = \local_targetzenit\tolov::pdf_fayl($uid) !== null;
     echo html_writer::start_div('tz-tolov-bar');
     if ($pdfbor) {
-        echo html_writer::link(new moodle_url('/local/targetzenit/tolov_pdf.php'),
+        echo html_writer::link(new moodle_url('/local/targetzenit/tolov_pdf.php',
+            $otami ? ['userid' => $uid] : []),
             '⬇ ' . $t('oq_tolov_pdf'), ['class' => 'tzp-btn tzp-btn-pri']);
     }
     echo html_writer::tag('span',

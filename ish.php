@@ -1,11 +1,9 @@
 <?php
-// ISH KARTASI — bitta topshiriq, CRM record maketi (2026-12-10 qayta dizayn).
+// ISH KARTASI — CRM record (tzc dizayn-tizimi, namuna 8e51c3e5 ko'chirmasi).
 //
-// "Hammasi bir qarashda": tepa karta (sarlavha+holat stepper), ikki ustunli
-// tana — CHAPDA kim-kimga/muddat/fayllar (HubSpot record chap paneli naqshi),
-// O'NGDA topshiriq matni + xronologiya timeline; PASTDA yopishqoq amallar
-// paneli (asosiy tugma doim ko'z oldida). Ommaviy ishni beruvchi ochsa —
-// ijrochilar matritsasi. ICHKI_CRM_TOPSHIRIQ_ARXITEKTURA.md.
+// Tepada sarlavha+holat pilllari+stepper; ikki ustun: CHAPDA kim-kimga/
+// muddat/fayllar, O'NGDA topshiriq matni + timeline; PASTDA yopishqoq
+// amallar paneli. Ommaviy ishni beruvchi ochsa — ijrochilar matritsasi.
 
 require(__DIR__ . '/../../config.php');
 
@@ -96,7 +94,6 @@ if ($amal !== '' && confirm_sesskey()) {
             ish::izoh($ijro, $men, required_param('matn', PARAM_TEXT));
             break;
         case 'fayl':
-            // Beruvchi — topshiriq fayli; ijrochi — natija fayli.
             if ($beruvchimi) {
                 $xatolar = ish::fayl_yukla(ish::FILEAREA, $ishid, $men);
             } else if ($ijrochimi) {
@@ -122,131 +119,127 @@ if ($amal !== '' && confirm_sesskey()) {
 }
 
 // ---------------------------------------------------------------- CHIZISH
+shell::setup($PAGE, $t('ii_karta'));
+echo $OUTPUT->header();
 if ($oquvchimi) {
-    shell::setup($PAGE, $t('ii_karta'));
-    echo $OUTPUT->header();
     shell::plain_start($t('ii_karta'), '',
         html_writer::link(new moodle_url('/local/targetzenit/oquvchi_portal.php',
             ['view' => 'ishlar']), '← ' . $t('ii_portalga'), ['class' => 'tz-dir-chip']));
 } else {
-    shell::setup($PAGE, $t('ii_karta'));
-    echo $OUTPUT->header();
     shell::start_menu('ishlarim', $t('ii_karta'), '',
         html_writer::link(new moodle_url('/local/targetzenit/ishlarim.php'),
             '← ' . $t('ii_panel'), ['class' => 'tz-dir-chip']),
         shell::ish_menu());
 }
 
-echo html_writer::start_div('tz-mur tz-ish');
+echo html_writer::empty_tag('link', ['rel' => 'stylesheet',
+    'href' => 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap']);
+echo html_writer::start_div('tzc');
 
 $ismlar = ish::ismlar(array_merge([(int) $i->beruvchiid],
     array_map(fn($x) => (int) $x->ijrochiid, $ijrolar)));
-$pill = fn(string $matn, string $cls = '') => html_writer::tag('span', s($matn),
-    ['class' => 'tz-mur-pill' . ($cls ? ' ' . $cls : '')]);
+$pill = fn(string $matn, string $tur) => html_writer::tag('span', s($matn),
+    ['class' => 'tzc-pill tzc-p-' . $tur]);
 $ava = fn(string $ism) => html_writer::tag('span',
     s(core_text::strtoupper(core_text::substr(trim($ism), 0, 1))),
-    ['class' => 'tz-ish-ava tz-ish-ava-s']);
+    ['class' => 'tzc-ava s']);
 
-// ---- sarlavha kartasi: nom + holat pilllari + stepper
+// ---- bosh karta: sarlavha + pilllar + stepper
 $kechikdi = $ijro
     ? in_array($ijro->holat, ['yangi', 'korildi', 'jarayonda'], true) && (int) $i->muddat < time()
     : (int) $i->muddat < time();
 $pills = '';
 if ($ijro) {
-    $pills .= $pill($t(ish::holat_kaliti($ijro->holat)),
-        $ijro->holat === 'yopiq' ? 'tz-mur-p-ok'
-            : ($ijro->holat === 'bajarildi' ? 'tz-mur-p-warn' : ''));
+    $pills .= $ijro->holat === 'yopiq' ? $pill($t('ii_h_yopiq'), 'ok')
+        : ($ijro->holat === 'bajarildi' ? $pill($t('ii_h_bajarildi'), 'warn')
+        : ($ijro->holat === 'jarayonda' ? $pill($t('ii_h_jarayonda'), 'info')
+        : $pill($t(ish::holat_kaliti($ijro->holat)), 'x')));
     $pills .= $pill($t($ijro->rejim === 'sorov' ? 'ii_sorov'
-        : ($ijro->rejim === 'ozim' ? 'ii_ozim' : 'ii_buyruq')));
+        : ($ijro->rejim === 'ozim' ? 'ii_ozim' : 'ii_buyruq')), 'x');
     if ((int) $ijro->qaytarishsoni) {
-        $pills .= $pill($t('ii_qaytarilgan', (int) $ijro->qaytarishsoni), 'tz-mur-p-warn');
+        $pills .= $pill($t('ii_qaytarilgan', (int) $ijro->qaytarishsoni), 'warn');
     }
 }
 if ($kechikdi) {
-    $pills .= $pill($t('ii_f_kechikkan'), 'tz-mur-p-bad');
+    $pills .= $pill($t('ii_f_kechikkan'), 'bad');
 }
 if (!empty($i->faylkerak)) {
-    $pills .= $pill($t('ii_faylkerak_qisqa'));
+    $pills .= $pill($t('ii_faylkerak_qisqa'), 'x');
 }
 
-// Holat-stepper: oqimning qayeridamiz (faqat bitta ijro ko'rinishida).
 $stepper = '';
 if ($ijro) {
     $oqim = ['yangi', 'jarayonda', 'bajarildi', 'yopiq'];
     $joriy = $ijro->holat === 'korildi' ? 'yangi' : $ijro->holat;
     $idx = array_search($joriy, $oqim, true);
     if ($idx === false) {
-        // rad/bekor — yakuniga qizil belgi bilan
         $idx = 3;
-        $oqim[3] = $ijro->holat;
+        $oqim[3] = $ijro->holat;   // rad/bekor — yakunda qizil
     }
     foreach ($oqim as $k => $kod) {
-        $cls = $k < $idx ? 'tz-ish-st-otdi' : ($k === $idx ? 'tz-ish-st-joriy' : '');
+        $cls = $k < $idx ? ' otdi' : ($k === $idx ? ' joriy' : '');
         if (in_array($kod, ['rad', 'bekor'], true)) {
-            $cls .= ' tz-ish-st-bad';
+            $cls .= ' xato';
         }
         $stepper .= html_writer::tag('span',
             html_writer::tag('i', $k < $idx ? '✓' : (string) ($k + 1))
             . html_writer::tag('b', $t(ish::holat_kaliti($kod))),
-            ['class' => 'tz-ish-st ' . $cls]);
+            ['class' => 'tzc-st' . $cls]);
     }
-    $stepper = html_writer::div($stepper, 'tz-ish-stepper');
+    $stepper = html_writer::div($stepper, 'tzc-steps');
 }
 
 echo html_writer::div(
-    html_writer::div(s($i->sarlavha), 'tz-mur-ism tz-ish-h1')
-    . html_writer::div($pills, 'tz-mur-pills')
+    html_writer::tag('h2', s($i->sarlavha))
+    . html_writer::div($pills, 'tzc-pills')
     . $stepper,
-    'tz-mur-blok tz-ish-bosh');
+    'tzc-head');
 
-// ---- yordamchi: fayl bloki (ro'yxat + yuklash/o'chirish formasi)
+// ---- yordamchi: fayl bloki (tzc-fayl qatorlari + qo'shish)
 $fayl_blok = function (string $area, int $itemid, bool $yuklay, bool $ochiray,
                        string $sarlavha) use ($t, $qayt, $men) {
     $fayllar = ish::fayllar($area, $itemid);
     $ichi = '';
     foreach ($fayllar as $f) {
-        $qator = html_writer::link(ish::fayl_url($f), s($f->get_filename()),
-            ['class' => 'tz-ish-fayl'])
-            . html_writer::tag('span',
-                ' · ' . display_size($f->get_filesize()), ['class' => 'tz-dir-sub']);
+        $qator = html_writer::link(ish::fayl_url($f), s($f->get_filename()))
+            . html_writer::tag('span', display_size($f->get_filesize()),
+                ['class' => 'tzc-sub']);
         if ($ochiray && (int) $f->get_userid() === $men) {
-            $qator .= html_writer::start_tag('form',
-                ['method' => 'post', 'style' => 'display:inline;margin-left:auto']);
+            $forma = html_writer::start_tag('form', ['method' => 'post']);
             foreach (['sesskey' => sesskey(), 'amal' => 'faylochir', 'area' => $area,
                       'f' => $f->get_filename()] + $qayt->params() as $k => $v) {
-                $qator .= html_writer::empty_tag('input',
+                $forma .= html_writer::empty_tag('input',
                     ['type' => 'hidden', 'name' => $k, 'value' => $v]);
             }
-            $qator .= html_writer::tag('button', '✕',
-                ['type' => 'submit', 'class' => 'tz-dir-chip',
-                 'title' => $t('ii_fayl_ochir')]);
-            $qator .= html_writer::end_tag('form');
+            $forma .= html_writer::tag('button', '✕',
+                ['type' => 'submit', 'class' => 'x', 'title' => $t('ii_fayl_ochir')]);
+            $forma .= html_writer::end_tag('form');
+            $qator .= $forma;
         }
-        $ichi .= html_writer::div($qator, 'tz-ish-faylqator');
+        $ichi .= html_writer::div($qator, 'tzc-fayl');
     }
     if (!$fayllar) {
-        $ichi .= html_writer::div($t('ii_fayl_yoq'), 'tz-dir-sub');
+        $ichi .= html_writer::div($t('ii_fayl_yoq'), 'tzc-sub');
     }
     if ($yuklay && count($fayllar) < ish::MAX_FAYL) {
         $form = html_writer::start_tag('form', ['method' => 'post',
-            'enctype' => 'multipart/form-data', 'class' => 'tz-ish-faylform']);
+            'enctype' => 'multipart/form-data']);
         foreach (['sesskey' => sesskey(), 'amal' => 'fayl'] + $qayt->params() as $k => $v) {
             $form .= html_writer::empty_tag('input',
                 ['type' => 'hidden', 'name' => $k, 'value' => $v]);
         }
         $form .= html_writer::tag('label',
-            html_writer::empty_tag('input', ['type' => 'file',
-                'name' => 'fayllar[]', 'multiple' => 'multiple',
-                'onchange' => 'this.form.submit()'])
+            html_writer::empty_tag('input', ['type' => 'file', 'name' => 'fayllar[]',
+                'multiple' => 'multiple', 'onchange' => 'this.form.submit()'])
             . '📎 ' . $t('ii_fayl_tanla'),
-            ['class' => 'tz-ish-fayl-knopka']);
+            ['class' => 'tzc-qoshish']);
         $form .= html_writer::tag('noscript', html_writer::tag('button',
-            $t('ii_fayl_yukla'), ['type' => 'submit', 'class' => 'tz-fb-csend']));
+            $t('ii_fayl_yukla'), ['type' => 'submit', 'class' => 'tzc-btn']));
         $form .= html_writer::end_tag('form');
         $ichi .= $form;
     }
     return html_writer::div(
-        html_writer::div($sarlavha, 'tz-ish-l') . $ichi, 'tz-ish-meta-blok');
+        html_writer::div($sarlavha, 'tzc-l') . $ichi, 'tzc-blok');
 };
 
 $ish_ochiq = false;
@@ -266,57 +259,55 @@ if (!$ijro) {
         if ($x->holat === 'yopiq') {
             $yopiqlar++;
         }
+        $hp = $x->holat === 'yopiq' ? $pill($t('ii_h_yopiq'), 'ok')
+            : ($x->holat === 'bajarildi' ? $pill($t('ii_h_bajarildi'), 'warn')
+            : $pill($t(ish::holat_kaliti($x->holat)), 'x'));
         $qatorlar .= html_writer::tag('tr',
-            html_writer::tag('td',
-                $ava($ismlar[(int) $x->ijrochiid] ?? '—') . ' '
+            html_writer::tag('td', $ava($ismlar[(int) $x->ijrochiid] ?? '—') . ' '
                 . s($ismlar[(int) $x->ijrochiid] ?? '—'))
-            . html_writer::tag('td', $pill($t(ish::holat_kaliti($x->holat)),
-                $x->holat === 'yopiq' ? 'tz-mur-p-ok'
-                    : ($x->holat === 'bajarildi' ? 'tz-mur-p-warn' : 'tz-mur-p-x')))
+            . html_writer::tag('td', $hp)
             . html_writer::tag('td', (int) $x->korildivaqti
                 ? ish::sana((int) $x->korildivaqti)
-                : html_writer::tag('span', $t('ii_okilmagan'), ['class' => 'tz-dir-t-neg']))
+                : html_writer::tag('span', $t('ii_okilmagan'), ['class' => 'tzc-pill tzc-p-bad']))
             . html_writer::tag('td', $och && (int) $i->muddat < time()
-                ? html_writer::tag('span', $t('ii_f_kechikkan'), ['class' => 'tz-dir-t-neg'])
-                : '')
+                ? $pill($t('ii_f_kechikkan'), 'bad') : '')
             . html_writer::tag('td', html_writer::link(
                 new moodle_url('/local/targetzenit/ish.php',
                     ['id' => $ishid, 'ijro' => (int) $x->id]),
-                $t('ii_ochish'), ['class' => 'tz-dir-chip'])));
+                $t('ii_ochish') . ' ›', ['class' => 'tzc-btn'])));
     }
     $foiz = count($ijrolar) ? round($yopiqlar / count($ijrolar) * 100) : 0;
-
-    echo html_writer::start_div('tz-ish-rec');
-    echo html_writer::start_div('tz-ish-rec-meta');
-    echo html_writer::div(
-        html_writer::div($t('ii_kimdan'), 'tz-ish-l')
-        . html_writer::div($ava($ismlar[(int) $i->beruvchiid] ?? '—') . ' '
-            . s($ismlar[(int) $i->beruvchiid] ?? '—'), 'tz-ish-v'),
-        'tz-ish-meta-blok');
     [$mb, $mcls] = ish::muddat_badge((int) $i->muddat, $ish_ochiq);
+
+    echo html_writer::start_div('tzc-rec');
+    echo html_writer::start_div('tzc-meta');
     echo html_writer::div(
-        html_writer::div($t('ii_muddat'), 'tz-ish-l')
+        html_writer::div($t('ii_kimdan'), 'tzc-l')
+        . html_writer::div($ava($ismlar[(int) $i->beruvchiid] ?? '—') . ' '
+            . s($ismlar[(int) $i->beruvchiid] ?? '—'), 'tzc-v')
+        . html_writer::div($t('ii_muddat'), 'tzc-l')
         . html_writer::div(ish::sana((int) $i->muddat) . ' '
-            . html_writer::tag('span', s($mb),
-                ['class' => 'tz-ish-muddat tz-ish-m-' . ($mcls ?: 'x')]), 'tz-ish-v'),
-        'tz-ish-meta-blok');
+            . $pill($mb, $mcls ?: 'x'), 'tzc-v')
+        . html_writer::div($t('ii_berilgan'), 'tzc-l')
+        . html_writer::div(ish::sana((int) $i->timecreated), 'tzc-v'),
+        'tzc-blok');
     echo $fayl_blok(ish::FILEAREA, $ishid, $beruvchimi && $ish_ochiq,
         $beruvchimi && $ish_ochiq, $t('ii_fayllar_topshiriq'));
     echo html_writer::end_div();
 
-    echo html_writer::start_div('tz-ish-rec-main');
+    echo html_writer::start_div('tzc-main');
     if ($i->matn !== '') {
         echo html_writer::div(
-            html_writer::div($t('ii_nima'), 'tz-ish-l')
-            . html_writer::div(format_text($i->matn, FORMAT_PLAIN), 'tz-mur-quote'),
-            'tz-ish-meta-blok');
+            html_writer::div($t('ii_nima'), 'tzc-l')
+            . html_writer::div(format_text($i->matn, FORMAT_PLAIN), 'tzc-matn'),
+            'tzc-blok');
     }
     echo html_writer::div(
-        html_writer::div($t('ii_ijrochilar', count($ijrolar))
-            . html_writer::tag('span', $yopiqlar . '/' . count($ijrolar), ['class' => 'tz-ish-soni-pill']),
-            'tz-ish-l')
+        html_writer::div($t('ii_ijrochilar', count($ijrolar)) . ' '
+            . html_writer::tag('span', $yopiqlar . '/' . count($ijrolar),
+                ['class' => 'tzc-pill tzc-p-' . ($foiz === 100 ? 'ok' : 'x')]), 'tzc-l')
         . html_writer::div(html_writer::tag('i', '', ['style' => 'width:' . $foiz . '%']),
-            'tz-ish-progress')
+            'tzc-prog')
         . html_writer::div(html_writer::tag('table',
             html_writer::tag('thead', html_writer::tag('tr',
                 html_writer::tag('th', $t('ii_kimga'))
@@ -324,13 +315,13 @@ if (!$ijro) {
                 . html_writer::tag('th', $t('ii_korilgan'))
                 . html_writer::tag('th', '')
                 . html_writer::tag('th', '')))
-            . html_writer::tag('tbody', $qatorlar),
-            ['class' => 'tz-dir-table']), 'tz-dir-tablewrap'),
-        'tz-ish-meta-blok');
+            . html_writer::tag('tbody', $qatorlar), ['class' => 'tzc-tbl']),
+            'tzc-tblwrap'),
+        'tzc-blok');
     echo html_writer::end_div();
-    echo html_writer::end_div();   // tz-ish-rec
+    echo html_writer::end_div();   // tzc-rec
 
-    echo html_writer::end_div();
+    echo html_writer::end_div();   // .tzc
     $oquvchimi ? shell::plain_end() : shell::end();
     echo $OUTPUT->footer();
     exit;
@@ -340,81 +331,62 @@ if (!$ijro) {
 $tasdiqchi = $men === (int) ($ijro->tasdiqlovchiid ?: $i->beruvchiid)
     || $beruvchimi || $nazoratchi;
 $ochiq_holat = in_array($ijro->holat, ['yangi', 'korildi', 'jarayonda'], true);
-
-echo html_writer::start_div('tz-ish-rec');
-
-// =============== CHAP USTUN: kim-kimga, muddat, fayllar (record meta)
-echo html_writer::start_div('tz-ish-rec-meta');
-
-echo html_writer::div(
-    html_writer::div($t('ii_kimdan'), 'tz-ish-l')
-    . html_writer::div($ava($ismlar[(int) $i->beruvchiid] ?? '—') . ' '
-        . s($ismlar[(int) $i->beruvchiid] ?? '—'), 'tz-ish-v'),
-    'tz-ish-meta-blok');
-
+[$mb, $mcls] = ish::muddat_badge((int) $i->muddat, $ochiq_holat);
 $sinf = $ijro->ijrochituri === 'oquvchi' ? ish::oquvchi_sinfi((int) $ijro->ijrochiid) : '';
+
+echo html_writer::start_div('tzc-rec');
+
+// --- CHAP: meta
+echo html_writer::start_div('tzc-meta');
 echo html_writer::div(
-    html_writer::div($t('ii_kimga'), 'tz-ish-l')
+    html_writer::div($t('ii_kimdan'), 'tzc-l')
+    . html_writer::div($ava($ismlar[(int) $i->beruvchiid] ?? '—') . ' '
+        . s($ismlar[(int) $i->beruvchiid] ?? '—'), 'tzc-v')
+    . html_writer::div($t('ii_kimga'), 'tzc-l')
     . html_writer::div($ava($ismlar[(int) $ijro->ijrochiid] ?? '—') . ' '
         . s($ismlar[(int) $ijro->ijrochiid] ?? '—')
-        . ($sinf !== '' ? html_writer::tag('span', ' · ' . s($sinf),
-            ['class' => 'tz-dir-sub']) : ''), 'tz-ish-v'),
-    'tz-ish-meta-blok');
-
-[$mb, $mcls] = ish::muddat_badge((int) $i->muddat, $ochiq_holat);
-echo html_writer::div(
-    html_writer::div($t('ii_muddat'), 'tz-ish-l')
-    . html_writer::div(ish::sana((int) $i->muddat) . ' '
-        . html_writer::tag('span', s($mb),
-            ['class' => 'tz-ish-muddat tz-ish-m-' . ($mcls ?: 'x')]), 'tz-ish-v'),
-    'tz-ish-meta-blok');
-
-echo html_writer::div(
-    html_writer::div($t('ii_berilgan'), 'tz-ish-l')
-    . html_writer::div(ish::sana((int) $i->timecreated)
-        . ((int) $ijro->korildivaqti
-            ? html_writer::div($t('ii_korilgan') . ': '
-                . ish::sana((int) $ijro->korildivaqti), 'tz-dir-sub')
-            : html_writer::div($t('ii_okilmagan'), 'tz-dir-sub')), 'tz-ish-v'),
-    'tz-ish-meta-blok');
-
+        . ($sinf !== '' ? html_writer::tag('span', s($sinf), ['class' => 'tzc-sub']) : ''),
+        'tzc-v')
+    . html_writer::div($t('ii_muddat'), 'tzc-l')
+    . html_writer::div(ish::sana((int) $i->muddat) . ' ' . $pill($mb, $mcls ?: 'x'), 'tzc-v')
+    . html_writer::div($t('ii_berilgan'), 'tzc-l')
+    . html_writer::div(ish::sana((int) $i->timecreated), 'tzc-v')
+    . html_writer::div((int) $ijro->korildivaqti
+        ? $t('ii_korilgan') . ': ' . ish::sana((int) $ijro->korildivaqti)
+        : $t('ii_okilmagan'), 'tzc-sub'),
+    'tzc-blok');
 echo $fayl_blok(ish::FILEAREA, $ishid, $beruvchimi && $ish_ochiq,
     $beruvchimi && $ish_ochiq, $t('ii_fayllar_topshiriq'));
-
 echo $fayl_blok(ish::FILEAREA_NATIJA, (int) $ijro->id,
     $ijrochimi && ($ochiq_holat || $ijro->holat === 'bajarildi'),
     $ijrochimi && $ochiq_holat,
     $t('ii_fayllar_natija') . (!empty($i->faylkerak) ? ' *' : ''));
+echo html_writer::end_div();
 
-echo html_writer::end_div();   // rec-meta
-
-// =============== O'NG USTUN: topshiriq matni + xronologiya
-echo html_writer::start_div('tz-ish-rec-main');
-
+// --- O'NG: matn + xronologiya
+echo html_writer::start_div('tzc-main');
 if ($i->matn !== '') {
     echo html_writer::div(
-        html_writer::div($t('ii_nima'), 'tz-ish-l')
-        . html_writer::div(format_text($i->matn, FORMAT_PLAIN), 'tz-mur-quote'),
-        'tz-ish-meta-blok');
+        html_writer::div($t('ii_nima'), 'tzc-l')
+        . html_writer::div(format_text($i->matn, FORMAT_PLAIN), 'tzc-matn'),
+        'tzc-blok');
 }
 if ($ijro->holat === 'rad' && $ijro->radsabab) {
     echo html_writer::div(
-        html_writer::div($t('ii_h_rad'), 'tz-ish-l')
-        . html_writer::div(format_text((string) $ijro->radsabab, FORMAT_PLAIN), 'tz-mur-quote'),
-        'tz-ish-meta-blok');
+        html_writer::div($t('ii_h_rad'), 'tzc-l')
+        . html_writer::div(format_text((string) $ijro->radsabab, FORMAT_PLAIN), 'tzc-matn'),
+        'tzc-blok');
 }
 
-// Xronologiya (faqat o'qiladi) + izoh formasi — bitta joyda, timeline.
 $forma = function (string $amal, string $tugma, bool $matnli, string $hint = '',
-                   string $btncls = 'tz-fb-csend') use ($qayt) {
-    $f = html_writer::start_tag('form', ['method' => 'post', 'class' => 'tz-fb-cform']);
+                   string $btncls = 'tzc-btn') use ($qayt) {
+    $f = html_writer::start_tag('form', ['method' => 'post', 'class' => 'tzc-izoh']);
     foreach (['sesskey' => sesskey(), 'amal' => $amal] + $qayt->params() as $k => $v) {
         $f .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $k, 'value' => $v]);
     }
     if ($matnli) {
         $f .= html_writer::tag('textarea', '', ['name' => 'matn', 'rows' => 2,
-            'class' => 'tz-fb-ctext', 'required' => 'required',
-            'placeholder' => $hint]);
+            'required' => 'required', 'placeholder' => $hint]);
     }
     $f .= html_writer::tag('button', $tugma, ['type' => 'submit', 'class' => $btncls]);
     $f .= html_writer::end_tag('form');
@@ -426,70 +398,69 @@ $qism = '';
 $qismlar_ism = ish::ismlar(array_map(fn($q) => (int) $q->userid, $qadamlar));
 foreach ($qadamlar as $q) {
     $qism .= html_writer::div(
-        html_writer::div(s($qismlar_ism[(int) $q->userid] ?? '—') . ' · '
-            . ish::sana((int) $q->vaqt) . ' · ' . s($q->turi), 'tz-dir-sub')
-        . ($q->matn !== '' ? html_writer::div(format_text((string) $q->matn,
-            FORMAT_PLAIN), 'tz-fb-text') : ''),
-        'tz-fb-item ' . ($q->turi === 'qaytarish' ? 'tz-fb-tavsiya' : 'tz-fb-rahmat'));
+        html_writer::div(s($qismlar_ism[(int) $q->userid] ?? $t('ii_tizim')) . ' · '
+            . ish::sana((int) $q->vaqt) . ' · ' . s($q->turi), 'k')
+        . ($q->matn !== '' ? format_text((string) $q->matn, FORMAT_PLAIN) : ''),
+        'tzc-tli' . (in_array($q->turi, ['qaytarish', 'eskalatsiya'], true) ? ' w' : ''));
 }
 $izoh_mumkin = $ijrochimi || $beruvchimi || $nazoratchi;
 echo html_writer::div(
-    html_writer::div($t('ii_xronologiya'), 'tz-ish-l')
-    . html_writer::div($qism, 'tz-ish-tl')
-    . ($izoh_mumkin ? $forma('izoh', $t('mur_addcomment'), true, $t('mur_commenthint')) : ''),
-    'tz-ish-meta-blok');
+    html_writer::div($t('ii_xronologiya'), 'tzc-l')
+    . html_writer::div($qism, 'tzc-tl')
+    . ($izoh_mumkin
+        ? $forma('izoh', '💬 ' . $t('mur_addcomment'), true, $t('mur_commenthint'))
+        : ''),
+    'tzc-blok');
+echo html_writer::end_div();
+echo html_writer::end_div();   // tzc-rec
 
-echo html_writer::end_div();   // rec-main
-echo html_writer::end_div();   // tz-ish-rec
-
-// =============== YOPISHQOQ AMALLAR PANELI (asosiy tugma doim ko'rinadi)
+// --- yopishqoq amallar paneli
 $amallar = '';
 if ($ijrochimi) {
     if ($ijro->rejim === 'sorov' && in_array($ijro->holat, ['yangi', 'korildi'], true)) {
-        $amallar .= $forma('qabul', '✓ ' . $t('ii_qabul'), false, '', 'tz-ish-b tz-ish-b-ok');
+        $amallar .= $forma('qabul', '✓ ' . $t('ii_qabul'), false, '', 'tzc-btn ok');
         $amallar .= html_writer::tag('details',
-            html_writer::tag('summary', $t('ii_rad'), ['class' => 'tz-ish-b tz-ish-b-bad'])
-            . $forma('rad', $t('ii_rad'), true, $t('ii_rad_hint')),
-            ['class' => 'tz-ish-dets']);
+            html_writer::tag('summary', $t('ii_rad'), ['class' => 'tzc-btn xatar'])
+            . $forma('rad', $t('ii_rad'), true, $t('ii_rad_hint'), 'tzc-btn xatar'),
+            ['class' => 'tzc-dets']);
     } else if ($ochiq_holat) {
-        // "Bajardim" — izohi IXTIYORIY, shuning uchun $forma emas (u
-        // textarea'ni required qiladi); fayl talabi eslatmasi yonida.
-        $f = html_writer::start_tag('form', ['method' => 'post', 'class' => 'tz-fb-cform']);
+        // Izoh ixtiyoriy — required'siz maxsus forma.
+        $f = html_writer::start_tag('form', ['method' => 'post', 'class' => 'tzc-izoh']);
         foreach (['sesskey' => sesskey(), 'amal' => 'bajarildi'] + $qayt->params() as $k => $v) {
             $f .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $k, 'value' => $v]);
         }
         $f .= html_writer::tag('textarea', '', ['name' => 'matn', 'rows' => 2,
-            'class' => 'tz-fb-ctext', 'placeholder' => $t('ii_bajarildi_hint')]);
+            'placeholder' => $t('ii_bajarildi_hint')]);
         $f .= html_writer::tag('button', '✓ ' . $t('ii_bajarildi_tugma'),
-            ['type' => 'submit', 'class' => 'tz-ish-b tz-ish-b-ok']);
+            ['type' => 'submit', 'class' => 'tzc-btn ok']);
         $f .= html_writer::end_tag('form');
         $amallar .= html_writer::tag('details',
             html_writer::tag('summary', '✓ ' . $t('ii_bajarildi_tugma'),
-                ['class' => 'tz-ish-b tz-ish-b-ok'])
-            . html_writer::div(!empty($i->faylkerak)
-                ? html_writer::div($t('ii_faylkerak_hint'), 'tz-dir-sub') : '', '')
+                ['class' => 'tzc-btn ok'])
+            . (!empty($i->faylkerak)
+                ? html_writer::div($t('ii_faylkerak_hint'), 'tzc-hint') : '')
             . $f,
-            ['class' => 'tz-ish-dets']);
+            ['class' => 'tzc-dets']);
     }
 }
 if ($tasdiqchi && $ijro->holat === 'bajarildi' && !$ijrochimi) {
-    $amallar .= $forma('tasdiqla', '✓ ' . $t('ii_tasdiqla'), false, '', 'tz-ish-b tz-ish-b-ok');
+    $amallar .= $forma('tasdiqla', '✓ ' . $t('ii_tasdiqla'), false, '', 'tzc-btn ok');
     $amallar .= html_writer::tag('details',
-        html_writer::tag('summary', '↩ ' . $t('ii_qaytar'), ['class' => 'tz-ish-b'])
+        html_writer::tag('summary', '↩ ' . $t('ii_qaytar'), ['class' => 'tzc-btn'])
         . $forma('qaytar', $t('ii_qaytar'), true, $t('ii_qaytar_hint')),
-        ['class' => 'tz-ish-dets']);
+        ['class' => 'tzc-dets']);
 }
 if (($beruvchimi || $nazoratchi) && in_array($ijro->holat, ish::OCHIQ, true)
         && $ijro->rejim !== 'ozim') {
     $amallar .= html_writer::tag('details',
-        html_writer::tag('summary', $t('ii_bekor'), ['class' => 'tz-ish-b tz-ish-b-bad'])
-        . $forma('bekor', $t('ii_bekor'), true, $t('ii_bekor_hint')),
-        ['class' => 'tz-ish-dets tz-ish-dets-ong']);
+        html_writer::tag('summary', $t('ii_bekor'), ['class' => 'tzc-btn xatar'])
+        . $forma('bekor', $t('ii_bekor'), true, $t('ii_bekor_hint'), 'tzc-btn xatar'),
+        ['class' => 'tzc-dets tzc-ong']);
 }
 if ($amallar !== '') {
-    echo html_writer::div($amallar, 'tz-ish-amalbar');
+    echo html_writer::div($amallar, 'tzc-amalbar');
 }
 
-echo html_writer::end_div();
+echo html_writer::end_div();   // .tzc
 $oquvchimi ? shell::plain_end() : shell::end();
 echo $OUTPUT->footer();

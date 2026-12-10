@@ -5332,4 +5332,25 @@ S = {
         "Tutorni ism bo'yicha qidirish\u2026",
         "\u041f\u043e\u0438\u0441\u043a \u0442\u044c\u044e\u0442\u043e\u0440\u0430 \u043f\u043e \u0438\u043c\u0435\u043d\u0438\u2026",
     ),
+    "ii_v_royxat": ("List", "Ro'yxat", "Список"),
+    "ii_v_kanban": ("Board", "Kanban", "Доска"),
+    # -------------------------------------------------- ota-ona akkauntlari
+    "ota_farzand": ("Child", "Farzand", "Ребёнок"),
+    "ota_farzand_yoq": (
+        "Your children's accounts are not ready yet — they are created by the "
+        "morning sync. If this does not change, contact the school.",
+        "Farzandingiz akkauntlari hali tayyor emas — ular ertalabki sinxronda "
+        "ochiladi. O'zgarmasa, maktabga murojaat qiling.",
+        "Аккаунты ваших детей ещё не готовы — они создаются утренней "
+        "синхронизацией. Если не изменится, обратитесь в школу.",
+    ),
+    "ii_tizim": ("System", "Tizim", "Система"),
+    "oq_baho_fan_rejim": ("By subject", "Fanlar bo'yicha", "По предметам"),
+    "oq_baho_kun_rejim": ("By day", "Kunlar bo'yicha", "По дням"),
+    "oq_baho_kun_sub": (
+        "All grades, homework marks and attendance — day by day, newest first",
+        "Barcha baho, uy vazifa bahosi va davomat belgilari — kun-kun, yangisi tepada",
+        "Все оценки, оценки за ДЗ и отметки посещаемости — по дням, сверху новые",
+    ),
+    "oq_uv_qisqa": ("HW", "UV", "ДЗ"),
 }

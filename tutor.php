@@ -8,6 +8,10 @@
 // har bir darsdagi QATNASHUVINI (o'qituvchilar kokpitda belgilagan davomat)
 // nazorat qiladi.
 //
+// UI — tasdiqlangan maket qobig'i (2026-12-09 direktor paneli dizayni):
+// shell::start_menu = yashil top-bar + gorizontal tablar + telefon pastki
+// navigatsiyasi; kartalar tz-dir-card, KPI tz-statgrid, jadval tz-dir-table.
+//
 // Kirish: shu yil `local_targetzenit_tutor` da biriktirilgan odam (o'z
 // guruhlari, yozish mumkin) yoki rahbariyat (`viewteachers` — istalgan
 // tutorni tanlab FAQAT O'QIYDI). Ichki CRM arxitekturasi bilan mos:
@@ -34,6 +38,7 @@ $tutormi = !empty($guruhlarim);
 
 // Rahbariyat istalgan tutorni tanlab ko'radi (faqat o'qish).
 $tanlangantutor = (int) $USER->id;
+$tutorlar = [];
 if (!$tutormi && $rahbarmi && $year) {
     $tutorlar = tutorpanel::tutorlar($year);
     $tanlangantutor = optional_param('tutor', (int) array_key_first($tutorlar ?: [0 => 0]), PARAM_INT);
@@ -126,77 +131,87 @@ if ($amal !== '' && $yozamanmi && isset($guruhlarim[$guruh]) && confirm_sesskey(
     }
 }
 
-// =============================================================== SAHIFA
+// =============================================================== QOBIQ
 shell::setup($PAGE, $t('tut_panel'));
 echo $OUTPUT->header();
 
-echo html_writer::start_div('tz-tut');
+// Gorizontal tablar — maket navbari (direktor paneli bilan bir xil qobiq).
+$tabmenu = [['lab' => null, 'items' => [
+    ['yoqlama', $t('tut_tab_yoqlama'), $selfurl(['view' => 'yoqlama'])],
+    ['otaona', $t('tut_tab_otaona'), $selfurl(['view' => 'otaona'])],
+    ['jadval', $t('tut_tab_jadval'), $selfurl(['view' => 'jadval'])],
+    ['davomat', $t('tut_tab_davomat'), $selfurl(['view' => 'davomat'])],
+]]];
 
-echo html_writer::div(s($t('tut_panel')), 'tz-tut-h1');
-$sub = $guruhlarim ? implode(' · ', array_map('s', $guruhlarim)) : $t('tut_guruh_yoq');
+$sub = $guruhlarim ? implode(' · ', array_map('s', $guruhlarim)) : s($t('tut_guruh_yoq'));
+
+// Rahbariyat uchun tutor selektori (faqat o'qish) — sarlavha yonidagi vositalar.
+$tools = '';
 if (!$tutormi && $rahbarmi) {
-    // Rahbariyat uchun tutor selektori (faqat o'qish rejimi).
     $opts = '';
-    foreach (($tutorlar ?? []) as $uid => $ism) {
+    foreach ($tutorlar as $uid => $ism) {
         $opts .= '<option value="' . $uid . '"' . ($uid === $tanlangantutor ? ' selected' : '')
             . '>' . s($ism) . '</option>';
     }
-    echo '<form method="get" class="tz-tut-tanlov">'
+    $tools = '<form method="get" class="tz-tut-tanlov">'
         . '<input type="hidden" name="view" value="' . s($view) . '">'
-        . '<label>' . s($t('tut_tanla')) . ' <select name="tutor" onchange="this.form.submit()">'
-        . $opts . '</select></label> <span class="tz-tut-sub">' . s($sub) . ' · '
-        . s($t('tut_oqish_rejimi')) . '</span></form>';
-} else {
-    echo html_writer::div(s($sub), 'tz-tut-sub');
+        . '<select name="tutor" class="form-control form-control-sm" onchange="this.form.submit()">'
+        . $opts . '</select>'
+        . '<span class="tz-dir-chip">' . s($t('tut_oqish_rejimi')) . '</span></form>';
 }
+
+shell::start_menu($view, $t('tut_panel'), $sub, $tools, $tabmenu);
+echo html_writer::start_div('tz-tut');
 
 if (!$year || !$guruhlarim) {
     echo $OUTPUT->notification($t('tut_guruh_yoq'), 'info');
     echo html_writer::end_div();
+    shell::end();
     echo $OUTPUT->footer();
     exit;
 }
 
-// ---- tablar ----
-$tablar = ['yoqlama' => $t('tut_tab_yoqlama'), 'otaona' => $t('tut_tab_otaona'),
-           'jadval' => $t('tut_tab_jadval'), 'davomat' => $t('tut_tab_davomat')];
-echo '<div class="tz-tut-tabs">';
-foreach ($tablar as $k => $nom) {
-    echo '<a class="tz-tut-tab' . ($view === $k ? ' faol' : '') . '" href="'
-        . $selfurl(['view' => $k])->out(false) . '">' . s($nom) . '</a>';
-}
-echo '</div>';
-
-// ---- guruh chiplari (bir nechta guruh bo'lsa) ----
-if (count($guruhlarim) > 1 && in_array($view, ['yoqlama', 'davomat'], true)) {
-    echo '<div class="tz-tut-guruhlar">';
-    foreach ($guruhlarim as $gk => $gnom) {
-        echo '<a class="tz-tut-chip' . ($gk === $guruh ? ' faol' : '') . '" href="'
-            . $selfurl(['guruh' => $gk])->out(false) . '">' . s($gnom) . '</a>';
+// ---- boshqaruv qatori: guruh chiplari + sana navigatsiyasi ----
+$boshqaruv = function (bool $sanali) use ($guruhlarim, $guruh, $selfurl, $sana, $bugun, $t, $view, $tanlangantutor, $tutormi) {
+    echo '<div class="tz-tut-ctl">';
+    if (count($guruhlarim) > 1) {
+        echo '<div class="tz-tut-chips">';
+        foreach ($guruhlarim as $gk => $gnom) {
+            echo '<a class="tz-tut-chip' . ($gk === $guruh ? ' faol' : '') . '" href="'
+                . $selfurl(['guruh' => $gk])->out(false) . '">' . s($gnom) . '</a>';
+        }
+        echo '</div>';
+    }
+    if ($sanali) {
+        $kecha = date('Y-m-d', strtotime($sana) - 86400);
+        $erta = date('Y-m-d', strtotime($sana) + 86400);
+        echo '<div class="tz-tut-sana">';
+        echo '<a class="tz-tut-chip" href="' . $selfurl(['sana' => $kecha])->out(false) . '">‹</a>';
+        echo '<form method="get">';
+        echo '<input type="hidden" name="view" value="' . s($view) . '">';
+        echo '<input type="hidden" name="guruh" value="' . s($guruh) . '">';
+        if (!$tutormi) {
+            echo '<input type="hidden" name="tutor" value="' . $tanlangantutor . '">';
+        }
+        echo '<input type="date" class="form-control form-control-sm" name="sana" value="'
+            . s($sana) . '" max="' . s($bugun) . '" onchange="this.form.submit()">';
+        echo '</form>';
+        if ($sana < $bugun) {
+            echo '<a class="tz-tut-chip" href="' . $selfurl(['sana' => $erta])->out(false) . '">›</a>';
+            echo '<a class="tz-tut-chip" href="' . $selfurl(['sana' => $bugun])->out(false) . '">'
+                . s($t('tut_bugun')) . '</a>';
+        }
+        echo '</div>';
     }
     echo '</div>';
-}
+};
 
-// ---- sana navigatsiyasi (yo'qlama / davomat) ----
-$sananav = function () use ($selfurl, $sana, $bugun, $t) {
-    $kecha = date('Y-m-d', strtotime($sana) - 86400);
-    $erta = date('Y-m-d', strtotime($sana) + 86400);
-    echo '<div class="tz-tut-sana">';
-    echo '<a class="tz-tut-chip" href="' . $selfurl(['sana' => $kecha])->out(false) . '">‹</a>';
-    echo '<form method="get" style="display:inline">';
-    foreach (['view', 'guruh', 'tutor'] as $k) {
-        $v = (string) optional_param($k, '', PARAM_RAW_TRIMMED);
-        if ($v !== '') {
-            echo '<input type="hidden" name="' . $k . '" value="' . s($v) . '">';
-        }
-    }
-    echo '<input type="date" name="sana" value="' . s($sana) . '" max="' . s($bugun)
-        . '" onchange="this.form.submit()">';
-    echo '</form>';
-    if ($sana < $bugun) {
-        echo '<a class="tz-tut-chip" href="' . $selfurl(['sana' => $erta])->out(false) . '">›</a>';
-        echo '<a class="tz-tut-chip" href="' . $selfurl(['sana' => $bugun])->out(false) . '">'
-            . s($t('tut_bugun')) . '</a>';
+// ---- KPI kartalar (tz-statgrid — o'qituvchi portali komponenti) ----
+$statgrid = function (array $statlar) {
+    echo '<div class="tz-statgrid">';
+    foreach ($statlar as [$son, $nom, $cls]) {
+        echo '<div class="tz-stat ' . $cls . '"><span class="tz-stat-num">' . $son
+            . '</span><span class="tz-stat-lab">' . s($nom) . '</span></div>';
     }
     echo '</div>';
 };
@@ -206,13 +221,12 @@ $idnumbers = array_map(fn($u) => (string) $u->idnumber, $oquvchilar);
 
 // ======================================================= 1. KUNLIK YO'QLAMA
 if ($view === 'yoqlama') {
-    $sananav();
+    $boshqaruv(true);
 
     $yoq = tutorpanel::yoqlama($sana, $guruh);
     $turniket = tutorpanel::turniket($idnumbers, $sana);
     $sabablar = tutorpanel::sabablar($idnumbers, $sana);
 
-    // KPI chiplar
     $son = ['keldi' => 0, 'kechikdi' => 0, 'kelmadi' => 0, 'sababli' => 0];
     foreach ($yoq as $r) {
         if (isset($son[$r->holat])) {
@@ -220,26 +234,26 @@ if ($view === 'yoqlama') {
         }
     }
     $belgisiz = count($oquvchilar) - count($yoq);
-    echo '<div class="tz-tut-kpi">';
-    echo '<span class="tz-tut-pill">' . s($t('tut_jami')) . ': <b>' . count($oquvchilar) . '</b></span>';
-    echo '<span class="tz-tut-pill ok">' . s($t('tut_h_keldi')) . ': <b>' . $son['keldi'] . '</b></span>';
-    echo '<span class="tz-tut-pill warn">' . s($t('tut_h_kechikdi')) . ': <b>' . $son['kechikdi'] . '</b></span>';
-    echo '<span class="tz-tut-pill bad">' . s($t('tut_h_kelmadi')) . ': <b>' . $son['kelmadi'] . '</b></span>';
-    echo '<span class="tz-tut-pill">' . s($t('tut_h_sababli')) . ': <b>' . $son['sababli'] . '</b></span>';
-    if ($belgisiz > 0) {
-        echo '<span class="tz-tut-pill warn">' . s($t('tut_belgisiz')) . ': <b>' . $belgisiz . '</b></span>';
-    }
-    echo '</div>';
+    $statgrid([
+        [count($oquvchilar), $t('tut_jami'), ''],
+        [$son['keldi'], $t('tut_h_keldi'), 'tz-stat-ok'],
+        [$son['kechikdi'], $t('tut_h_kechikdi'), 'tz-stat-warn'],
+        [$son['kelmadi'], $t('tut_h_kelmadi'), 'tz-stat-bad'],
+        [$son['sababli'], $t('tut_h_sababli'), ''],
+        [$belgisiz, $t('tut_belgisiz'), $belgisiz ? 'tz-stat-warn' : 'tz-stat-ok'],
+    ]);
 
     if ($yozamanmi) {
-        echo '<form method="post" action="' . $selfurl()->out(false) . '">';
-        echo '<input type="hidden" name="sesskey" value="' . sesskey() . '">';
-        echo '<input type="hidden" name="amal" value="yoqlama">';
+        echo '<form method="post" action="' . $selfurl()->out(false) . '">'
+            . '<input type="hidden" name="sesskey" value="' . sesskey() . '">'
+            . '<input type="hidden" name="amal" value="yoqlama">';
     }
-    echo '<table class="tz-tut-jadval"><thead><tr>'
-        . '<th>#</th><th class="chap">' . s($t('tut_oquvchi')) . '</th>'
-        . '<th>' . s($t('tut_turniket')) . '</th><th class="chap">' . s($t('tut_holat')) . '</th>'
-        . '<th class="chap">' . s($t('tut_izoh')) . '</th></tr></thead><tbody>';
+    echo '<div class="tz-dir-card">';
+    echo '<div class="tz-dir-cardtitle">' . s($guruhlarim[$guruh]) . ' — ' . s($sana) . '</div>';
+    echo '<div class="tz-dir-tablewrap"><table class="tz-dir-table"><thead><tr>'
+        . '<th class="tz-tut-nr">#</th><th>' . s($t('tut_oquvchi')) . '</th>'
+        . '<th>' . s($t('tut_turniket')) . '</th><th>' . s($t('tut_holat')) . '</th>'
+        . '<th class="tz-tut-izohth">' . s($t('tut_izoh')) . '</th></tr></thead><tbody>';
     $i = 0;
     foreach ($oquvchilar as $uid => $u) {
         $i++;
@@ -248,29 +262,31 @@ if ($view === 'yoqlama') {
         $sabab = $sabablar[(string) $u->idnumber] ?? '';
         // Default: saqlangan holat; bo'lmasa turniketdan o'tgan = keldi taklifi.
         $joriy = $r->holat ?? ($kirdi ? 'keldi' : '');
-        echo '<tr><td>' . $i . '</td><td class="chap tz-tut-ism">' . s(fullname($u)) . '</td>';
+        echo '<tr><td class="tz-tut-nr">' . $i . '</td>';
+        echo '<td class="tz-tut-ism">' . s(fullname($u)) . '</td>';
         echo '<td>' . ($kirdi
-            ? '<span class="tz-tut-pill ok" title="' . s($t('tut_turniket_dalil')) . '">'
+            ? '<span class="tz-dir-chip tz-dir-good" title="' . s($t('tut_turniket_dalil')) . '">'
                 . userdate($kirdi, '%H:%M', $tz->getName()) . '</span>'
-            : '<span class="tz-tut-pill xira">—</span>') . '</td>';
-        echo '<td class="chap tz-tut-holatlar">';
+            : '<span class="tz-tut-xira">—</span>') . '</td>';
+        echo '<td><div class="tz-seg">';
         foreach (tutorpanel::HOLATLAR as $h) {
             if ($yozamanmi) {
-                echo '<label class="tz-tut-radio ' . $h . ($joriy === $h ? ' faol' : '') . '">'
+                echo '<label class="tz-seg-i ' . $h . ($joriy === $h ? ' faol' : '') . '">'
                     . '<input type="radio" name="holat[' . $uid . ']" value="' . $h . '"'
-                    . ($joriy === $h ? ' checked' : '') . '> ' . s($t('tut_h_' . $h)) . '</label>';
+                    . ($joriy === $h ? ' checked' : '') . '><span>' . s($t('tut_h_' . $h)) . '</span></label>';
             } else if ($joriy === $h) {
-                echo '<span class="tz-tut-radio ' . $h . ' faol">' . s($t('tut_h_' . $h)) . '</span>';
+                echo '<span class="tz-seg-i ' . $h . ' faol"><span>' . s($t('tut_h_' . $h)) . '</span></span>';
             }
         }
+        echo '</div>';
         if ($sabab !== '') {
-            echo ' <span class="tz-tut-pill" title="' . s($t('tut_sabab_frappe')) . '">'
-                . s($sabab) . '</span>';
+            echo ' <span class="tz-dir-chip tz-dir-warning" title="'
+                . s($t('tut_sabab_frappe')) . '">' . s($sabab) . '</span>';
         }
-        echo '</td><td class="chap">';
+        echo '</td><td class="tz-tut-izohtd">';
         if ($yozamanmi) {
-            echo '<input type="text" name="izoh[' . $uid . ']" maxlength="255" value="'
-                . s($r->izoh ?? '') . '" placeholder="…">';
+            echo '<input type="text" class="form-control form-control-sm" name="izoh[' . $uid
+                . ']" maxlength="255" value="' . s($r->izoh ?? '') . '" placeholder="…">';
         } else {
             echo s($r->izoh ?? '');
         }
@@ -279,30 +295,34 @@ if ($view === 'yoqlama') {
     if (!$oquvchilar) {
         echo '<tr><td colspan="5">' . s($t('tut_oquvchi_yoq')) . '</td></tr>';
     }
-    echo '</tbody></table>';
+    echo '</tbody></table></div>';
     if ($yozamanmi) {
-        echo '<div class="tz-tut-amal"><button type="submit" class="tz-tut-btn">'
-            . s($t('tut_saqlash')) . '</button></div></form>';
+        echo '<div class="tz-tut-saqla"><button type="submit" class="btn btn-primary">'
+            . s($t('tut_saqlash')) . '</button></div>';
+    }
+    echo '</div>';
+    if ($yozamanmi) {
+        echo '</form>';
     }
 
     // ---- kunlik hisobot ----
     $hisobot = tutorpanel::hisobot($sana, $guruh);
-    echo '<div class="tz-tut-karta">';
-    echo '<div class="tz-tut-karta-sarl">' . s($t('tut_hisobot')) . ' — ' . s($sana);
+    echo '<div class="tz-dir-card">';
+    echo '<div class="tz-dir-cardtitle">' . s($t('tut_hisobot')) . ' — ' . s($sana) . ' ';
     if ($hisobot) {
-        echo ' <span class="tz-tut-pill ok">' . s($t('tut_topshirilgan',
+        echo '<span class="tz-dir-chip tz-dir-good">' . s($t('tut_topshirilgan',
             userdate((int) $hisobot->timemodified, '%d.%m %H:%M', $tz->getName()))) . '</span>';
     } else {
-        echo ' <span class="tz-tut-pill warn">' . s($t('tut_topshirilmagan')) . '</span>';
+        echo '<span class="tz-dir-chip tz-dir-warning">' . s($t('tut_topshirilmagan')) . '</span>';
     }
     echo '</div>';
     if ($yozamanmi) {
         echo '<form method="post" action="' . $selfurl()->out(false) . '">'
             . '<input type="hidden" name="sesskey" value="' . sesskey() . '">'
             . '<input type="hidden" name="amal" value="hisobot">'
-            . '<textarea name="matn" rows="3" required placeholder="'
+            . '<textarea name="matn" class="form-control" rows="3" required placeholder="'
             . s($t('tut_hisobot_ps')) . '">' . s($hisobot->matn ?? '') . '</textarea>'
-            . '<div class="tz-tut-amal"><button type="submit" class="tz-tut-btn">'
+            . '<div class="tz-tut-saqla"><button type="submit" class="btn btn-primary">'
             . s($t('tut_topshirish')) . '</button></div></form>';
     } else if ($hisobot) {
         echo '<div class="tz-tut-matn">' . nl2br(s($hisobot->matn)) . '</div>';
@@ -333,88 +353,98 @@ if ($view === 'otaona') {
             $qamrov++;
         }
     }
-    echo '<div class="tz-tut-kpi">';
-    echo '<span class="tz-tut-pill">' . s($t('tut_jami')) . ': <b>' . count($hamma) . '</b></span>';
-    echo '<span class="tz-tut-pill ' . ($qamrov >= count($hamma) ? 'ok' : 'warn') . '">'
-        . s($t('tut_oy_qamrov')) . ': <b>' . $qamrov . ' / ' . count($hamma) . '</b></span>';
-    echo '</div>';
-    echo '<div class="tz-tut-sub">' . s($t('tut_otaona_izoh')) . '</div>';
+    $statgrid([
+        [count($hamma), $t('tut_jami'), ''],
+        [$qamrov . ' / ' . count($hamma), $t('tut_oy_qamrov'),
+            $qamrov >= count($hamma) ? 'tz-stat-ok' : 'tz-stat-warn'],
+        [count($hamma) - $qamrov, $t('tut_aloqa_yoq'),
+            (count($hamma) - $qamrov) ? 'tz-stat-bad' : 'tz-stat-ok'],
+    ]);
 
-    echo '<table class="tz-tut-jadval"><thead><tr>'
-        . '<th>#</th><th class="chap">' . s($t('tut_oquvchi')) . '</th>'
-        . '<th class="chap">' . s($t('tut_guruh')) . '</th>'
-        . '<th class="chap">' . s($t('tut_oxirgi_aloqa')) . '</th>'
+    echo '<div class="tz-dir-card">';
+    echo '<div class="tz-dir-cardtitle">' . s($t('tut_tab_otaona')) . '</div>';
+    echo '<div class="tzp-sub">' . s($t('tut_otaona_izoh')) . '</div>';
+    echo '<div class="tz-dir-tablewrap"><table class="tz-dir-table"><thead><tr>'
+        . '<th class="tz-tut-nr">#</th><th>' . s($t('tut_oquvchi')) . '</th>'
+        . '<th>' . s($t('tut_guruh')) . '</th>'
+        . '<th>' . s($t('tut_oxirgi_aloqa')) . '</th>'
         . '<th>' . s($t('tut_shu_oy')) . '</th>'
         . ($yozamanmi ? '<th></th>' : '') . '</tr></thead><tbody>';
     $i = 0;
     foreach ($hamma as $uid => $u) {
         $i++;
         $x = $xulosa[$uid];
-        echo '<tr><td>' . $i . '</td><td class="chap tz-tut-ism">' . s(fullname($u)) . '</td>';
-        echo '<td class="chap">' . s($u->tutguruh) . '</td>';
-        echo '<td class="chap">';
+        echo '<tr><td class="tz-tut-nr">' . $i . '</td>';
+        echo '<td class="tz-tut-ism">' . s(fullname($u)) . '</td>';
+        echo '<td><span class="tz-dir-chip">' . s($u->tutguruh) . '</span></td>';
+        echo '<td class="tz-tut-aloqa">';
         if ($x->oxirgi) {
-            echo userdate((int) $x->oxirgi->sana, '%d.%m.%Y', $tz->getName())
-                . ' · ' . s($t('tut_t_' . $x->oxirgi->turi));
-            $soni = count(tutorpanel::suhbatlar($uid, 10));
-            echo ' <details class="tz-tut-tarix"><summary>' . s($t('tut_tarix', $soni))
-                . '</summary>';
-            foreach (tutorpanel::suhbatlar($uid, 10) as $srow) {
-                echo '<div class="tz-tut-suhbat"><b>'
-                    . userdate((int) $srow->sana, '%d.%m.%Y', $tz->getName())
-                    . ' · ' . s($t('tut_t_' . $srow->turi)) . '</b>'
-                    . ($srow->munosabat !== '' ? ' · ' . s($t('tut_m_' . $srow->munosabat)) : '')
-                    . '<div>' . nl2br(s($srow->xulosa)) . '</div>'
-                    . ($srow->natija !== '' ? '<div class="tz-tut-sub">'
+            echo '<b>' . userdate((int) $x->oxirgi->sana, '%d.%m.%Y', $tz->getName()) . '</b>'
+                . ' <span class="tz-tut-xira">· ' . s($t('tut_t_' . $x->oxirgi->turi)) . '</span>';
+            $tarix = tutorpanel::suhbatlar($uid, 10);
+            echo '<details class="tz-tut-tarix"><summary>' . s($t('tut_tarix', count($tarix)))
+                . '</summary><div class="tz-tut-lenta">';
+            foreach ($tarix as $srow) {
+                echo '<div class="tz-tut-suhbat"><div class="tz-tut-suhbat-bosh"><b>'
+                    . userdate((int) $srow->sana, '%d.%m.%Y', $tz->getName()) . '</b>'
+                    . ' <span class="tz-dir-chip">' . s($t('tut_t_' . $srow->turi)) . '</span>'
+                    . ($srow->munosabat !== ''
+                        ? ' <span class="tz-dir-chip tz-m-' . s($srow->munosabat) . '">'
+                            . s($t('tut_m_' . $srow->munosabat)) . '</span>' : '')
+                    . '</div><div>' . nl2br(s($srow->xulosa)) . '</div>'
+                    . ($srow->natija !== '' ? '<div class="tz-tut-xira">'
                         . s($t('tut_natija')) . ': ' . nl2br(s($srow->natija)) . '</div>' : '')
                     . '</div>';
             }
-            echo '</details>';
+            echo '</div></details>';
         } else {
-            echo '<span class="tz-tut-pill xira">' . s($t('tut_aloqa_yoq')) . '</span>';
+            echo '<span class="tz-tut-xira">' . s($t('tut_aloqa_yoq')) . '</span>';
         }
         echo '</td>';
         echo '<td>' . ($x->oy_soni > 0
-            ? '<span class="tz-tut-pill ok">✓ ' . $x->oy_soni . '</span>'
-            : '<span class="tz-tut-pill bad">✗</span>') . '</td>';
+            ? '<span class="tz-dir-chip tz-dir-good">✓ ' . $x->oy_soni . '</span>'
+            : '<span class="tz-dir-chip tz-dir-critical">✗</span>') . '</td>';
         if ($yozamanmi) {
-            echo '<td class="chap"><details class="tz-tut-forma"><summary class="tz-tut-chip">'
+            echo '<td><details class="tz-tut-forma"><summary class="btn btn-outline-secondary btn-sm">'
                 . s($t('tut_suhbat_qosh')) . '</summary>';
             echo '<form method="post" action="' . $selfurl()->out(false) . '">'
                 . '<input type="hidden" name="sesskey" value="' . sesskey() . '">'
                 . '<input type="hidden" name="amal" value="suhbat">'
                 . '<input type="hidden" name="guruh" value="' . s($u->tutgk) . '">'
                 . '<input type="hidden" name="studentuserid" value="' . $uid . '">';
-            echo '<label>' . s($t('tut_sana')) . ' <input type="date" name="ssana" value="'
-                . s($bugun) . '" max="' . s($bugun) . '"></label>';
-            echo '<label>' . s($t('tut_turi')) . ' <select name="turi">';
+            echo '<label>' . s($t('tut_sana')) . '<input type="date" class="form-control form-control-sm"'
+                . ' name="ssana" value="' . s($bugun) . '" max="' . s($bugun) . '"></label>';
+            echo '<label>' . s($t('tut_turi')) . '<select name="turi" class="form-control form-control-sm">';
             foreach (tutorpanel::SUHBAT_TURLARI as $tt) {
                 echo '<option value="' . $tt . '">' . s($t('tut_t_' . $tt)) . '</option>';
             }
             echo '</select></label>';
-            echo '<label>' . s($t('tut_xulosa')) . ' <textarea name="xulosa" rows="2" required></textarea></label>';
-            echo '<label>' . s($t('tut_natija')) . ' <textarea name="natija" rows="2"></textarea></label>';
-            echo '<label>' . s($t('tut_munosabat')) . ' <select name="munosabat">'
-                . '<option value=""></option>';
+            echo '<label>' . s($t('tut_xulosa'))
+                . '<textarea name="xulosa" class="form-control form-control-sm" rows="2" required></textarea></label>';
+            echo '<label>' . s($t('tut_natija'))
+                . '<textarea name="natija" class="form-control form-control-sm" rows="2"></textarea></label>';
+            echo '<label>' . s($t('tut_munosabat'))
+                . '<select name="munosabat" class="form-control form-control-sm"><option value=""></option>';
             foreach (tutorpanel::MUNOSABATLAR as $mm) {
                 echo '<option value="' . $mm . '">' . s($t('tut_m_' . $mm)) . '</option>';
             }
             echo '</select></label>';
-            echo '<button type="submit" class="tz-tut-btn">' . s($t('tut_saqlash')) . '</button>';
+            echo '<button type="submit" class="btn btn-primary btn-sm">' . s($t('tut_saqlash')) . '</button>';
             echo '</form></details></td>';
         }
         echo '</tr>';
     }
-    echo '</tbody></table>';
+    echo '</tbody></table></div></div>';
 }
 
 // ======================================================= 3. DARS JADVALI
 if ($view === 'jadval') {
+    $bugun_dayno = timetable::bugun_dayno();
     foreach ($guruhlarim as $gk => $gnom) {
         $rows = timetable::for_group($year, $gk);
-        echo '<div class="tz-tut-karta"><div class="tz-tut-karta-sarl">' . s($gnom) . '</div>';
+        echo '<div class="tz-dir-card"><div class="tz-dir-cardtitle">' . s($gnom) . '</div>';
         if (!$rows) {
-            echo '<div class="tz-tut-sub">' . s($t('tut_jadval_yoq')) . '</div></div>';
+            echo '<div class="tzp-sub">' . s($t('tut_jadval_yoq')) . '</div></div>';
             continue;
         }
         $matritsa = [];
@@ -423,21 +453,23 @@ if ($view === 'jadval') {
             $matritsa[(int) $r->lessonno][(int) $r->dayno][] = $r;
             $maxdars = max($maxdars, (int) $r->lessonno);
         }
-        echo '<div class="tz-tut-orab"><table class="tz-tut-jadval"><thead><tr><th>#</th>';
+        echo '<div class="tz-dir-tablewrap"><table class="tz-dir-table tz-tut-tt"><thead><tr>'
+            . '<th class="tz-tut-nr">#</th>';
         for ($d = 1; $d <= 5; $d++) {
-            echo '<th>' . s(timetable::kun_nomi($d)) . '</th>';
+            echo '<th' . ($d === $bugun_dayno ? ' class="bugun"' : '') . '>'
+                . s(timetable::kun_nomi($d)) . '</th>';
         }
         echo '</tr></thead><tbody>';
         for ($n = 1; $n <= $maxdars; $n++) {
-            echo '<tr><td>' . $n . '</td>';
+            echo '<tr><td class="tz-tut-nr">' . $n . '</td>';
             for ($d = 1; $d <= 5; $d++) {
-                echo '<td class="chap">';
+                echo '<td' . ($d === $bugun_dayno ? ' class="bugun"' : '') . '>';
                 foreach ($matritsa[$n][$d] ?? [] as $r) {
                     echo '<div class="tz-tut-dars"><b>' . s($r->subjectname) . '</b>'
-                        . ($r->starttime ? ' <span class="tz-tut-sub">' . s($r->starttime)
+                        . ($r->starttime ? ' <span class="tz-tut-xira">' . s($r->starttime)
                             . '–' . s($r->endtime) . '</span>' : '')
-                        . ($r->teachername ? '<br><span class="tz-tut-sub">'
-                            . s($r->teachername) . '</span>' : '')
+                        . ($r->teachername ? '<div class="tz-tut-xira">'
+                            . s($r->teachername) . '</div>' : '')
                         . '</div>';
                 }
                 echo '</td>';
@@ -450,52 +482,69 @@ if ($view === 'jadval') {
 
 // ======================================================= 4. DARS DAVOMATI
 if ($view === 'davomat') {
-    $sananav();
+    $boshqaruv(true);
 
     $davomat = tutorpanel::dars_davomat(array_keys($oquvchilar), $sana);
     $stat = tutorpanel::dars_statistika(array_keys($oquvchilar), $sana, 7);
     $maxdars = 0;
+    $kun = ['yoq' => 0, 'kech' => 0];
     foreach ($davomat as $darslar) {
-        foreach (array_keys($darslar) as $n) {
+        foreach ($darslar as $n => $r) {
             $maxdars = max($maxdars, $n);
+            if ($r->attendance === 'absent') {
+                $kun['yoq']++;
+            }
+            if ($r->attendance === 'late') {
+                $kun['kech']++;
+            }
         }
     }
     $maxdars = max($maxdars, 1);
 
-    echo '<div class="tz-tut-sub">' . s($t('tut_davomat_izoh')) . '</div>';
-    echo '<div class="tz-tut-orab"><table class="tz-tut-jadval"><thead><tr>'
-        . '<th>#</th><th class="chap">' . s($t('tut_oquvchi')) . '</th>';
+    $statgrid([
+        [count($oquvchilar), $t('tut_jami'), ''],
+        [$kun['yoq'], $t('tut_h_kelmadi'), $kun['yoq'] ? 'tz-stat-bad' : 'tz-stat-ok'],
+        [$kun['kech'], $t('tut_h_kechikdi'), $kun['kech'] ? 'tz-stat-warn' : 'tz-stat-ok'],
+    ]);
+
+    echo '<div class="tz-dir-card">';
+    echo '<div class="tz-dir-cardtitle">' . s($guruhlarim[$guruh]) . ' — ' . s($sana) . '</div>';
+    echo '<div class="tzp-sub">' . s($t('tut_davomat_izoh')) . '</div>';
+    echo '<div class="tz-dir-tablewrap"><table class="tz-dir-table tz-tut-dv"><thead><tr>'
+        . '<th class="tz-tut-nr">#</th><th>' . s($t('tut_oquvchi')) . '</th>';
     for ($n = 1; $n <= $maxdars; $n++) {
-        echo '<th>' . $n . '</th>';
+        echo '<th class="tz-tut-dn">' . $n . '</th>';
     }
     echo '<th>' . s($t('tut_7kun')) . '</th></tr></thead><tbody>';
     $belgi = ['present' => ['✓', 'ok'], 'absent' => ['✗', 'bad'],
-              'late' => ['K', 'warn'], 'excused' => ['S', 'xira']];
+              'late' => ['K', 'warn'], 'excused' => ['S', 'exc']];
     $i = 0;
     foreach ($oquvchilar as $uid => $u) {
         $i++;
-        echo '<tr><td>' . $i . '</td><td class="chap tz-tut-ism">' . s(fullname($u)) . '</td>';
+        echo '<tr><td class="tz-tut-nr">' . $i . '</td>';
+        echo '<td class="tz-tut-ism">' . s(fullname($u)) . '</td>';
         for ($n = 1; $n <= $maxdars; $n++) {
             $r = $davomat[$uid][$n] ?? null;
             if (!$r) {
-                echo '<td class="tz-tut-xira">·</td>';
+                echo '<td class="tz-tut-dn"><span class="tz-mark bosh">·</span></td>';
                 continue;
             }
             [$b, $cls] = $belgi[$r->attendance] ?? ['?', ''];
             $title = $r->fan . ' — ' . lesson::attend_label($r->attendance)
                 . ($r->latemin ? ' (' . $r->latemin . ' min)' : '');
-            echo '<td class="tz-tut-' . $cls . '" title="' . s($title) . '">' . $b . '</td>';
+            echo '<td class="tz-tut-dn"><span class="tz-mark ' . $cls . '" title="'
+                . s($title) . '">' . $b . '</span></td>';
         }
         $st = $stat[$uid];
-        echo '<td class="chap">';
+        echo '<td class="tz-tut-7kun">';
         if ($st->absent) {
-            echo '<span class="tz-tut-pill bad">' . s($t('tut_yoq_soni', $st->absent)) . '</span> ';
+            echo '<span class="tz-dir-chip tz-dir-critical">' . s($t('tut_yoq_soni', $st->absent)) . '</span> ';
         }
         if ($st->late) {
-            echo '<span class="tz-tut-pill warn">' . s($t('tut_kech_soni', $st->late)) . '</span>';
+            echo '<span class="tz-dir-chip tz-dir-warning">' . s($t('tut_kech_soni', $st->late)) . '</span>';
         }
         if (!$st->absent && !$st->late) {
-            echo '<span class="tz-tut-pill ok">✓</span>';
+            echo '<span class="tz-dir-chip tz-dir-good">✓</span>';
         }
         echo '</td></tr>';
     }
@@ -503,8 +552,10 @@ if ($view === 'davomat') {
         echo '<tr><td colspan="' . ($maxdars + 3) . '">' . s($t('tut_oquvchi_yoq')) . '</td></tr>';
     }
     echo '</tbody></table></div>';
-    echo '<div class="tz-tut-sub">' . s($t('tut_davomat_legend')) . '</div>';
+    echo '<div class="tzp-sub" style="margin-top:8px">' . s($t('tut_davomat_legend')) . '</div>';
+    echo '</div>';
 }
 
 echo html_writer::end_div();
+shell::end();
 echo $OUTPUT->footer();

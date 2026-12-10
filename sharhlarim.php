@@ -37,7 +37,8 @@ $ozim = ((int) $userid === (int) $USER->id);
 //
 // Maxfiy qaydlar baribir ko'rinmaydi — `sharh::mine()` ularni so'rovning
 // o'zida chiqarib tashlaydi.
-if (!$ozim) {
+$otaruxsat = !$ozim && \local_targetzenit\ota::ruxsat((int) $USER->id, (int) $userid);
+if (!$ozim && !$otaruxsat) {
     // DIQQAT: `viewalltimetable` ATAYLAB ISHLATILMAYDI — u core arxetipi
     // bo'yicha HAR BIR o'qituvchida bor va butun maktabning sharhini ochib
     // qo'yardi. Sharh baho kartasidan ko'ra shaxsiyroq: u xodimning
@@ -61,7 +62,7 @@ $odam = $ozim ? $USER : core_user::get_user($userid, '*', MUST_EXIST);
 
 // O'quvchi/ota-ona o'z sahifasini ochsa — portal (maket) qobig'i, telefonda
 // pastki navigatsiya bilan (darsim.php naqshi). Boshqa hollar — standart.
-$portalmi = $ozim && \local_targetzenit\output\maket::oquvchimi();
+$portalmi = ($ozim && \local_targetzenit\output\maket::oquvchimi()) || $otaruxsat;
 
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/targetzenit/sharhlarim.php',
@@ -72,7 +73,9 @@ $rows = sharh::mine((int) $userid);
 
 // «Ko'rildi» faqat O'ZI ochganda yoziladi — direktor ko'rib chiqsa
 // o'qituvchi «ota-ona o'qidi» degan noto'g'ri xulosaga kelardi.
-if ($ozim && $rows) {
+// Ota-ona o'z akkauntidan o'qisa ham «ko'rildi» — maqsad aynan shu
+// (o'qituvchi «ota-ona o'qidi»ni bilishi kerak).
+if (($ozim || $otaruxsat) && $rows) {
     sharh::korildi((int) $userid);
 }
 

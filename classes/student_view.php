@@ -140,6 +140,32 @@ class student_view {
           ORDER BY s.lessonno, s.dayno", $p));
     }
 
+    /**
+     * KUNDALIK LENTA (2026-12-10, foydalanuvchi talabi): «9-dekabrda qanday
+     * baho olindi?» — barcha fanlardagi baho/UV baho/davomat belgisi KUN
+     * kesimida. Faqat ko'rsatadigan narsasi bor qatorlar (baho yoki UV baho
+     * yoki kelmaganlik) olinadi — bo'sh kunlar lentani shishirmasin.
+     *
+     * @return array lessondate DESC, lessonno ASC tartibida qatorlar
+     */
+    public static function baholar_kunlik(int $userid, string $start,
+                                          string $end): array {
+        global $DB;
+        return array_values($DB->get_records_sql("
+            SELECT r.id, l.lessondate, l.lessonno, l.courseid, l.topic,
+                   c.fullname AS coursename,
+                   r.grade, r.hwgrade, r.attendance, r.comment
+              FROM {local_targetzenit_record} r
+              JOIN {local_targetzenit_lesson} l ON l.id = r.lessonid
+              JOIN {course} c ON c.id = l.courseid
+             WHERE r.userid = :u AND l.lessondate >= :a AND l.lessondate <= :b
+               AND (r.grade IS NOT NULL
+                    OR (r.hwgrade IS NOT NULL AND r.hwgrade > 0)
+                    OR r.attendance <> 'present')
+          ORDER BY l.lessondate DESC, l.lessonno ASC",
+            ['u' => $userid, 'a' => $start, 'b' => $end]));
+    }
+
     /** Oxirgi davomat yozuvlari (sana, para, fan, holat) — o'quvchi uchun. */
     public static function davomat_recent(int $userid, string $start, string $end,
                                           int $limit = 15): array {

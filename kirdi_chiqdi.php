@@ -39,8 +39,12 @@ $kimuserid = optional_param('userid', 0, PARAM_INT);   // faqat viewteachers uch
 $yil = max(2026, min($yil, (int) $hozir->format('Y')));
 $oy = max(1, min(12, $oy));
 
+$otaruxsat = $kimuserid && $kimuserid != $USER->id
+    && \local_targetzenit\ota::ruxsat((int) $USER->id, (int) $kimuserid);
 if ($kimuserid && $kimuserid != $USER->id) {
-    require_capability('local/targetzenit:viewteachers', $context);
+    if (!$otaruxsat) {
+        require_capability('local/targetzenit:viewteachers', $context);
+    }
     $kim = core_user::get_user($kimuserid, '*', MUST_EXIST);
 } else {
     $kim = $USER;
@@ -59,7 +63,7 @@ $PAGE->set_context($context);
 
 // O'quvchi/ota-ona o'z tarixini ochsa — portal (maket) qobig'i: telefonda
 // pastki navigatsiya saqlanadi. Xodim/direktor — avvalgidek shell.
-$portalmi = $ozi && \local_targetzenit\output\maket::oquvchimi();
+$portalmi = ($ozi && \local_targetzenit\output\maket::oquvchimi()) || $otaruxsat;
 if ($portalmi) {
     $PAGE->set_pagelayout('embedded');
     $PAGE->set_title(tz_kc('kc_title'));
@@ -167,7 +171,7 @@ if ($portalmi) {
 }
 
 // ------------------------------------------------------------- bugun kartasi
-if ($bugunmi && $ozi) {
+if ($bugunmi && ($ozi || $otaruxsat)) {
     $b = $agg[$bugun_kun] ?? null;
     echo html_writer::start_div('tz-kc-cards');
     echo html_writer::start_div('tz-kc-card');

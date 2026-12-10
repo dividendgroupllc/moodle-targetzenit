@@ -169,6 +169,26 @@ class chat {
         // O'QITUVCHILARI. Sinfdoshlar ko'rinmaydi (maxfiylik qarori —
         // o'quvchi boshqa o'quvchini ko'rmaydi), butun shtat ro'yxati ham
         // berilmaydi (ota-ona faqat darsiga kiradigan o'qituvchiga yozadi).
+        // OTA-ONA: barcha farzandlarining o'qituvchilari (birlashma).
+        if ($userid === (int) $USER->id && ota::otami($userid)) {
+            foreach (ota::farzandlar($userid) as $f) {
+                foreach (enrol_get_all_users_courses((int) $f->id, true, 'id') as $c) {
+                    $ctx = \context_course::instance((int) $c->id, IGNORE_MISSING);
+                    if (!$ctx) {
+                        continue;
+                    }
+                    foreach (get_enrolled_users($ctx, 'local/targetzenit:teach',
+                            0, 'u.id, u.firstname, u.lastname, u.firstnamephonetic, '
+                            . 'u.lastnamephonetic, u.middlename, u.alternatename') as $t) {
+                        $out[(int) $t->id] = fullname($t) . ' · '
+                            . get_string('teacher', 'local_targetzenit');
+                    }
+                }
+            }
+            asort($out);
+            return $out;
+        }
+
         // oquvchimi() joriy $USER ga qaraydi — shuning uchun faqat o'ziga.
         if ($userid === (int) $USER->id && \local_targetzenit\output\maket::oquvchimi()) {
             foreach (enrol_get_all_users_courses($userid, true, 'id') as $c) {

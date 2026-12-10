@@ -62,16 +62,34 @@ class tutorpanel {
     }
 
     /**
-     * Guruh o'quvchilari (faol yozilganlar) — guruh kursi orqali.
-     * @return array [userid => user] (idnumber bilan)
+     * Guruh o'quvchilari (faol yozilganlar) — guruh kurslari orqali.
+     *
+     * Kurs idnumber formati: `<yil>::<guruh>::<fan>` (moodle_kurs sinxroni) —
+     * har fanga alohida kurs, sinf o'quvchilari sinf darajasidagi fan
+     * kurslariga yozilgan. Shu guruhning BARCHA kurslaridagi faol yozilganlar
+     * BIRLASHTIRILADI (bitta kursda suspend bo'lsa ham boshqasidan chiqadi).
+     *
+     * @return array [userid => user] (idnumber bilan), familiya tartibida
      */
     public static function oquvchilar(string $groupkey): array {
-        $kurslar = timetable::course_ids([$groupkey]);
-        $courseid = $kurslar[$groupkey] ?? 0;
-        if (!$courseid) {
+        global $DB;
+        $yil = timetable::current_year();
+        if (!$yil) {
             return [];
         }
-        return lesson::students(\context_course::instance($courseid));
+        $kurslar = $DB->get_records_select('course',
+            $DB->sql_like('idnumber', ':idn'),
+            ['idn' => $DB->sql_like_escape($yil . '::' . $groupkey . '::') . '%'],
+            'id', 'id', 0, 30);
+        $out = [];
+        foreach ($kurslar as $k) {
+            foreach (lesson::students(\context_course::instance((int) $k->id)) as $uid => $u) {
+                $out[(int) $uid] = $u;
+            }
+        }
+        uasort($out, fn($a, $b) =>
+            [$a->lastname, $a->firstname] <=> [$b->lastname, $b->firstname]);
+        return $out;
     }
 
     // ================================================== KUNLIK YO'QLAMA

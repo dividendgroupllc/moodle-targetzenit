@@ -13,7 +13,8 @@ require(__DIR__ . '/../../config.php');
 require_login();
 
 $userid = optional_param('userid', (int) $USER->id, PARAM_INT);
-if ($userid !== (int) $USER->id) {
+if ($userid !== (int) $USER->id
+        && !\local_targetzenit\ota::ruxsat((int) $USER->id, $userid)) {
     require_capability('local/targetzenit:viewteachers', context_system::instance());
 }
 
