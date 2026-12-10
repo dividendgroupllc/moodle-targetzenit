@@ -691,24 +691,36 @@ class ish {
              ORDER BY i.muddat, ij.id", $p, 0, 400);
     }
 
-    /** Men bergan ishlar (ish darajasida, ijro xulosasi bilan). */
+    /**
+     * Men bergan ishlar (ish darajasida, ijro xulosasi bilan).
+     *
+     * XULOSA SUBQUERY'DA: `SELECT i.* ... GROUP BY i.id` MariaDB'da
+     * ONLY_FULL_GROUP_BY rejimida yiqiladi (funksional bog'liqlikni
+     * tanimaydi) — shuning uchun agregat alohida jadvalcha.
+     */
     public static function bergan(int $userid, string $holatf = 'ochiq'): array {
         global $DB;
         $p = ['u' => $userid];
-        $hs = self::holat_sharti($holatf, $p, true);
+        $sh = '';
+        if ($holatf === 'ochiq') {
+            $sh = ' AND st.ochiqlar + st.kutayotgan > 0';
+        } else if ($holatf === 'yopiq') {
+            $sh = ' AND st.ochiqlar + st.kutayotgan = 0';
+        }
         return $DB->get_records_sql("
-            SELECT i.*,
-                   COUNT(ij.id) AS jami,
-                   SUM(CASE WHEN ij.holat = 'yopiq' THEN 1 ELSE 0 END) AS yopiqlar,
-                   SUM(CASE WHEN ij.holat = 'bajarildi' THEN 1 ELSE 0 END) AS kutayotgan,
-                   SUM(CASE WHEN ij.holat IN ('yangi','korildi','jarayonda') THEN 1 ELSE 0 END) AS ochiqlar
+            SELECT i.*, st.jami, st.yopiqlar, st.kutayotgan, st.ochiqlar
               FROM {local_targetzenit_ish} i
-              JOIN {local_targetzenit_ish_ijro} ij ON ij.ishid = i.id
-             WHERE i.beruvchiid = :u
-             GROUP BY i.id
-            $hs
-             ORDER BY MIN(CASE WHEN ij.holat IN ('yangi','korildi','jarayonda','bajarildi')
-                               THEN 0 ELSE 1 END), i.muddat DESC", $p, 0, 400);
+              JOIN (SELECT ishid,
+                           COUNT(1) AS jami,
+                           SUM(CASE WHEN holat = 'yopiq' THEN 1 ELSE 0 END) AS yopiqlar,
+                           SUM(CASE WHEN holat = 'bajarildi' THEN 1 ELSE 0 END) AS kutayotgan,
+                           SUM(CASE WHEN holat IN ('yangi','korildi','jarayonda')
+                                    THEN 1 ELSE 0 END) AS ochiqlar
+                      FROM {local_targetzenit_ish_ijro}
+                  GROUP BY ishid) st ON st.ishid = i.id
+             WHERE i.beruvchiid = :u $sh
+             ORDER BY CASE WHEN st.ochiqlar + st.kutayotgan > 0 THEN 0 ELSE 1 END,
+                      i.muddat DESC", $p, 0, 400);
     }
 
     /** Nazorat ro'yxati (zavuch+ hammasi; tutor — faqat o'z sinfi o'quvchilari). */
@@ -739,18 +751,8 @@ class ish {
     }
 
     /** Holat filtri SHARTI ( AND ... ko'rinishida). */
-    protected static function holat_sharti(string $f, array &$p, bool $having = false): string {
+    protected static function holat_sharti(string $f, array &$p): string {
         $ochiq = "('yangi','korildi','jarayonda','bajarildi')";
-        if ($having) {
-            // bergan(): ish darajasida — kamida bitta ochiq ijro bormi.
-            if ($f === 'ochiq') {
-                return " HAVING SUM(CASE WHEN ij.holat IN $ochiq THEN 1 ELSE 0 END) > 0";
-            }
-            if ($f === 'yopiq') {
-                return " HAVING SUM(CASE WHEN ij.holat IN $ochiq THEN 1 ELSE 0 END) = 0";
-            }
-            return '';
-        }
         if ($f === 'ochiq') {
             return " AND ij.holat IN $ochiq";
         }

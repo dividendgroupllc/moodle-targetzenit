@@ -88,7 +88,10 @@ echo html_writer::div($chip, 'tz-dir-tabs');
 
 // ---- ro'yxat
 if ($tab === 'bergan') {
-    $rows = ish::bergan($men, $holat === 'ochiq' || $holat === '' ? $holat : 'ochiq');
+    // Bergan tomonda holat ISH darajasida: ochiq (kamida bitta tugamagan
+    // ijro bor) / yopiq / hammasi. Qolgan chiplar ochiq bilan teng.
+    $rows = ish::bergan($men,
+        in_array($holat, ['', 'yopiq'], true) ? $holat : 'ochiq');
     if (!$rows) {
         echo html_writer::div($t('ii_bosh'), 'tz-dir-none');
     }

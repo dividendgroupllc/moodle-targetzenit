@@ -1019,5 +1019,22 @@
         <INDEX NAME="ijroid" UNIQUE="false" FIELDS="ijroid"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="local_targetzenit_tolov" COMMENT="O'quvchi to'lov hisoboti — Frappe'dan kelgan tayyor hujjat (ekran HTML; PDF fayl omborida)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="useridnumber" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="Student.name = user.idnumber"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Moodle user id (akkaunt hali yo'q bo'lsa 0)"/>
+        <FIELD NAME="html" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Ekran bo'lagi (qamalgan style + body)"/>
+        <FIELD NAME="hash" TYPE="char" LENGTH="40" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="useridnumber" UNIQUE="true" FIELDS="useridnumber"/>
+        <INDEX NAME="userid" UNIQUE="false" FIELDS="userid"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

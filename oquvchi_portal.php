@@ -902,6 +902,73 @@ case 'elon':
     }
     break;
 
+// =============================== ICHKI TOPSHIRIQLAR (ishlarim — o'quvchi tomoni)
+// Uy vazifasidan FARQLI: bu tashkiliy ish (hujjat, tadbir, ...) — tutor/
+// o'qituvchi/rahbariyat yuklaydi, kartada "Bajardim" + fayl topshiriladi.
+case 'ishlar':
+    echo html_writer::div($t('ii_nav'), 'tzp-h1');
+    $royxat = [];
+    try {
+        $royxat = \local_targetzenit\ish::menga($uid, '');
+    } catch (\Throwable $e) {
+        $royxat = [];   // jadval hali yaratilmagan bo'lsa (upgrade kutilmoqda)
+    }
+    if (!$royxat) {
+        echo html_writer::div($t('ii_bosh'), 'tz-dir-none');
+        break;
+    }
+    $ismlar = \local_targetzenit\ish::ismlar(
+        array_map(fn($r) => (int) $r->beruvchiid, $royxat));
+    foreach ($royxat as $ij) {
+        $ochiqmi = in_array($ij->holat, ['yangi', 'korildi', 'jarayonda'], true);
+        $kechikdi = $ochiqmi && (int) $ij->muddat < time();
+        echo html_writer::link(
+            new moodle_url('/local/targetzenit/ish.php',
+                ['id' => $ij->ishid, 'ijro' => $ij->id]),
+            html_writer::div(
+                html_writer::tag('b', s($ij->sarlavha))
+                . html_writer::tag('span', '', ['style' => 'flex:1'])
+                . html_writer::tag('span',
+                    $t(\local_targetzenit\ish::holat_kaliti($ij->holat)),
+                    ['class' => 'tz-elon-teg '
+                        . ($ij->holat === 'yopiq' ? 'tz-elon-tguruh'
+                            : ($kechikdi ? 'tz-elon-tmuhim' : 'tz-elon-tmaktab'))]),
+                'tz-elon-head')
+            . html_writer::div($t('ii_kimdan') . ': '
+                . s($ismlar[(int) $ij->beruvchiid] ?? '—') . ' · '
+                . $t('ii_muddat') . ': '
+                . \local_targetzenit\ish::sana((int) $ij->muddat), 'tzp-sub'),
+            ['class' => 'tz-elon-item tz-elon-item-student',
+             'style' => 'display:block;text-decoration:none;color:inherit']);
+    }
+    break;
+
+// ================================================================= TO'LOVLAR
+// Frappe qarzdorlik panelidagi RASMIY hisobotning o'zi (2026-12-10, talab):
+// Frappe tayyor HTML + PDF yuboradi (push_tolov), bu yer faqat ko'rsatadi.
+// Moodle'da hech narsa qayta hisoblanmaydi — manba bitta bo'lishi kerak.
+case 'tolov':
+    echo html_writer::div($t('oq_tolov_nav'), 'tzp-h1');
+    $trow = \local_targetzenit\tolov::qator($uid);
+    if (!$trow || trim((string) $trow->html) === '') {
+        echo html_writer::div($t('oq_tolov_none'), 'tz-mur-ogoh');
+        break;
+    }
+    $pdfbor = \local_targetzenit\tolov::pdf_fayl($uid) !== null;
+    echo html_writer::start_div('tz-tolov-bar');
+    if ($pdfbor) {
+        echo html_writer::link(new moodle_url('/local/targetzenit/tolov_pdf.php'),
+            '⬇ ' . $t('oq_tolov_pdf'), ['class' => 'tzp-btn tzp-btn-pri']);
+    }
+    echo html_writer::tag('span',
+        $t('oq_tolov_upd') . ': ' . userdate((int) $trow->timemodified, '%d-%B %H:%M'),
+        ['class' => 'tzp-sub']);
+    echo html_writer::end_div();
+    // Mazmun ISHONCHLI manbadan: faqat Frappe Sync (push capability) yozadi,
+    // ichidagi matnlar Frappe Jinja autoescape'idan o'tgan.
+    echo html_writer::div($trow->html, 'tz-tolov-doc');
+    break;
+
 // ================================= OLIMPIADALAR (keyingi bosqich — alohida modul)
 case 'olimp':
     echo html_writer::div($t('oq_nav_olimp'), 'tzp-h1');

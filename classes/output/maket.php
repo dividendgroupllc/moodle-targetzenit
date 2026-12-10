@@ -48,12 +48,23 @@ class maket {
             // «Bajarilishi kerak» uy vazifalar soni — nav belgisi (qizil).
             $vazson = \local_targetzenit\student_view::vazifa_soni((int) $USER->id,
                 \local_targetzenit\timetable::current_year());
+            // Ochiq ichki topshiriqlar soni — nav belgisi. TRY/CATCH: kod
+            // jadvaldan oldin deploy bo'lsa (upgrade cron'i hali o'tmagan)
+            // portal yiqilmasin.
+            try {
+                $ishson = \local_targetzenit\ish::badge((int) $USER->id);
+            } catch (\Throwable $e) {
+                $ishson = 0;
+            }
             return [
                 'bugun' => ['oq_nav_bugun', $ou('bugun')],
                 'jadval' => ['timetable', $ou('jadval')],
                 'baho' => ['oq_nav_baho', $ou('baho')],
                 'davomat' => ['oq_nav_davomat', $ou('davomat')],
+                // To'lovlar — Frappe'dan kelgan rasmiy hisobot (ota-ona uchun).
+                'tolov' => ['oq_tolov_nav', $ou('tolov')],
                 'vaz' => ['oq_nav_vaz', $ou('vaz'), $vazson],
+                'ishlar' => ['ii_nav', $ou('ishlar'), $ishson],
                 'imt' => ['oq_nav_imt', $ou('imt')],
                 'olimp' => ['oq_nav_olimp', $ou('olimp')],
                 'elon' => ['oq_nav_elon', $ou('elon')],
@@ -72,6 +83,7 @@ class maket {
             's360' => ['s360_title', '/local/targetzenit/oquvchi360.php'],
             'elon' => ['elon_nav', '/local/targetzenit/elon.php'],
             'muloqot' => ['chat_nav', '/local/targetzenit/muloqot.php'],
+            'ishlarim' => ['ii_nav', '/local/targetzenit/ishlarim.php'],
             // "Darslarim" — bitta umbrella tab; ichida sub-tablar (ichtablar()):
             // Darslar (oqituvchi.php) · Topshiriqlar · Baholash.
             'darslarim' => ['oq_mypanel', '/local/targetzenit/oqituvchi.php'],
@@ -207,7 +219,7 @@ class maket {
             'jadval' => $cal, 'uchrashuvlar' => $cal,
             'baho' => '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
             'davomat' => '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
-            'vaz' => $check, 'testlar' => $check,
+            'vaz' => $check, 'testlar' => $check, 'ishlar' => $check,
             'imt' => $clip, 'imtihon' => $clip,
             'olimp' => '<circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-2.5L17 21l-1.5-8"/>',
             'elon' => '<path d="M3 9v6h3l8 4V5L6 9H3z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
@@ -223,6 +235,7 @@ class maket {
             'stat' => '<path d="M5 20v-6M11 20V8M17 20V10M3 20h18"/>',
             'kirdichiqdi' => '<path d="M10 17l5-5-5-5M15 12H3M19 3v18"/>',
             'oylik' => '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M15 15h3"/>',
+            'tolov' => '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M15 15h3"/>',
             // Direktor qobig'i (shell::dir_menu) bandlari:
             'darslar' => $home,
             'reyting' => '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',

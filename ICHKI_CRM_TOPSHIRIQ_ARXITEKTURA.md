@@ -1,6 +1,10 @@
 # Ichki CRM, 2-ustun: TOPSHIRIQ tizimi (ish yuklash) — qatlamma-qatlam tahlil
 
-> Sana: 2026-12-10. Holat: **arxitektura — kod yozilmagan.**
+> Sana: 2026-12-10. Holat: **1-bosqich (MVP) KODI YOZILDI (0.87.0, savepoint
+> 2026121110)** — jadvallar (ish/ish_ijro/ish_qadam), `classes/ish.php`
+> (matritsa+hayot sikli+fayl), `ishlarim.php` (inbox), `ish.php` (karta+
+> matritsa), `ish_yangi.php`, portal `?view=ishlar`, push 15 kalit +
+> `ish_digest` cron (08:00). Davriy majburiyatlar (9-bo'lim) hali yozilmagan.
 > Ichki CRM endi IKKI USTUN: (1) Xavotir→Ish (o'quvchi muammosi,
 > `ICHKI_CRM_ARXITEKTURA.md`) va (2) **Topshiriq** (odamga yuklangan ish — shu
 > hujjat). Ikkalasi BITTA "Mening ishlarim" inbox'iga tushadi.

@@ -91,4 +91,14 @@ $functions = [
         'capabilities' => 'local/targetzenit:push',
         'ajax'        => false,
     ],
+    // Frappe -> Moodle: o'quvchi to'lov hisoboti (tayyor HTML + rasmiy PDF) —
+    // ota-ona portalning «To'lovlar» bo'limida ko'radi va PDF yuklab oladi.
+    'local_targetzenit_push_tolov' => [
+        'classname'   => 'local_targetzenit\\external\\push_tolov',
+        'methodname'  => 'execute',
+        'description' => "Frappe'dan o'quvchi to'lov hisobotlarini qabul qiladi",
+        'type'        => 'write',
+        'capabilities' => 'local/targetzenit:push',
+        'ajax'        => false,
+    ],
 ];

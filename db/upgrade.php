@@ -1801,6 +1801,29 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121110, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026121120) {
+
+        // ====== O'QUVCHI TO'LOV HISOBOTI (2026-12-10, ota-ona talabi)
+        // Frappe qarzdorlik panelidagi PDF hisobotni TAYYOR holda yuboradi
+        // (push_tolov WS) — portalning «To'lovlar» bo'limi va PDF yuklash.
+        // Jadval ta'rifi INLINE (install.xml upgrade'da YUKLANMAYDI — 5-tuzoq).
+        $t = new xmldb_table('local_targetzenit_tolov');
+        $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $t->add_field('useridnumber', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL);
+        $t->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('html', XMLDB_TYPE_TEXT);
+        $t->add_field('hash', XMLDB_TYPE_CHAR, '40');
+        $t->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $t->add_index('useridnumber', XMLDB_INDEX_UNIQUE, ['useridnumber']);
+        $t->add_index('userid', XMLDB_INDEX_NOTUNIQUE, ['userid']);
+        if (!$dbman->table_exists($t)) {
+            $dbman->create_table($t);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121120, 'local', 'targetzenit');
+    }
+
     return true;
 }
 

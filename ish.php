@@ -66,6 +66,11 @@ $qayt = new moodle_url('/local/targetzenit/ish.php',
 // --------------------------------------------------------------- AMALLAR
 $amal = optional_param('amal', '', PARAM_ALPHAEXT);
 if ($amal !== '' && confirm_sesskey()) {
+    // Matritsa ko'rinishida (ijro tanlanmagan) faqat beruvchining fayl
+    // amallari mumkin — qolgan hamma amal aniq bitta ijroga tegishli.
+    if (!$ijro && !in_array($amal, ['fayl', 'faylochir'], true)) {
+        throw new moodle_exception('invalidrecord', 'error');
+    }
     $xabar = $t('mur_saved');
     switch ($amal) {
         case 'qabul':
@@ -105,6 +110,9 @@ if ($amal !== '' && confirm_sesskey()) {
             break;
         case 'faylochir':
             $area = required_param('area', PARAM_ALPHAEXT);
+            if ($area === ish::FILEAREA_NATIJA && !$ijro) {
+                throw new moodle_exception('invalidrecord', 'error');
+            }
             $itemid = $area === ish::FILEAREA_NATIJA ? (int) $ijro->id : $ishid;
             ish::fayl_ochir($area, $itemid, required_param('f', PARAM_FILE), $men);
             break;

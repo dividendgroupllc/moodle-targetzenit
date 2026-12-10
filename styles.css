@@ -3215,3 +3215,33 @@ body.tz-shell {
   .tz-tut-jadval { font-size: 12px; }
   .tz-tut-radio { padding: 2px 5px; margin-right: 2px; }
 }
+
+/* ==================================================== ICHKI CRM: ISHLARIM
+   Asosiy ko'rinish murojaat (tz-mur-*) klasslarini qayta ishlatadi; bu yerda
+   faqat topshiriqqa xos qo'shimchalar. */
+.tz-ish .tz-ish-qator { display: block; text-decoration: none; color: inherit;
+    padding: 12px 14px; margin-bottom: 8px; }
+.tz-ish .tz-ish-qator:hover { background: rgba(0, 0, 0, .03); }
+.tz-ish-bosh { padding: 14px; }
+.tz-ish-faylqator { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.tz-ish-fayl { font-weight: 600; word-break: break-all; }
+.tz-ish-faylform { margin-top: 8px; display: flex; flex-wrap: wrap;
+    align-items: center; gap: 8px; }
+.tz-ish-forma .tz-mur-sec { margin-bottom: 14px; }
+.tz-ish-kirit { display: block; width: 100%; max-width: 560px; padding: 8px 10px;
+    border: 1px solid #d5d9df; border-radius: 8px; margin: 6px 0; font: inherit; }
+.tz-ish-sana { display: inline-block; width: auto; margin-right: 8px; }
+.tz-ish-check { display: block; margin: 8px 0; cursor: pointer; }
+.tz-ish-tanla { display: block; width: 100%; max-width: 560px; margin: 6px 0;
+    padding: 6px; border: 1px solid #d5d9df; border-radius: 8px; font: inherit; }
+.tz-ish-yubor { margin-top: 6px; font-size: 15px; padding: 10px 22px; }
+@media (max-width: 640px) {
+    .tz-ish .tz-mur-tiles { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* To'lovlar sahifasi: Frappe hisobot hujjati oq varaqda, PDF tugmasi tepada */
+.tz-tolov-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    margin: 4px 0 12px; }
+.tz-tolov-doc { background: #fff; border: 1.5px solid var(--tzp-line);
+    border-radius: 12px; padding: 18px 16px; overflow-x: auto; max-width: 900px; }
+@media (max-width: 768px) { .tz-tolov-doc { padding: 12px 10px; } }
