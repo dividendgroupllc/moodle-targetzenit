@@ -29,7 +29,20 @@ class shell {
         // yashil top-bar + gorizontal tablar. `tz-shell` Moodle chrome'ini
         // yashiradi va fonni beradi (maket::boshla bilan bir xil).
         $page->requires->css('/local/targetzenit/styles.css');
+        // Telefon qatlami skripti («Yana» sheet) — maket::boshla bilan bir xil.
+        $page->requires->js(new \moodle_url('/local/targetzenit/js/mobil.js'));
         $page->add_body_class('tz-shell');
+    }
+
+    /** dir_menu() ni tekis tablarga aylantiradi (mobil_qobiq uchun). */
+    public static function dir_tabs(): array {
+        $tabs = [];
+        foreach (self::dir_menu() as $guruh) {
+            foreach ($guruh['items'] ?? [] as [$kod, $nom, $url]) {
+                $tabs[$kod] = [$nom, $url];
+            }
+        }
+        return $tabs;
     }
 
     /**
@@ -69,6 +82,9 @@ class shell {
 
         maket::topbar();
         maket::navbar($tabs, $active);
+        // Telefon qatlami: pastki navigatsiya + «Yana» (maket bilan bir xil).
+        // Nomlar bu yerda allaqachon yechilgan — $tayyor = true.
+        maket::mobil_qobiq($tabs, $active, true);
 
         echo \html_writer::start_tag('main', ['class' => 'tz-main']);
 
@@ -313,9 +329,16 @@ class shell {
      * qaytish havolasi shu yerda beriladi.
      */
     public static function plain_start(string $title, string $sub = '',
-                                        string $tools = ''): void {
+                                        string $tools = '', string $active = ''): void {
         // Tablarsiz — lekin o'sha yashil top-bar (maket) va header blok.
         maket::topbar();
+        // $active berilgan bo'lsa (direktor sahifasi: tkun/ttahlil) va odamda
+        // direktor ruxsati bo'lsa — telefonda pastki navigatsiya chiziladi,
+        // aks holda (oylik, shaxsiy kirdi-chiqdi) sahifa navsiz qoladi.
+        if ($active !== '' && has_capability('local/targetzenit:viewteachers',
+                \context_system::instance())) {
+            maket::mobil_qobiq(self::dir_tabs(), $active, true);
+        }
         echo \html_writer::start_tag('main', ['class' => 'tz-main']);
         echo \html_writer::start_div('tz-dir-head');
         echo \html_writer::div(

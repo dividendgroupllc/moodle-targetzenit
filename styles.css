@@ -3121,3 +3121,11 @@ body.tz-shell {
 .tz-sheet-pwa:disabled { cursor: default; color: var(--tzp-muted); }
 .tz-sheet-pwa.tz-ok:disabled { color: var(--tzp-ok); }
 .tz-sheet-pwa.tz-ok:disabled svg { color: var(--tzp-ok); }
+
+/* Direktor sahifalari telefonda (2026-12-10 auditi):
+   filtr-tablar qatori o'z ichida suriladi; konteynersiz qolgan keng
+   jadvallar uchun zaxira — jadvalning O'ZI surilsin, sahifa emas. */
+@media (max-width: 768px) {
+    .tz-dir-tabs { overflow-x: auto; max-width: 100%; flex-wrap: nowrap; }
+    .tz-main table.tz-dir-table { display: block; overflow-x: auto; max-width: 100%; }
+}

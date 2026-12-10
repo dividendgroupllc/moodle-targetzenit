@@ -338,6 +338,19 @@ Hodisa (baho/imtihon/murojaat/turniket/e'lon)
   endi `minmax(0,1fr)` bilan yopilgan.
 - **PUSH QOLGAN** (lokalda tayyor): commit/push foydalanuvchida.
 
+### Direktor/admin qobig'i ham mobil (2026-12-10, v2026121005)
+
+- `shell::start_menu` endi `maket::mobil_qobiq($tabs, $active, true)`
+  chaqiradi (mobil_qobiq PUBLIC bo'ldi, `$tayyor` parametri — nomlar
+  allaqachon yechilgan); `shell::setup` mobil.js ni ulaydi.
+- Direktor pastki navi: Darslar · Kirdi-chiqdi kun · Turniket tahlil ·
+  Murojaatlar; qolgani «Yana»da. `plain_start(..., $active)` — tkun/ttahlil
+  plain sahifalari ham nav oladi (faqat viewteachers bo'lsa).
+- CSS zaxira: `.tz-dir-tabs` o'z ichida suriladi; konteynersiz
+  `.tz-dir-table` telefonda o'zi skroll bo'ladi (murojaat 413px tuzatildi).
+- Eslatma: admin uchun `index.php` (jadval) va `hisobot.php` o'z
+  layoutida qoladi (navsiz) — sheet'dan ochiladi, keyin brauzer orqaga.
+
 ### 2/3-bosqich bajarilgani (2026-12-10, v2026121004 + tzpush 2026121001, 16/16 PWA test)
 
 - Fayllar yaratildi: `manifest.php` (login YO'Q, id/start_url=kirish.php,

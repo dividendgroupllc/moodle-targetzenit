@@ -337,7 +337,7 @@ shell::plain_start(tz_kt('kt_title'), tz_kt('kt_sub'),
     $seg . $davr . html_writer::link(
         new moodle_url('/local/targetzenit/kirdi_chiqdi_kun.php',
             $rejim === 'kun' ? ['sana' => $sana_iso] : []),
-        tz_kt('kk_title') . ' →', ['class' => 'tz-kc-nbtn']));
+        tz_kt('kk_title') . ' →', ['class' => 'tz-kc-nbtn']), 'ttahlil');
 
 // ---- KPI (filtr) kartalari
 $kpi_meta = [

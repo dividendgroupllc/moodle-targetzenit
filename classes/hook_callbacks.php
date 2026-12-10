@@ -22,6 +22,16 @@ class hook_callbacks {
     public static function before_http_headers(\core\hook\output\before_http_headers $hook): void {
         global $PAGE, $USER;
 
+        // /my (standart Moodle Dashboard) dan HAR KIM o'z portaliga.
+        //
+        // 2026-12-10 gacha faqat dars beradigan o'qituvchi yo'naltirilardi —
+        // O'QUVCHI (va ota-ona) login qilgach standart Moodle'da qolar edi,
+        // yangi portal UIni umuman ko'rmasdi (foydalanuvchi shikoyati).
+        //
+        // Zanjir aylanmasligi uchun tartib muhim: bosh.php o'qituvchi
+        // bo'lmaganni /my ga qaytaradi — shuning uchun bosh.php ga FAQAT
+        // teacher::has_any bo'lganda yuboramiz; hech narsaga mos kelmagan
+        // (dars bermaydigan oddiy xodim) /my da qolaveradi.
         try {
             if (!isloggedin() || isguestuser()) {
                 return;
@@ -29,13 +39,25 @@ class hook_callbacks {
             if ($PAGE->pagetype !== 'my-index') {
                 return;
             }
-            if (!teacher::has_any((int) $USER->id)) {
+            $ctx = \context_system::instance();
+            if (teacher::has_any((int) $USER->id)) {
+                $manzil = new \moodle_url('/local/targetzenit/bosh.php');
+            } else if (\local_targetzenit\output\maket::oquvchimi()) {
+                $manzil = new \moodle_url('/local/targetzenit/oquvchi_portal.php',
+                    ['view' => 'bugun']);
+            } else if (has_capability('local/targetzenit:psixolog', $ctx)) {
+                $manzil = new \moodle_url('/local/targetzenit/psixolog.php',
+                    ['view' => 'bugun']);
+            } else if (has_capability('local/targetzenit:viewteachers', $ctx)) {
+                $manzil = new \moodle_url('/local/targetzenit/direktor.php',
+                    ['view' => 'darslar']);
+            } else {
                 return;
             }
         } catch (\Throwable $e) {
             return;
         }
-        redirect(new \moodle_url('/local/targetzenit/bosh.php'));
+        redirect($manzil);
     }
 
     public static function primary_extend(\core\hook\navigation\primary_extend $hook): void {

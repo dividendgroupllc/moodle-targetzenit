@@ -177,6 +177,7 @@ class maket {
             ['bugun', 'jadval', 'baho', 'vaz'],              // o'quvchi
             ['bosh', 'jadval', 'darslarim', 'jurnal'],       // o'qituvchi
             ['bugun', 'oquvchilar', 'suhbatlar', 'caselar'], // psixolog
+            ['darslar', 'tkun', 'ttahlil', 'murojaat'],      // direktor/zavuch
         ] as $taklif) {
             $bor = array_values(array_filter($taklif, fn($k) => isset($tablar[$k])));
             if (count($bor) === 4) {
@@ -222,6 +223,20 @@ class maket {
             'stat' => '<path d="M5 20v-6M11 20V8M17 20V10M3 20h18"/>',
             'kirdichiqdi' => '<path d="M10 17l5-5-5-5M15 12H3M19 3v18"/>',
             'oylik' => '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M15 15h3"/>',
+            // Direktor qobig'i (shell::dir_menu) bandlari:
+            'darslar' => $home,
+            'reyting' => '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+            'yozuvlar' => '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+            'sharhlar' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
+            'hisobot' => '<path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5M9 13h6M9 17h6"/>',
+            'oqituvchi' => '<path d="M4 19V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h13"/>',
+            'topshiriq' => $check,
+            'tutorlar' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 4-5 6.5-5s5.5 1.5 6.5 5"/>'
+                . '<circle cx="17" cy="9" r="3"/><path d="M21.5 20c-.7-2.6-2.4-4-4.5-4.5"/>',
+            'tkun' => '<path d="M10 17l5-5-5-5M15 12H3M19 3v18"/>',
+            'ttahlil' => '<path d="M5 20v-6M11 20V8M17 20V10M3 20h18"/>',
+            'psixstat' => '<path d="M5 20v-6M11 20V8M17 20V10M3 20h18"/>',
+            'sozlama' => '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',
         ];
         return self::svg($xarita[$kalit]
             ?? '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1"/>');
@@ -238,9 +253,15 @@ class maket {
 
     /**
      * Pastki navigatsiya + «Yana» paneli HTML'i (CSS telefonda ko'rsatadi).
-     * $tablar — tablar() natijasi, $faol — joriy tab kaliti.
+     * $tablar — tablar() natijasi YOKI shell::start_menu tekis tablari
+     * ([kalit => [matn-yoki-satr-kaliti, url, son?]]), $faol — joriy kalit.
+     * PUBLIC: direktor qobig'i (shell) ham shu qatlamni ishlatadi.
+     *
+     * @param bool $tayyor true — tab matnlari allaqachon yechilgan (shell),
+     *                     false — [0] get_string kaliti (maket tablari).
      */
-    protected static function mobil_qobiq(array $tablar, string $faol): void {
+    public static function mobil_qobiq(array $tablar, string $faol,
+            bool $tayyor = false): void {
         global $PAGE, $USER;
 
         $bnav = self::bnav_kalitlar($tablar);
@@ -251,10 +272,11 @@ class maket {
         echo html_writer::start_tag('nav', ['class' => 'tz-bnav', 'aria-label' => $yana]);
         foreach ($bnav as $k) {
             [$satr, $url] = $tablar[$k];
+            $matn = $tayyor ? $satr : get_string($satr, 'local_targetzenit');
             $son = (int) ($tablar[$k][2] ?? 0);
             $badge = $son > 0 ? html_writer::tag('em', (string) $son, ['class' => 'tz-mbadge']) : '';
             echo html_writer::link(new moodle_url($url),
-                self::ikonka($k) . html_writer::tag('span', get_string($satr, 'local_targetzenit')) . $badge,
+                self::ikonka($k) . html_writer::tag('span', $matn) . $badge,
                 ['class' => 'tz-bnav-item' . ($k === $faol ? ' tz-on' : '')]);
         }
         echo html_writer::tag('button',
@@ -290,7 +312,8 @@ class maket {
                 continue;
             }
             echo self::sheet_qator($k, $tab[1],
-                get_string($tab[0], 'local_targetzenit'), (int) ($tab[2] ?? 0), $k === $faol);
+                $tayyor ? $tab[0] : get_string($tab[0], 'local_targetzenit'),
+                (int) ($tab[2] ?? 0), $k === $faol);
         }
         // Shaxsiy burchak (desktop nav o'ng tomoni bilan bir xil).
         echo self::sheet_qator('kirdichiqdi', '/local/targetzenit/kirdi_chiqdi.php',

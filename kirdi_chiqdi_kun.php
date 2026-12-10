@@ -111,7 +111,7 @@ $tools = html_writer::start_div('tz-kc-oynav')
     . html_writer::end_div();
 
 echo $OUTPUT->header();
-shell::plain_start(tz_kk('kk_title'), tz_kk('kk_sub'), $tools);
+shell::plain_start(tz_kk('kk_title'), tz_kk('kk_sub'), $tools, 'tkun');
 
 // --------------------------------------------------------------------- pills
 $pill = fn(string $matn, string $cls = '') =>
