@@ -101,4 +101,13 @@ $functions = [
         'capabilities' => 'local/targetzenit:push',
         'ajax'        => false,
     ],
+    // Frappe -> Moodle: ota-ona ↔ farzand bog'lanishlari (Guardian).
+    'local_targetzenit_push_ota' => [
+        'classname'   => 'local_targetzenit\\external\\push_ota',
+        'methodname'  => 'execute',
+        'description' => "Frappe'dan ota-ona/farzand bog'lanishlarini qabul qiladi",
+        'type'        => 'write',
+        'capabilities' => 'local/targetzenit:push',
+        'ajax'        => false,
+    ],
 ];

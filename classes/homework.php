@@ -58,8 +58,14 @@ class homework {
         $info->section = 0;
         $info->visible = 1;
         $info->name = $nom;
-        $info->intro = text_to_html($vazifa);
-        $info->introformat = FORMAT_HTML;
+        // create_module `introeditor`ni MAJBURIY qiladi (course/lib.php:
+        // createmodulemissingattribut) — `intro`/`introformat`ning o'zi
+        // yetmaydi (2026-12-10 da assign jim yaratilmay yurganining sababi).
+        $info->introeditor = [
+            'text' => text_to_html($vazifa),
+            'format' => FORMAT_HTML,
+            'itemid' => 0,
+        ];
 
         // mod_assign talab qiladigan maydonlar
         $info->duedate = $muddat;
@@ -104,8 +110,11 @@ class homework {
         try {
             $yaratildi = create_module($info);
         } catch (\Throwable $e) {
-            // Topshiriq yaratilmasa ham dars saqlanishi kerak — faqat qayd qilamiz
-            debugging('local_targetzenit: topshiriq yaratilmadi — ' . $e->getMessage(), DEBUG_DEVELOPER);
+            // Topshiriq yaratilmasa ham dars saqlanishi kerak. LEKIN jim
+            // yutilmasin (2026-12-10 saboq: assign yaratilmay yurgan,
+            // debugging() esa hech kimga ko'rinmagan) — admin ko'radigan
+            // kanalga yozamiz (gradebook_xato bilan bir xil).
+            gradebook::xato_yoz($e, "uy vazifa assign (dars {$dars->id})");
             return null;
         }
 

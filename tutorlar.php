@@ -98,6 +98,21 @@ echo html_writer::div(
         'guruh' => $biriktirilmagan,
     ]), 'tz-dir-health tz-dir-h-' . ($biriktirilmagan ? 'warning' : 'serious'));
 
+// Tutor QIDIRUVI: nomzodlar endi barcha xodimlar (100+ kishi) — oddiy
+// select'dan topish qiyin. Har bir guruhning tanlovi Moodle'ning standart
+// qidiruvli vidjetiga (core/form-autocomplete) aylantiriladi: ro'yxat
+// OCHILGANDA tepasida yozish maydoni bo'ladi, ism/familiya terilgach
+// ro'yxat o'sha zahoti filtrlanadi.
+$PAGE->requires->js_amd_inline("
+require(['core/form-autocomplete'], function(Auto) {
+    document.querySelectorAll('select.tz-tutor-select').forEach(function(sel) {
+        Auto.enhance('#' + sel.id, false, '', "
+            . json_encode(get_string('dir_tutorsearch', 'local_targetzenit')) . ", false, true, "
+            . json_encode(get_string('dir_tutornone', 'local_targetzenit')) . ");
+    });
+});
+");
+
 echo html_writer::start_tag('form', ['method' => 'post',
     'action' => (new moodle_url('/local/targetzenit/tutorlar.php'))->out(false)]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
@@ -130,7 +145,9 @@ foreach ($guruhlar as $gkey => $info) {
 
     echo html_writer::tag('td', html_writer::select(
         [0 => get_string('dir_tutornone', 'local_targetzenit')] + $nomzodlar,
-        'tutor[' . $fk . ']', $info['userid'], false));
+        'tutor[' . $fk . ']', $info['userid'], false,
+        // id — autocomplete vidjeti selektori uchun (fk = md5, xavfsiz id)
+        ['class' => 'tz-tutor-select', 'id' => 'tzt-' . $fk]));
 
     echo html_writer::end_tag('tr');
 }

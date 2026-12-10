@@ -573,6 +573,7 @@ $string['dir_tutornocand'] = 'There is no teacher linked to a Moodle account yet
 $string['dir_tutornone'] = '— not assigned —';
 $string['dir_tutors'] = 'Group tutors';
 $string['dir_tutorsaved'] = '{$a} assignments changed.';
+$string['dir_tutorsearch'] = 'Search tutor by name…';
 $string['dir_tutorshelp'] = 'Some subjects in the timetable have no teacher assigned yet. Those lessons are taught by the group\'s own tutor, so they are reported against that tutor. Without an assignment those lessons count for nobody and a missing recording never shows up.';
 $string['dir_tutorsum'] = '{$a->vakant} lessons a week have no assigned teacher; {$a->guruh} groups still have no tutor.';
 $string['dir_unlinked'] = 'not linked';

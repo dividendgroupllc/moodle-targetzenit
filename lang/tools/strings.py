@@ -5327,4 +5327,9 @@ S = {
     "ii_m_ertaga": ("tomorrow", "ertaga", "завтра"),
     "ii_m_kun": ("{$a} day(s) left", "{$a} kun qoldi", "осталось {$a} дн."),
     "ii_m_kechikdi": ("{$a} day(s) overdue", "{$a} kun kechikdi", "просрочено на {$a} дн."),
+    "dir_tutorsearch": (
+        "Search tutor by name\u2026",
+        "Tutorni ism bo'yicha qidirish\u2026",
+        "\u041f\u043e\u0438\u0441\u043a \u0442\u044c\u044e\u0442\u043e\u0440\u0430 \u043f\u043e \u0438\u043c\u0435\u043d\u0438\u2026",
+    ),
 }

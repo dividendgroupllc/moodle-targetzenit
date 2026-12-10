@@ -573,6 +573,7 @@ $string['dir_tutornocand'] = 'Moodle hisobiga bog\'langan o\'qituvchi yo\'q — 
 $string['dir_tutornone'] = '— biriktirilmagan —';
 $string['dir_tutors'] = 'Guruh tutorlari';
 $string['dir_tutorsaved'] = '{$a} ta biriktirish o\'zgardi.';
+$string['dir_tutorsearch'] = 'Tutorni ism bo\'yicha qidirish…';
 $string['dir_tutorshelp'] = 'Jadvaldagi ba\'zi fanlarga o\'qituvchi hali tayinlanmagan. Bunday darslarni guruhning o\'z tutori o\'tadi, shuning uchun hisobot o\'shanga yoziladi. Biriktirilmasa bu darslar hech kimga tegmaydi va yozuv yo\'qligi umuman ko\'rinmaydi.';
 $string['dir_tutorsum'] = 'Haftada {$a->vakant} dars o\'qituvchisiz; {$a->guruh} guruhda tutor hali biriktirilmagan.';
 $string['dir_unlinked'] = 'bog\'lanmagan';

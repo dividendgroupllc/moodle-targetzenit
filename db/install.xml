@@ -1145,5 +1145,23 @@
         <INDEX NAME="caseid" UNIQUE="false" FIELDS="caseid"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="local_targetzenit_ota" COMMENT="Ota-ona (Guardian) va farzand (Student) bog'lanishi — Frappe'dan push">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="otaidnumber" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="farzandidnumber" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="otauserid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="farzanduserid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="juftlik" UNIQUE="true" FIELDS="otaidnumber, farzandidnumber"/>
+        <INDEX NAME="otauserid" UNIQUE="false" FIELDS="otauserid"/>
+        <INDEX NAME="farzanduserid" UNIQUE="false" FIELDS="farzanduserid"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

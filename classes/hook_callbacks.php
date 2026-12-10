@@ -42,7 +42,8 @@ class hook_callbacks {
             $ctx = \context_system::instance();
             if (teacher::has_any((int) $USER->id)) {
                 $manzil = new \moodle_url('/local/targetzenit/bosh.php');
-            } else if (\local_targetzenit\output\maket::oquvchimi()) {
+            } else if (\local_targetzenit\output\maket::oquvchimi()
+                    || \local_targetzenit\ota::otami()) {
                 $manzil = new \moodle_url('/local/targetzenit/oquvchi_portal.php',
                     ['view' => 'bugun']);
             } else if (has_capability('local/targetzenit:psixolog', $ctx)) {

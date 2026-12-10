@@ -41,6 +41,29 @@ class maket {
             ];
         }
 
+        // OTA-ONA (Guardian akkaunti) — farzand(lar)ining portali: o'quvchi
+        // ko'rinishining o'zi, lekin tanlangan farzand ma'lumoti bilan.
+        // Topshirish/testga kirish yo'q (ular farzandning o'z ishi).
+        if (\local_targetzenit\ota::otami()) {
+            $ou = fn(string $v) => '/local/targetzenit/oquvchi_portal.php?view=' . $v;
+            $fid = \local_targetzenit\ota::joriy((int) $USER->id);
+            $vazson = $fid ? \local_targetzenit\student_view::vazifa_soni($fid,
+                \local_targetzenit\timetable::current_year()) : 0;
+            return [
+                'bugun' => ['oq_nav_bugun', $ou('bugun')],
+                'jadval' => ['timetable', $ou('jadval')],
+                'baho' => ['oq_nav_baho', $ou('baho')],
+                'davomat' => ['oq_nav_davomat', $ou('davomat')],
+                'tolov' => ['oq_tolov_nav', $ou('tolov')],
+                'vaz' => ['oq_nav_vaz', $ou('vaz'), $vazson],
+                'imt' => ['oq_nav_imt', $ou('imt')],
+                'elon' => ['oq_nav_elon', $ou('elon')],
+                'sharh' => ['sh_mine', '/local/targetzenit/sharhlarim.php'
+                    . ($fid ? '?userid=' . $fid : '')],
+                'muloqot' => ['chat_nav', '/local/targetzenit/muloqot.php'],
+            ];
+        }
+
         // O'QUVCHI — o'z portali (oquvchi-portal-ui.html): faqat o'z ma'lumoti,
         // reyting yo'q. Muloqot o'qituvchilarnikidek umumiy chat sahifasida.
         if (self::oquvchimi()) {
@@ -133,8 +156,9 @@ class maket {
      */
     public static function portalmi(): bool {
         $ctx = \context_system::instance();
-        // Psixolog va o'quvchi ham maket (yangi UI) ni ko'radi.
-        if (has_capability('local/targetzenit:psixolog', $ctx) || self::oquvchimi()) {
+        // Psixolog, o'quvchi va ota-ona ham maket (yangi UI) ni ko'radi.
+        if (has_capability('local/targetzenit:psixolog', $ctx) || self::oquvchimi()
+                || \local_targetzenit\ota::otami()) {
             return true;
         }
         return !has_capability('local/targetzenit:viewteachers', $ctx)
@@ -384,8 +408,8 @@ class maket {
         echo $OUTPUT->header();
 
         // ------- Yashil top-bar (maket .top)
-        // Logotip havolasi — rolga mos bosh sahifa (o'quvchi/psixolog/o'qituvchi).
-        if (self::oquvchimi()) {
+        // Logotip havolasi — rolga mos bosh sahifa (o'quvchi/ota-ona/psixolog/o'qituvchi).
+        if (self::oquvchimi() || \local_targetzenit\ota::otami()) {
             $bosh = new moodle_url('/local/targetzenit/oquvchi_portal.php', ['view' => 'bugun']);
         } else if (has_capability('local/targetzenit:psixolog', \context_system::instance())) {
             $bosh = new moodle_url('/local/targetzenit/psixolog.php', ['view' => 'bugun']);
@@ -480,7 +504,7 @@ class maket {
     /** Rolga mos bosh sahifa (top-bar logotipi havolasi). */
     public static function bosh_url(): moodle_url {
         $ctx = \context_system::instance();
-        if (self::oquvchimi()) {
+        if (self::oquvchimi() || \local_targetzenit\ota::otami()) {
             return new moodle_url('/local/targetzenit/oquvchi_portal.php', ['view' => 'bugun']);
         }
         if (has_capability('local/targetzenit:psixolog', $ctx)) {

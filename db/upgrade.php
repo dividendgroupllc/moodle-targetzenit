@@ -1897,6 +1897,36 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121140, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026121150) {
+
+        // ====== OTA-ONA AKKAUNTLARI (2026-12-10): Guardian ↔ Student
+        // bog'lanishlari (push_ota WS) — ota-ona bitta login bilan barcha
+        // farzandlarini ko'radi. Jadval ta'rifi INLINE (5-tuzoq).
+        $t = new xmldb_table('local_targetzenit_ota');
+        $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $t->add_field('otaidnumber', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL);
+        $t->add_field('farzandidnumber', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL);
+        $t->add_field('otauserid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('farzanduserid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $t->add_index('juftlik', XMLDB_INDEX_UNIQUE, ['otaidnumber', 'farzandidnumber']);
+        $t->add_index('otauserid', XMLDB_INDEX_NOTUNIQUE, ['otauserid']);
+        $t->add_index('farzanduserid', XMLDB_INDEX_NOTUNIQUE, ['farzanduserid']);
+        if (!$dbman->table_exists($t)) {
+            $dbman->create_table($t);
+        }
+
+        // Yangi WS funksiyani Frappe servisiga biriktirish (har doim!).
+        try {
+            \local_targetzenit\servis::sinxronla();
+        } catch (\Throwable $e) {
+            debugging('servis sinxronla: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121150, 'local', 'targetzenit');
+    }
+
     return true;
 }
 
