@@ -18,13 +18,16 @@ require_login();
 $context = context_system::instance();
 $PAGE->set_context($context);
 
+// SOF TUTOR (jadvalda o'z darsi yo'q) — bu portal emas, o'z ish joyiga.
+// DIQQAT: teacher::has_any() unga true beradi (vakant darslar hisoboti unga
+// yoziladi), shuning uchun bu tekshiruv has_any'dan OLDIN turadi (2026-12-11).
+if (\local_targetzenit\tutorpanel::sof_tutormi((int) $USER->id)) {
+    redirect(new moodle_url('/local/targetzenit/tutor.php'));
+}
+
 if (!teacher::has_any((int) $USER->id)) {
-    // Dars o'tmaydigan TUTOR — o'z ish joyiga; qolganlar Moodle dashboard'iga
-    // (/my dagi hook ularni roliga qarab o'zi taqsimlaydi).
-    $tyil = \local_targetzenit\timetable::current_year();
-    if ($tyil && \local_targetzenit\tutorpanel::guruhlarim((int) $USER->id, $tyil)) {
-        redirect(new moodle_url('/local/targetzenit/tutor.php'));
-    }
+    // Dars o'tmaydiganga bu portal emas — Moodle dashboard'iga
+    // (/my dagi hook roliga qarab o'zi taqsimlaydi).
     redirect(new moodle_url('/my/'));
 }
 

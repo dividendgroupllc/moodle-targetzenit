@@ -362,6 +362,25 @@ case 'baho':
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fsana)) {
             $fsana = '';
         }
+        // OY filtri (2026-12-11: «bir oylik baholarni ko'rmoqchiman») —
+        // tanlangan chorak ichidagi oylar ro'yxati.
+        $foy = optional_param('oy', '', PARAM_TEXT);
+        if (!preg_match('/^\d{4}-\d{2}$/', $foy)) {
+            $foy = '';
+        }
+        $oylarsel = [];
+        if ($term) {
+            $k = new DateTime(substr($term->startdate, 0, 7) . '-01');
+            $oxir = substr($term->enddate, 0, 7);
+            while ($k->format('Y-m') <= $oxir) {
+                $oylarsel[$k->format('Y-m')] =
+                    userdate($k->getTimestamp(), '%B %Y');
+                $k->modify('first day of next month');
+            }
+        }
+        if ($foy !== '' && !isset($oylarsel[$foy])) {
+            $foy = '';
+        }
         // Fan ro'yxati FILTRDAN OLDINGI lentadan — tanlov hech qachon
         // "yo'qolib" qolmasin (filtrlangan bo'sh natijada ham ro'yxat turadi).
         $fanlarsel = [];
@@ -385,10 +404,22 @@ case 'baho':
                 + ($cid === $ffan ? ['selected' => 'selected'] : []));
         }
         echo html_writer::end_tag('select');
+        // Oy tanlagich: oy tanlansa aniq-sana tozalanadi (ikkisi bir vaqtda
+        // ma'nosiz), va aksincha.
+        echo html_writer::start_tag('select', ['name' => 'oy',
+            'class' => 'tz-kurs-sel',
+            'onchange' => "this.form.sana.value='';this.form.submit()"]);
+        echo html_writer::tag('option', $t('oq_all_oy'), ['value' => '']);
+        foreach ($oylarsel as $ov => $onom) {
+            echo html_writer::tag('option', $onom, ['value' => $ov]
+                + ($ov === $foy ? ['selected' => 'selected'] : []));
+        }
+        echo html_writer::end_tag('select');
         echo html_writer::empty_tag('input', ['type' => 'date', 'name' => 'sana',
-            'value' => $fsana, 'onchange' => 'this.form.submit()',
+            'value' => $fsana,
+            'onchange' => "this.form.oy.value='';this.form.submit()",
             'min' => $term->startdate ?? '', 'max' => $term->enddate ?? '']);
-        if ($ffan || $fsana !== '') {
+        if ($ffan || $fsana !== '' || $foy !== '') {
             echo html_writer::link($rurl('kun', $termidx), $t('oq_show_all'),
                 ['class' => 'tzp-btn']);
         }
@@ -401,6 +432,9 @@ case 'baho':
         if ($fsana !== '') {
             $lenta = array_values(array_filter($lenta,
                 fn($r) => $r->lessondate === $fsana));
+        } else if ($foy !== '') {
+            $lenta = array_values(array_filter($lenta,
+                fn($r) => strpos($r->lessondate, $foy) === 0));
         }
         if (!$lenta) {
             echo html_writer::div($t('mg_nogrades'), 'tz-dir-none');

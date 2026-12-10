@@ -40,13 +40,15 @@ class hook_callbacks {
                 return;
             }
             $ctx = \context_system::instance();
-            $tyil = \local_targetzenit\timetable::current_year();
-            if (teacher::has_any((int) $USER->id)) {
-                $manzil = new \moodle_url('/local/targetzenit/bosh.php');
-            } else if ($tyil && \local_targetzenit\tutorpanel::guruhlarim((int) $USER->id, $tyil)) {
-                // Dars o'tmaydigan TUTOR — o'z ish joyiga (2026-12-11: avval
-                // oquvchimi() uni o'quvchi deb o'quvchi portaliga yuborardi).
+            // SOF TUTOR o'qituvchidan OLDIN tekshiriladi (2026-12-11): vakant
+            // darslar hisoboti unga yozilgani uchun teacher::has_any() true
+            // bo'lib, uni o'qituvchi portaliga olib ketardi. Jadvalda o'z
+            // darsi bor tutor esa o'qituvchi portalida qoladi (u yerda
+            // «Tutor» tabi bor).
+            if (\local_targetzenit\tutorpanel::sof_tutormi((int) $USER->id)) {
                 $manzil = new \moodle_url('/local/targetzenit/tutor.php');
+            } else if (teacher::has_any((int) $USER->id)) {
+                $manzil = new \moodle_url('/local/targetzenit/bosh.php');
             } else if (\local_targetzenit\output\maket::oquvchimi()
                     || \local_targetzenit\ota::otami()) {
                 $manzil = new \moodle_url('/local/targetzenit/oquvchi_portal.php',

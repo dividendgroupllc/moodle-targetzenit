@@ -1311,6 +1311,7 @@ $string['oq_above'] = 'o\'rtachadan yuqori';
 $string['oq_all'] = 'Hammasi';
 $string['oq_all_fan'] = 'Barcha fanlar';
 $string['oq_all_grades'] = 'Barcha baholarim';
+$string['oq_all_oy'] = 'Butun chorak';
 $string['oq_att_bymonth'] = 'Oy bo\'yicha';
 $string['oq_att_bysubject'] = 'Fan bo\'yicha';
 $string['oq_att_holat'] = 'Holat';

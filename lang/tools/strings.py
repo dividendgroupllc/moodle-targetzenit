@@ -5354,4 +5354,5 @@ S = {
     ),
     "oq_uv_qisqa": ("HW", "UV", "ДЗ"),
     "oq_all_fan": ("All subjects", "Barcha fanlar", "Все предметы"),
+    "oq_all_oy": ("Whole quarter", "Butun chorak", "Вся четверть"),
 }

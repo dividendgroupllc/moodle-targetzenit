@@ -1311,6 +1311,7 @@ $string['oq_above'] = 'above average';
 $string['oq_all'] = 'All';
 $string['oq_all_fan'] = 'All subjects';
 $string['oq_all_grades'] = 'All my grades';
+$string['oq_all_oy'] = 'Whole quarter';
 $string['oq_att_bymonth'] = 'By month';
 $string['oq_att_bysubject'] = 'By subject';
 $string['oq_att_holat'] = 'Status';

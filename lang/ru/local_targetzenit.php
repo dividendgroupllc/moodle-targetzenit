@@ -1311,6 +1311,7 @@ $string['oq_above'] = 'выше среднего';
 $string['oq_all'] = 'Всё';
 $string['oq_all_fan'] = 'Все предметы';
 $string['oq_all_grades'] = 'Все мои оценки';
+$string['oq_all_oy'] = 'Вся четверть';
 $string['oq_att_bymonth'] = 'По месяцам';
 $string['oq_att_bysubject'] = 'По предметам';
 $string['oq_att_holat'] = 'Статус';

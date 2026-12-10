@@ -116,6 +116,19 @@ class maket {
             // Imtihonlar — Test (quiz) + Yozma ish (assign), IMTIHON_ARXITEKTURA.md.
             'imtihon' => ['im_nav', '/local/targetzenit/imtihonlar.php'],
         ];
+
+        // DARS O'TADIGAN tutor o'qituvchi portalida qoladi — unga tutor ish
+        // joyiga tab beriladi (sof tutor bu menyuni umuman ko'rmaydi, u
+        // to'g'ridan-to'g'ri tutor.php ga tushadi). try/catch: tutor jadvali
+        // hali o'rnatilmagan saytda menyu yiqilmasin.
+        try {
+            $tyil = \local_targetzenit\timetable::current_year();
+            if ($tyil && \local_targetzenit\tutorpanel::guruhlarim((int) $USER->id, $tyil)) {
+                $t['tutor'] = ['tut_panel', '/local/targetzenit/tutor.php'];
+            }
+        } catch (\Throwable $e) {
+            null; // jim — menyu tutor tabisiz chiziladi
+        }
         return $t;
     }
 

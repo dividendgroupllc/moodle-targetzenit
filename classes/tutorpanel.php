@@ -43,6 +43,22 @@ class tutorpanel {
         return $out;
     }
 
+    /**
+     * SOF TUTORMI — guruh biriktirilgan, lekin jadvalda O'Z darsi yo'q odam.
+     *
+     * NEGA KERAK (2026-12-11): vakant darslar hisoboti tutorga yozilgani uchun
+     * `teacher::has_any()` unga true qaytaradi va login uni O'QITUVCHI
+     * portaliga olib ketardi (jurnal/KTP/darslarim — unga taalluqsiz).
+     * Haqiqiy o'qituvchilik belgisi — jadval kaliti (staff::by_user), fakt emas.
+     */
+    public static function sof_tutormi(int $userid): bool {
+        $yil = timetable::current_year();
+        if (!$yil || !self::guruhlarim($userid, $yil)) {
+            return false;
+        }
+        return staff::by_user($userid, $yil) === null;
+    }
+
     /** Shu yil tutorlari: [userid => ism] (rahbariyat selektori uchun). */
     public static function tutorlar(string $year): array {
         global $DB;
