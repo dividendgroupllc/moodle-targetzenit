@@ -2097,6 +2097,7 @@ $string['xv_d_past'] = 'Past';
 $string['xv_d_yuqori'] = 'Yuqori';
 $string['xv_err_matn'] = 'Kuzatuvni kamida 20 belgida yozing';
 $string['xv_err_matn_bosh'] = 'Matn majburiy';
+$string['xv_err_oquvchi'] = 'Xavotir faqat o\'quvchi haqida yoziladi';
 $string['xv_err_xulosa'] = 'Xulosa majburiy (kamida 10 belgi)';
 $string['xv_eskalatsiya_1'] = 'zavuchga eskalatsiya';
 $string['xv_eskalatsiya_2'] = 'direktorga eskalatsiya';

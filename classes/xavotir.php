@@ -118,6 +118,12 @@ class xavotir {
         if (!$student || $student->deleted) {
             throw new \moodle_exception('invalidrecord', 'error');
         }
+        // Faqat O'QUVCHI haqida: xodim haqidagi tashvish bu kanal emas
+        // (psixologda xodim case'i bor, rahbariyatga og'zaki/murojaat).
+        if (ish::daraja((int) $student->id) !== ish::D_OQUVCHI) {
+            throw new \moodle_exception('error', 'local_targetzenit', '',
+                get_string('xv_err_oquvchi', 'local_targetzenit'));
+        }
         $daraja = in_array((string) $d->daraja, self::DARAJALAR, true)
             ? (string) $d->daraja : 'orta';
         $maxfiy = ((int) $kat->maxfiy || !empty($d->maxfiy)) ? 1 : 0;

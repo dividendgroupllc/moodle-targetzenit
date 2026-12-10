@@ -2097,6 +2097,7 @@ $string['xv_d_past'] = 'Низкая';
 $string['xv_d_yuqori'] = 'Высокая';
 $string['xv_err_matn'] = 'Опишите наблюдение не менее чем 20 символами';
 $string['xv_err_matn_bosh'] = 'Текст обязателен';
+$string['xv_err_oquvchi'] = 'Сигнал можно подать только об ученике';
 $string['xv_err_xulosa'] = 'Вывод обязателен (не менее 10 символов)';
 $string['xv_eskalatsiya_1'] = 'эскалация завучу';
 $string['xv_eskalatsiya_2'] = 'эскалация директору';

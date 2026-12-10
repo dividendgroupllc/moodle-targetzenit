@@ -2097,6 +2097,7 @@ $string['xv_d_past'] = 'Low';
 $string['xv_d_yuqori'] = 'High';
 $string['xv_err_matn'] = 'Describe the observation in at least 20 characters';
 $string['xv_err_matn_bosh'] = 'Text is required';
+$string['xv_err_oquvchi'] = 'A concern can only be raised about a student';
 $string['xv_err_xulosa'] = 'Conclusion is required (at least 10 characters)';
 $string['xv_eskalatsiya_1'] = 'escalated to deputy';
 $string['xv_eskalatsiya_2'] = 'escalated to director';

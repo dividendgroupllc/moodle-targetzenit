@@ -5189,6 +5189,11 @@ S = {
         "Опишите наблюдение не менее чем 20 символами",
     ),
     "xv_err_matn_bosh": ("Text is required", "Matn majburiy", "Текст обязателен"),
+    "xv_err_oquvchi": (
+        "A concern can only be raised about a student",
+        "Xavotir faqat o'quvchi haqida yoziladi",
+        "Сигнал можно подать только об ученике",
+    ),
     "xv_err_xulosa": ("Conclusion is required (at least 10 characters)", "Xulosa majburiy (kamida 10 belgi)", "Вывод обязателен (не менее 10 символов)"),
     "bn_xv_yangi_subject": ("New concern case: {$a->oquvchi}", "Yangi xavotir ishi: {$a->oquvchi}", "Новое дело: {$a->oquvchi}"),
     "bn_xv_yangi_body": ("{$a->kategoriya}: {$a->matn}", "{$a->kategoriya}: {$a->matn}", "{$a->kategoriya}: {$a->matn}"),

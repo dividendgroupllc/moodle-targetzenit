@@ -1,6 +1,12 @@
 # Ichki CRM arxitekturasi — xavotir → ish → natija
 
-> Sana: 2026-12-10. Holat: **faqat arxitektura — kod yozilmagan.**
+> Sana: 2026-12-10. Holat: **MVP KODI YOZILDI (savepoint 2026121140, 0.89.0).**
+> Jadval nomlari rejadagidan FARQ qiladi ("ish" nomini topshiriq tizimi olgani
+> uchun): kategoriya=`_xkat`, xavotir=`_xavotir`, ish(case)=`_xcase`,
+> qadam=`_xcase_qadam`. Kod: `classes/xavotir.php`, sahifalar
+> `xavotir_yoz.php` / `xcase.php` / `xavotirlar.php`, 360 kartada "Xavotir va
+> ishlar" bo'limi, eskalatsiya `task/xavotir_cron` (08:10). Avto-bayroq
+> qoidalari (7-bo'lim) hali yozilmagan — keyingi bosqich.
 > Manba: `ICHKI_CRM_FUNKSIYALAR.md` (MVP chegarasi va default qarorlar o'sha yerda),
 > tadqiqot: frappe-bench/apps/target_zenit/ICHKI_CRM_TADQIQOT.md.
 > Naqsh manbalari (kodda mavjud): `murojaat` (SLA/holat/qaror), `psix_case`
