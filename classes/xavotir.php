@@ -212,6 +212,92 @@ class xavotir {
             'yangimi' => $yangimi];
     }
 
+    // ================================================================= MAQTOV
+
+    /**
+     * MAQTOV (Kudos, Starfish B3) — ijobiy signal: ish OCHILMAYDI, marshrut
+     * yo'q; xavotir jadvaliga turi='maqtov', kategoriyaid=0 bilan yoziladi,
+     * 360 kartada ko'rinadi, o'quvchining tutori push oladi. Tizim faqat
+     * "jazo daftari" bo'lib qolmasligi uchun.
+     */
+    public static function maqtov_yoz(\stdClass $d): int {
+        global $DB, $USER;
+        $matn = trim((string) $d->matn);
+        if (\core_text::strlen($matn) < 10) {
+            throw new \moodle_exception('error', 'local_targetzenit', '',
+                get_string('xv_err_maqtov', 'local_targetzenit'));
+        }
+        $student = \core_user::get_user((int) $d->studentuserid);
+        if (!$student || $student->deleted
+                || ish::daraja((int) $student->id) !== ish::D_OQUVCHI) {
+            throw new \moodle_exception('invalidrecord', 'error');
+        }
+        $id = $DB->insert_record('local_targetzenit_xavotir', (object) [
+            'studentuserid' => (int) $student->id,
+            'studentidnumber' => (string) $student->idnumber,
+            'kategoriyaid' => 0,
+            'turi' => 'maqtov',
+            'daraja' => 'orta',
+            'matn' => $matn,
+            'manba' => 'qolda',
+            'muallifid' => (int) $USER->id,
+            'caseid' => 0,
+            'holat' => 'ulandi',
+            'maxfiy' => 0,
+            'timecreated' => time(),
+        ]);
+        // Tutor xursand bo'lsin (muallifning o'zi tutor bo'lsa — jim).
+        $xarita = tutor::map((string) timetable::current_year());
+        foreach (ish::oquvchi_guruhlari((int) $student->id) as $g) {
+            $tid = (int) ($xarita[$g] ?? 0);
+            if ($tid && $tid !== (int) $USER->id) {
+                bildirishnoma::ish_royxat('bn_xv_maqtov', $tid, (object) [
+                    'oquvchi' => fullname($student),
+                    'kim' => fullname($USER),
+                    'matn' => shorten_text($matn, 140),
+                ]);
+                break;
+            }
+        }
+        return (int) $id;
+    }
+
+    /** O'quvchining so'nggi maqtovlari (360 karta uchun). */
+    public static function maqtovlar(int $studentid, int $limit = 5): array {
+        global $DB;
+        return $DB->get_records('local_targetzenit_xavotir',
+            ['studentuserid' => $studentid, 'turi' => 'maqtov'],
+            'timecreated DESC', '*', 0, $limit);
+    }
+
+    /**
+     * Maqtovlar ro'yxati (xavotirlar.php tabi): zavuch+ — hammasi;
+     * tutor — o'z sinfi; qolganlar — o'zi yozganlari.
+     */
+    public static function maqtov_royxat(int $userid, int $limit = 200): array {
+        global $DB;
+        $p = [];
+        if (ish::hammasi_mumkin($userid)) {
+            $where = '1 = 1';
+        } else {
+            $bolalar = [];
+            foreach (ish::tutor_guruhlari($userid) as $g) {
+                $bolalar += ish::guruh_oquvchilari($g);
+            }
+            if ($bolalar) {
+                [$in, $p] = $DB->get_in_or_equal(array_keys($bolalar), SQL_PARAMS_NAMED);
+                $where = "(x.studentuserid $in OR x.muallifid = :men)";
+            } else {
+                $where = 'x.muallifid = :men';
+            }
+            $p['men'] = $userid;
+        }
+        return $DB->get_records_sql("
+            SELECT x.* FROM {local_targetzenit_xavotir} x
+             WHERE x.turi = 'maqtov' AND $where
+             ORDER BY x.timecreated DESC", $p, 0, $limit);
+    }
+
     // ================================================================= O'QISH
 
     public static function get(int $caseid): ?\stdClass {
