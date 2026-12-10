@@ -47,6 +47,11 @@
         // ------------------------------------------------ 2. Kun-chiplari
         var chips = document.querySelectorAll('[data-tzkun]');
         if (chips.length) {
+            // Faol kun chipi ekrandan tashqarida qolmasin (payshanba/juma).
+            var faol = document.querySelector('.tz-jkun-chip.tz-on');
+            if (faol && faol.scrollIntoView) {
+                faol.scrollIntoView({inline: 'center', block: 'nearest'});
+            }
             chips.forEach(function(c) {
                 c.addEventListener('click', function() {
                     chips.forEach(function(x) {

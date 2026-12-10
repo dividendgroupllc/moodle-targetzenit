@@ -291,4 +291,49 @@ class hook_callbacks {
             new \core\output\pix_icon('i/duration', '')
         ));
     }
+
+    /**
+     * PWA qatlami — har sahifa <head> iga (PWA_ARXITEKTURA.md, B5):
+     * manifest, theme-color, iOS meta'lari, konfig va js/pwa.js.
+     *
+     * YENGIL bo'lishi SHART (har sahifada ishlaydi, TEZLIK QOIDASI 1):
+     * get_config — MUC keshida, baza so'rovi yo'q; get_string — satr keshida.
+     * Viewport metasi qo'shilmaydi — Moodle'ning o'zida bor.
+     */
+    public static function head_pwa(
+            \core\hook\output\before_standard_head_html_generation $hook): void {
+        $p = '/local/targetzenit';
+        $v = (string) get_config('local_targetzenit', 'version');
+
+        $hook->add_html(
+            '<link rel="manifest" href="' . $p . '/manifest.php">'
+            . '<meta name="theme-color" content="#002048">'
+            . '<link rel="apple-touch-icon" href="' . $p . '/pix/pwa/apple-touch-icon.png">'
+            . '<meta name="mobile-web-app-capable" content="yes">'
+            . '<meta name="apple-mobile-web-app-capable" content="yes">'
+            . '<meta name="apple-mobile-web-app-status-bar-style" content="default">'
+            . '<meta name="apple-mobile-web-app-title" content="Target IS">');
+
+        // Konfig: VAPID ochiq kaliti (sir emas) + UI satrlari pwa.js uchun.
+        $kirgan = isloggedin() && !isguestuser();
+        $cfg = ['loggedin' => $kirgan ? 1 : 0];
+        if ($kirgan) {
+            $cfg['vapid'] = (string) get_config('message_tzpush', 'vapidpublic');
+            $t = fn(string $k) => get_string($k, 'local_targetzenit');
+            $cfg['s'] = [
+                'install' => $t('pwa_install'), 'install_sub' => $t('pwa_install_sub'),
+                'push' => $t('pwa_push'), 'push_on' => $t('pwa_push_on'),
+                'push_ok' => $t('pwa_push_ok'), 'push_sub' => $t('pwa_push_sub'),
+                'blocked' => $t('pwa_push_blocked'),
+                'ios_t' => $t('pwa_ios_t'), 'ios_1' => $t('pwa_ios_1'),
+                'ios_2' => $t('pwa_ios_2'), 'ios_3' => $t('pwa_ios_3'),
+                'ios_push' => $t('pwa_ios_push'),
+                'later' => $t('pwa_later'), 'err' => $t('pwa_err'),
+            ];
+        }
+        $hook->add_html('<script>window.TZPWA = '
+            . json_encode($cfg, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP)
+            . ';</script>'
+            . '<script src="' . $p . '/js/pwa.js?v=' . s($v) . '" defer></script>');
+    }
 }

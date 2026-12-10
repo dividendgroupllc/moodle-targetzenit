@@ -3036,3 +3036,88 @@ body.tz-shell {
     background: #fdebeb; border: 1px solid #efc5c5; font-size: 12.5px; }
 .tz-ta-ballbar.jazo .t i { background: #cf6f6a; }
 .tz-ta-ballbar.jazo .b { color: #b91c1c; }
+
+/* Sharhlar sahifasidagi «Hisobot» tugmasi + izohi — telefonda ustma-ust. */
+@media (max-width: 768px) {
+    .tz-hisobot-cta { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+}
+
+/* Kokpit ustunlari telefonda ustma-ust: yuqoridagi .tz-ishstoli-wrap
+   .tz-kokpit-cols qoidasi .tzp-cols'ning 920px yig'ilishidan kuchliroq
+   (spetsifiklik), shuning uchun alohida yopib qo'yiladi. */
+@media (max-width: 920px) {
+    .tz-ishstoli-wrap.tz-kokpit .tz-kokpit-cols,
+    .tz-ishstoli-wrap .tz-kokpit-cols { grid-template-columns: minmax(0, 1fr); }
+    .tz-kokpit-chap, .tz-kokpit-ong { min-width: 0; }
+}
+
+/* ==========================================================================
+   PWA QATLAMI: taklif banneri, iOS yo'riqnoma modali, sheet qatorlari
+   (js/pwa.js yaratadi). Banner faqat tz-shell sahifalarda chiqadi.
+   ========================================================================== */
+.tz-pwaban {
+    display: flex; gap: 11px; align-items: center;
+    background: var(--tzp-brand-bg); border: 1.5px solid var(--tzp-brand);
+    border-radius: 12px; padding: 11px 12px; margin-bottom: 12px;
+}
+.tz-pwaban-ic {
+    width: 38px; height: 38px; border-radius: 10px; background: var(--tzp-brand);
+    color: #fff; display: flex; align-items: center; justify-content: center; flex: none;
+}
+.tz-pwaban-m { flex: 1; min-width: 0; }
+.tz-pwaban-m b { display: block; font-size: 13.5px; }
+.tz-pwaban-m small { color: #3c4a56; font-size: 11.5px; line-height: 1.35; display: block; }
+.tz-pwaban-btns { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.tz-pwaban-ha {
+    background: var(--tzp-brand); color: #fff; border: 0; border-radius: 9px;
+    padding: 8px 13px; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+}
+.tz-pwaban-yoq {
+    background: none; border: 0; color: var(--tzp-muted); font: inherit;
+    font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 2px;
+}
+@media (max-width: 480px) {
+    .tz-pwaban { flex-wrap: wrap; }
+    .tz-pwaban-btns { flex-direction: row; width: 100%; }
+    .tz-pwaban-ha { flex: 1; padding: 10px; }
+}
+
+/* iOS «Bosh ekranga qo'shish» yo'riqnomasi */
+.tz-iosdim {
+    position: fixed; inset: 0; z-index: 90; background: rgba(7, 16, 31, .5);
+    display: flex; align-items: flex-end; justify-content: center;
+}
+.tz-iosmodal {
+    background: #fff; border-radius: 16px 16px 0 0; width: 100%; max-width: 480px;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+    color: #1b2420;
+}
+.tz-iosmodal h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; }
+.tz-ios-qadam {
+    display: flex; gap: 10px; align-items: center; padding: 9px 0;
+    border-top: 1px dashed var(--tzp-line);
+}
+.tz-ios-qadam span {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--tzp-brand);
+    color: #fff; flex: none; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800;
+}
+.tz-ios-qadam p { margin: 0; font-size: 13.5px; }
+.tz-ios-izoh {
+    background: var(--tzp-warn-bg); color: var(--tzp-warn); border-radius: 9px;
+    padding: 8px 11px; font-size: 12px; margin: 10px 0 0;
+}
+.tz-ios-ok {
+    display: block; width: 100%; margin-top: 14px; background: var(--tzp-brand);
+    color: #fff; border: 0; border-radius: 11px; padding: 12px; font: inherit;
+    font-size: 14px; font-weight: 800; cursor: pointer;
+}
+
+/* Sheet'dagi PWA qatorlari — <button>, lekin ko'rinishi .tz-sheet-item bilan bir xil */
+.tz-sheet-pwa {
+    width: 100%; background: none; border: 0; border-top: 1px solid #eef1f0;
+    text-align: left; cursor: pointer;
+}
+.tz-sheet-pwa:disabled { cursor: default; color: var(--tzp-muted); }
+.tz-sheet-pwa.tz-ok:disabled { color: var(--tzp-ok); }
+.tz-sheet-pwa.tz-ok:disabled svg { color: var(--tzp-ok); }

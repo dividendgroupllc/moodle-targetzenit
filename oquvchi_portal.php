@@ -17,6 +17,7 @@ use local_targetzenit\timetable;
 use local_targetzenit\journal;
 use local_targetzenit\elon;
 use local_targetzenit\exam;
+use local_targetzenit\turniket;
 
 require_login();
 $ctx = context_system::instance();
@@ -141,8 +142,56 @@ default:
     echo html_writer::end_div();   // card
     echo html_writer::end_div();   // left
 
-    // =================== O'NG USTUN: vazifa / baho / e'lon / o'zlashtirish
+    // =================== O'NG USTUN: turniket / vazifa / baho / e'lon / o'zlashtirish
     echo html_writer::start_div('tz-oqp-right');
+
+    // --- Bugun maktabda (turniket) — ota-ona birinchi shuni qaraydi.
+    // Karta faqat turniket yozuvi BOR odamga chiziladi: akkaunti Face ID
+    // bilan bog'lanmagan o'quvchida har kuni bo'sh karta turmasin.
+    if (turniket::has_any($uid)) {
+        $tzobj = \core_date::get_user_timezone_object($USER);
+        $hozirkc = new DateTime('now', $tzobj);
+        $bugunkc = $hozirkc->format('Y-m-d');
+        $kcrows = [];
+        foreach (turniket::oy_rows($uid, (int) $hozirkc->format('Y'),
+                (int) $hozirkc->format('n'), $USER) as $r) {
+            $rsana = (new DateTime('@' . $r->vaqt))->setTimezone($tzobj)->format('Y-m-d');
+            if ($rsana === $bugunkc) {
+                $kcrows[] = $r;
+            }
+        }
+        echo html_writer::start_div('tzp-card');
+        echo html_writer::div($t('oq_kc_card'), 'tzp-h3');
+        if (!$kcrows) {
+            echo html_writer::div($t('oq_kc_none'), 'tzp-sub');
+        } else {
+            $oxirgi = end($kcrows);
+            // Holat pilli faqat yo'nalish aniq bo'lsa ('otdi' = noma'lum).
+            if ($oxirgi->yonalish === 'kirdi') {
+                echo html_writer::div(html_writer::tag('span', $t('oq_kc_inside'),
+                    ['class' => 'tz-pill tz-pill-g']), '', ['style' => 'margin-bottom:7px']);
+            } else if ($oxirgi->yonalish === 'chiqdi') {
+                echo html_writer::div(html_writer::tag('span',
+                    $t('oq_kc_left') . ' · ' . userdate((int) $oxirgi->vaqt, '%H:%M'),
+                    ['class' => 'tz-pill tz-pill-a']), '', ['style' => 'margin-bottom:7px']);
+            }
+            echo html_writer::start_div('tz-kcmini');
+            foreach ($kcrows as $r) {
+                $belgi = $r->yonalish === 'kirdi' ? '↓ ' : ($r->yonalish === 'chiqdi' ? '↑ ' : '· ');
+                echo html_writer::tag('span',
+                    $belgi . userdate((int) $r->vaqt, '%H:%M'),
+                    ['class' => 'tz-kcmini-chip'
+                        . ($r->yonalish === 'kirdi' ? ' tz-kirdi'
+                            : ($r->yonalish === 'chiqdi' ? ' tz-chiqdi' : '')),
+                     'title' => s((string) $r->terminal)]);
+            }
+            echo html_writer::end_div();
+        }
+        echo html_writer::div(html_writer::link(
+            new moodle_url('/local/targetzenit/kirdi_chiqdi.php'),
+            $t('oq_kc_all') . ' →'), 'tzp-sub');
+        echo html_writer::end_div();
+    }
 
     // --- Uyga vazifalar
     echo html_writer::start_div('tzp-card');
@@ -576,6 +625,9 @@ case 'jadval':
         }
     }
     ksort($days); ksort($grid);
+
+    // ----- DESKTOP: hafta setkasi (avvalgidek).
+    echo html_writer::start_div('tz-oqp-deskjadval');
     $bug = fn($d) => $d === $bugundno ? ['style' => 'background:var(--tzp-brand-bg,#e6f2ef)'] : [];
     $head = html_writer::tag('th', $t('oq_time'));
     foreach ($days as $d => $dn) {
@@ -604,6 +656,52 @@ case 'jadval':
         html_writer::tag('thead', html_writer::tag('tr', $head))
         . html_writer::tag('tbody', $body),
         ['class' => 'tz-dir-table']), 'tz-dir-tablewrap');
+    echo html_writer::end_div();   // deskjadval
+
+    // ----- TELEFON: kun-chiplari + bir kun lentasi (js/mobil.js almashtiradi).
+    // Hafta setkasi telefonga sig'maydi; sahifa emas, KUN tanlanadi.
+    // Standart kun = bugun; bugun jadvalda yo'q bo'lsa (yakshanba) — birinchi kun.
+    $faolkun = isset($days[$bugundno]) ? $bugundno : (int) array_key_first($days);
+    echo html_writer::start_div('tz-oqp-mobjadval');
+    echo html_writer::start_div('tz-jkunlar');
+    foreach ($days as $d => $dn) {
+        $sana = date('d.m', strtotime($monday . ' +' . ($d - 1) . ' days'));
+        echo html_writer::tag('button',
+            s($dn) . html_writer::tag('small', $sana),
+            ['type' => 'button', 'data-tzkun' => $d,
+             'class' => 'tz-jkun-chip' . ($d === $faolkun ? ' tz-on' : '')]);
+    }
+    echo html_writer::end_div();
+    foreach ($days as $d => $dn) {
+        $panel = ['data-tzkunbody' => $d];
+        if ($d !== $faolkun) {
+            $panel['hidden'] = 'hidden';
+        }
+        echo html_writer::start_div('', $panel);
+        $bormi = false;
+        foreach ($grid as $l => $perday) {
+            foreach ($perday[$d] ?? [] as $sl) {
+                $bormi = true;
+                echo html_writer::div(
+                    html_writer::div(
+                        html_writer::tag('b', !empty($times[$l]) ? s($times[$l]) : (string) $l)
+                        . html_writer::tag('small', $t('oq_para') . ' ' . $l), 'tzp-time')
+                    . html_writer::div(
+                        html_writer::link(new moodle_url('/local/targetzenit/darsim.php',
+                            ['course' => (int) $sl->courseid, 'date' => $sl->lessondate,
+                             'lessonno' => $l]),
+                            html_writer::tag('b', format_string($sl->subjectname)))
+                        . ($sl->room ? ' · ' . html_writer::tag('span', s($sl->room),
+                            ['class' => 'tzp-sub']) : ''), 'tzp-what'),
+                    'tzp-lesson' . ($d === $bugundno ? '' : ' tzp-past'));
+            }
+        }
+        if (!$bormi) {
+            echo html_writer::div($t('oq_no_lessons'), 'tzp-sub');
+        }
+        echo html_writer::end_div();
+    }
+    echo html_writer::end_div();   // mobjadval
     break;
 
 // ============================================================= IMTIHONLARIM

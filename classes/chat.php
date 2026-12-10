@@ -161,9 +161,34 @@ class chat {
      * (ota-ona = farzand akkaunti) + hamkasb o'qituvchilar. [userid => nom].
      */
     public static function odamlar(int $userid, string $year): array {
-        global $DB;
+        global $DB, $USER;
 
         $out = [];
+
+        // O'QUVCHI (= ota-ona, farzand akkaunti bilan): faqat O'Z
+        // O'QITUVCHILARI. Sinfdoshlar ko'rinmaydi (maxfiylik qarori —
+        // o'quvchi boshqa o'quvchini ko'rmaydi), butun shtat ro'yxati ham
+        // berilmaydi (ota-ona faqat darsiga kiradigan o'qituvchiga yozadi).
+        // oquvchimi() joriy $USER ga qaraydi — shuning uchun faqat o'ziga.
+        if ($userid === (int) $USER->id && \local_targetzenit\output\maket::oquvchimi()) {
+            foreach (enrol_get_all_users_courses($userid, true, 'id') as $c) {
+                $ctx = \context_course::instance((int) $c->id, IGNORE_MISSING);
+                if (!$ctx) {
+                    continue;
+                }
+                foreach (get_enrolled_users($ctx, 'local/targetzenit:teach',
+                        0, 'u.id, u.firstname, u.lastname, u.firstnamephonetic, '
+                        . 'u.lastnamephonetic, u.middlename, u.alternatename') as $t) {
+                    if ((int) $t->id !== $userid) {
+                        $out[(int) $t->id] = fullname($t) . ' · '
+                            . get_string('teacher', 'local_targetzenit');
+                    }
+                }
+            }
+            asort($out);
+            return $out;
+        }
+
         // 1) O'z guruhlari o'quvchilari
         foreach (journal::my_courses($userid, $year) as $cid => $kurs) {
             $ctx = \context_course::instance((int) $cid, IGNORE_MISSING);

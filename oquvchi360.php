@@ -38,12 +38,23 @@ if ($courseid && isset($mening[$courseid])) {
     }
 }
 if (!$userid) {
-    if ($mening) {
-        redirect(new moodle_url('/local/targetzenit/oquvchi360.php',
-            ['courseid' => array_key_first($mening)]));
+    // XALQA EHTIYOTI (2026-12-10): avval shunchaki birinchi guruhga redirect
+    // qilinardi — birinchi guruh BO'SH bo'lsa (o'quvchisiz kurs) sahifa
+    // o'z-o'ziga abadiy redirect bo'lardi (ERR_TOO_MANY_REDIRECTS).
+    // Endi o'quvchisi BOR birinchi guruh qidiriladi; topilmasa aniq xabar.
+    foreach ($mening as $cid => $nom) {
+        if ((int) $cid === $courseid) {
+            continue;   // shu bo'sh guruhning o'zi — yana unga qaytarmaymiz
+        }
+        $cctx2 = context_course::instance((int) $cid, IGNORE_MISSING);
+        if ($cctx2 && \local_targetzenit\lesson::students($cctx2)) {
+            redirect(new moodle_url('/local/targetzenit/oquvchi360.php',
+                ['courseid' => (int) $cid]));
+        }
     }
-    throw new moodle_exception('nopermissions', 'error', '',
-        get_string('s360_title', 'local_targetzenit'));
+    throw new moodle_exception($mening ? 's360_empty' : 'nopermissions',
+        $mening ? 'local_targetzenit' : 'error', '',
+        $mening ? null : get_string('s360_title', 'local_targetzenit'));
 }
 
 $ruxsat = has_capability('local/targetzenit:viewteachers', $context)

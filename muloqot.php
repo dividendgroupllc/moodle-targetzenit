@@ -150,9 +150,14 @@ maket::boshla('muloqot');
 echo html_writer::start_div('tz-ishstoli-wrap');
 
 echo html_writer::tag('div', get_string('chat_nav', 'local_targetzenit'), ['class' => 'tzp-h1']);
-echo html_writer::tag('div', get_string('chat_sub', 'local_targetzenit'), ['class' => 'tzp-sub']);
+// O'quvchi/ota-onaga o'z izohi: u guruh chat ochmaydi, o'qituvchisiga yozadi.
+echo html_writer::tag('div', get_string(
+    maket::oquvchimi() ? 'chat_sub_oq' : 'chat_sub', 'local_targetzenit'), ['class' => 'tzp-sub']);
 
-echo html_writer::start_div('tz-chatwrap');
+// Telefonda: suhbat ochiq bo'lsa ro'yxat yashirin (tz-conv-ochiq), suhbat
+// sarlavhasidagi «‹» ro'yxatga qaytaradi (js/mobil.js).
+echo html_writer::start_div('tz-chatwrap'
+    . ($convid ? ' tz-conv-ochiq' : ''));
 
 // ================================================ CHAP: RO'YXAT
 echo html_writer::start_div('tz-clist');
@@ -272,7 +277,10 @@ if (!$convid || !chat::azomi((int) $USER->id, $convid)) {
     $yozaoladi = !($guruhmi && $achat->yozish === 'faqat_ega' && !$egami);
 
     echo html_writer::div(
-        html_writer::tag('b', s($sarlavha))
+        html_writer::link(new moodle_url('/local/targetzenit/muloqot.php'), '‹',
+            ['id' => 'tz-mchat-back',
+             'aria-label' => get_string('mob_chats', 'local_targetzenit')])
+        . html_writer::tag('b', s($sarlavha))
         . ($achat && (int) $achat->courseid
             ? html_writer::tag('span',
                 ' · ' . ($joriy->membercount ?? 0) . ' '

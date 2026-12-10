@@ -29,4 +29,10 @@ $callbacks = [
         'hook' => core\hook\output\before_http_headers::class,
         'callback' => 'local_targetzenit\hook_callbacks::before_http_headers',
     ],
+    [
+        // PWA: manifest + iOS meta + js/pwa.js har sahifa <head>'ida —
+        // «Bosh ekranga qo'shish» va push obunasi (PWA_ARXITEKTURA.md).
+        'hook' => core\hook\output\before_standard_head_html_generation::class,
+        'callback' => 'local_targetzenit\hook_callbacks::head_pwa',
+    ],
 ];

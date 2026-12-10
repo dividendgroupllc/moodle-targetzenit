@@ -306,13 +306,62 @@ Hodisa (baho/imtihon/murojaat/turniket/e'lon)
 
 ## F. BOSQICHLAR
 
-| # | Ish | Natija |
-|---|---|---|
-| 1 | Mobil qobiq: bottom nav + «Yana» sheet + kompakt top-bar + kontent qonunlari (A3.1–A3.7) | telefonda qulay portal (PWA'siz ham) |
-| 2 | PWA skelet: manifest + ikonkalar + kirish.php + head hook | «Bosh ekranga qo'shish» ishlaydi |
-| 3 | sw.php + pwa.js (push obuna UX, iOS yo'riqnoma) | lokalda push to'liq zanjiri |
-| 4 | Ustuvor sahifalar moslashuvi (A4 ro'yxati, 1–2 guruh) | asosiy oqimlar telefonda bekam-u ko'st |
-| 5 | Prod deploy + real qurilma sinovi + foydalanuvchi e'loni | JONLI |
+| # | Ish | Natija | Holat |
+|---|---|---|---|
+| 1 | Mobil qobiq: bottom nav + «Yana» sheet + kompakt top-bar + kontent qonunlari (A3.1–A3.7) | telefonda qulay portal (PWA'siz ham) | ✅ 2026-12-10 (0.84.0) |
+| 2 | PWA skelet: manifest + ikonkalar + kirish.php + head hook | «Bosh ekranga qo'shish» ishlaydi | ✅ 2026-12-10 (2026121004) |
+| 3 | sw.php + pwa.js (push obuna UX, iOS yo'riqnoma) | lokalda push to'liq zanjiri | ✅ 2026-12-10 (16/16 test) |
+| 4 | Ustuvor sahifalar moslashuvi (A4 ro'yxati, 1–2 guruh) | asosiy oqimlar telefonda bekam-u ko'st | ✅ o'quvchi+ota-ona+o'qituvchi (0.84.0) |
+| 5 | Prod deploy + real qurilma sinovi + foydalanuvchi e'loni | JONLI | — |
+
+### 1/4-bosqich bajarilgani (2026-12-10, v2026121003 / 0.84.0, lokalda 27 E2E test o'tdi)
+
+- `maket.php`: `mobil_qobiq()` — pastki navigatsiya (rolga mos 4 bo'lim,
+  `bnav_kalitlar()`) + «Yana» sheet (qolgan tablar, kirdi-chiqdi, oylik
+  (xodimga), til, foydalanuvchi, chiqish), `ikonka()` SVG xaritasi.
+  `js/mobil.js` (oddiy JS): sheet, jadval kun-chiplari, muloqot «‹».
+- `styles.css` oxirida «MOBIL QOBIQ» bo'limi (≤768px).
+- **Ota-ona = farzand akkaunti** (mavjud qaror): o'quvchi portal tablariga
+  `sharh` (sharhlarim) va `murojaat` (murojaatim) qo'shildi; sharhlarim,
+  murojaatim, kirdi_chiqdi o'quvchiga **maket qobig'ida** ochiladi
+  (darsim naqshi — `$portalmi`). Bugun sahifasida «Bugun maktabda»
+  turniket kartasi (`turniket::oy_rows`, faqat `has_any` bo'lsa).
+- `chat::odamlar()`: o'quvchiga endi FAQAT O'Z O'QITUVCHILARI (sinfdoshlar
+  va butun shtat emas). Muloqotda suhbat ochiq bo'lsa telefonda ro'yxat
+  yashirin, sarlavhada «‹» (`tz-conv-ochiq`).
+- O'quvchi jadvali: telefonda kun-chiplari + bir kun lentasi
+  (`tz-oqp-mobjadval`), desktop setka o'zgarmagan.
+- TUZATILGAN XATOLAR: (1) `oquvchi360.php` — birinchi guruh bo'sh bo'lsa
+  cheksiz redirect (endi o'quvchisi bor guruh qidiriladi, `s360_empty`);
+  (2) kokpit ustunlari telefonda siqilib qolardi —
+  `.tz-ishstoli-wrap .tz-kokpit-cols` spetsifikligi 920px qoidasini yengardi,
+  endi `minmax(0,1fr)` bilan yopilgan.
+- **PUSH QOLGAN** (lokalda tayyor): commit/push foydalanuvchida.
+
+### 2/3-bosqich bajarilgani (2026-12-10, v2026121004 + tzpush 2026121001, 16/16 PWA test)
+
+- Fayllar yaratildi: `manifest.php` (login YO'Q, id/start_url=kirish.php,
+  scope=/), `kirish.php` (require_login → `maket::bosh_url()`),
+  `offline.php` (3 tilda, SW keshlaydi), `sw.php` (Service-Worker-Allowed:/,
+  versiya shtampi plagin versiyasidan, push/notificationclick/offline-
+  fallback, sahifalar KESHLANMAYDI), `js/pwa.js` (SW ro'yxati, Android
+  install prompt, iOS yo'riqnoma modali, push obuna + jim sinxron/tiklash),
+  `pix/pwa/` ikonkalar (logo emblemasidan GD bilan, maskable ham).
+- `db/hooks.php` + `hook_callbacks::head_pwa` —
+  `before_standard_head_html_generation`: manifest/meta/TZPWA konfig
+  (VAPID ochiq kalit + satrlar) + pwa.js har sahifada.
+- `message_tzpush/sender.php`: standart url `'/app/'` → `kirish.php`
+  (Frappe'dan qolgan xato). tzpush versiyasi 2026121001.
+- UI: push taklif banneri (portal tepasida, «Keyinroq»=14 kun) va «Yana»
+  sheet'ida o'rnatish/bildirishnoma qatorlari (holatga qarab: yoqilgan ✓ /
+  taqiqlangan / yoqish). Ruxsat granted-u obuna yo'q bo'lsa pwa.js JIM
+  qayta obuna qiladi (prompt chiqmaydi).
+- Lokal sinovda tzpush lokal Moodle'ga ham o'rnatildi
+  (`cp -a → message/output/tzpush`, VAPID avto-yaratildi).
+- SINOV CHEKLOVI: headless Chromium'da haqiqiy `pushManager.subscribe`
+  ishlamaydi (brauzer push xizmati yo'q) va `Notification.permission`
+  standart holatda `denied` — real yetkazish PRODda telefon bilan
+  sinaladi (`message_tzpush/test.php` + `admin test yuborish`).
 
 Aloqador hujjatlar: `MOBIL_ILOVA_ARXITEKTURA.md` (Ionic ilova — alohida,
 bekor qilinmaydi), `message_tzpush/` (push backend), `MOODLE_IMKONIYATLAR.md`.

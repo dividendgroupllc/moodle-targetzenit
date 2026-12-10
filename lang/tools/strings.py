@@ -4640,4 +4640,64 @@ S = {
     "oq_kc_chiqdi": ("out", "chiqdi", "вышел"),
     "oq_kc_all": ("Full history", "To'liq tarix", "Вся история"),
     "mob_chats": ("Chats", "Suhbatlar", "Чаты"),
+    "chat_sub_oq": (
+        "Write to your teachers — questions about lessons, grades and homework",
+        "O'qituvchilaringizga yozing — dars, baho va vazifa haqidagi savollar",
+        "Пишите учителям вашего ребёнка — вопросы об уроках, оценках и заданиях",
+    ),
+    "s360_empty": (
+        "There are no students in your groups yet",
+        "Guruhlaringizda hali o'quvchi yo'q",
+        "В ваших группах пока нет учеников",
+    ),
+    # ---------------------------------------------------- PWA (2/3-bosqich)
+    "pwa_install": ("Install the app", "Ilovani o'rnatish", "Установить приложение"),
+    "pwa_install_sub": (
+        "Opens from the home screen like an app, full screen",
+        "Bosh ekrandan ilova kabi, to'liq ekranda ochiladi",
+        "Открывается с главного экрана как приложение, на весь экран",
+    ),
+    "pwa_push": ("Notifications", "Bildirishnomalar", "Уведомления"),
+    "pwa_push_on": ("Enable notifications", "Bildirishnomalarni yoqish", "Включить уведомления"),
+    "pwa_push_ok": (
+        "Notifications are on for this device",
+        "Bu qurilmada bildirishnomalar yoqilgan",
+        "Уведомления включены на этом устройстве",
+    ),
+    "pwa_push_sub": (
+        "Grades, homework, announcements and turnstile alerts arrive on the phone",
+        "Baho, vazifa, e'lon va turniket xabarlari telefonga keladi",
+        "Оценки, задания, объявления и проходы приходят на телефон",
+    ),
+    "pwa_push_blocked": (
+        "Notifications are blocked in the browser settings for this site",
+        "Bu sayt uchun bildirishnomalar brauzer sozlamalarida taqiqlangan",
+        "Уведомления для этого сайта запрещены в настройках браузера",
+    ),
+    "pwa_ios_t": ("Install on iPhone", "iPhone'ga o'rnatish", "Установка на iPhone"),
+    "pwa_ios_1": (
+        "In Safari tap the Share button (square with arrow)",
+        "Safari'da «Ulashish» tugmasini bosing (strelkali kvadrat)",
+        "В Safari нажмите кнопку «Поделиться» (квадрат со стрелкой)",
+    ),
+    "pwa_ios_2": (
+        "Choose \u201cAdd to Home Screen\u201d",
+        "«Bosh ekranga qo'shish»ni tanlang",
+        "Выберите «На экран \u201cДомой\u201d»",
+    ),
+    "pwa_ios_3": ("Tap Add — done", "«Qo'shish» — tayyor", "Нажмите «Добавить» — готово"),
+    "pwa_ios_push": (
+        "Notifications on iPhone work only in the installed app — open it from the home screen",
+        "iPhone'da bildirishnoma faqat o'rnatilgan ilovada ishlaydi — uni bosh ekrandan oching",
+        "Уведомления на iPhone работают только в установленном приложении — откройте его с главного экрана",
+    ),
+    "pwa_later": ("Later", "Keyinroq", "Позже"),
+    "pwa_err": ("Could not enable: {$a}", "Yoqib bo'lmadi: {$a}", "Не удалось включить: {$a}"),
+    "pwa_offline_t": ("No connection", "Aloqa yo'q", "Нет соединения"),
+    "pwa_offline_b": (
+        "Check the internet connection and try again.",
+        "Internet aloqasini tekshirib, qayta urinib ko'ring.",
+        "Проверьте подключение к интернету и попробуйте ещё раз.",
+    ),
+    "pwa_retry": ("Try again", "Qayta urinish", "Повторить"),
 }

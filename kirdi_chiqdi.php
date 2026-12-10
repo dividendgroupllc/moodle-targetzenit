@@ -56,7 +56,17 @@ $url = new moodle_url('/local/targetzenit/kirdi_chiqdi.php',
     $ozi ? [] : ['userid' => $kim->id]);
 $PAGE->set_url($url);
 $PAGE->set_context($context);
-shell::setup($PAGE, tz_kc('kc_title'));
+
+// O'quvchi/ota-ona o'z tarixini ochsa — portal (maket) qobig'i: telefonda
+// pastki navigatsiya saqlanadi. Xodim/direktor — avvalgidek shell.
+$portalmi = $ozi && \local_targetzenit\output\maket::oquvchimi();
+if ($portalmi) {
+    $PAGE->set_pagelayout('embedded');
+    $PAGE->set_title(tz_kc('kc_title'));
+    $PAGE->requires->css('/local/targetzenit/styles.css');
+} else {
+    shell::setup($PAGE, tz_kc('kc_title'));
+}
 
 $sarlavha = $ozi ? tz_kc('kc_title') : fullname($kim) . ' — ' . tz_kc('kc_title');
 
@@ -145,8 +155,16 @@ $tools = html_writer::start_div('tz-kc-oynav')
         : html_writer::link($navurl($kel), '›', ['class' => 'tz-kc-nbtn']))
     . html_writer::end_div();
 
-echo $OUTPUT->header();
-shell::plain_start($sarlavha, tz_kc('kc_sub'), $tools);
+if ($portalmi) {
+    \local_targetzenit\output\maket::boshla('kirdichiqdi');
+    echo html_writer::start_div('tz-oqp', ['style' => 'max-width:1180px;margin:0 auto']);
+    echo html_writer::div($sarlavha, 'tzp-h1');
+    echo html_writer::div(tz_kc('kc_sub'), 'tzp-sub');
+    echo html_writer::div($tools, 'tz-dir-tools', ['style' => 'margin-bottom:10px']);
+} else {
+    echo $OUTPUT->header();
+    shell::plain_start($sarlavha, tz_kc('kc_sub'), $tools);
+}
 
 // ------------------------------------------------------------- bugun kartasi
 if ($bugunmi && $ozi) {
@@ -315,5 +333,10 @@ if (!$rows) {
 
 echo html_writer::div(tz_kc('kc_izoh'), 'tz-kc-izoh');
 
-shell::plain_end();
-echo $OUTPUT->footer();
+if ($portalmi) {
+    echo html_writer::end_div();   // tz-oqp
+    \local_targetzenit\output\maket::tugat();
+} else {
+    shell::plain_end();
+    echo $OUTPUT->footer();
+}

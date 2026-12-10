@@ -109,7 +109,7 @@ echo html_writer::div(
         new moodle_url('/local/targetzenit/hisobot.php', $ozim ? [] : ['userid' => $userid]),
         $t('hr_openreport'), ['class' => 'btn btn-primary me-2'])
     . html_writer::tag('span', $t('hr_subtitle'), ['class' => 'text-muted small']),
-    'mb-3');
+    'mb-3 tz-hisobot-cta');
 
 if (!$rows) {
     echo $OUTPUT->notification($t('sh_emptymine'), 'info');

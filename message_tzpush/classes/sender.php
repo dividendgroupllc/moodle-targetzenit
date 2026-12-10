@@ -29,9 +29,11 @@ class sender {
         if ($text === '') {
             $text = (string) ($eventdata->fullmessagehtml ?? '');
         }
+        // Havolasiz xabar PWA kirish nuqtasini ochadi (rolga mos bosh sahifa).
+        // Eski '/app/' Frappe yo'li edi — Moodle uchun noto'g'ri (2026-12-10).
         $url = (string) ($eventdata->contexturl ?? '');
         if ($url === '' || strlen($url) > 1000) {
-            $url = '/app/';
+            $url = '/local/targetzenit/kirish.php';
         }
         $payload = [
             'title' => self::clean((string) ($eventdata->subject ?? ''), self::TITLE_MAX),
@@ -42,7 +44,7 @@ class sender {
         $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if (strlen($json) > self::JSON_MAX) {   // ehtiyot: hech qachon bo'lmasligi kerak
             $payload['body'] = self::clean($payload['body'], 50);
-            $payload['url'] = '/app/';
+            $payload['url'] = '/local/targetzenit/kirish.php';
             $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }
         return $json;
