@@ -68,6 +68,17 @@ $tasks = [
         'dayofweek' => '*',
     ],
     [
+        // Har kuni 08:10 — xavotir ishlari eskalatsiyasi: muddat o'tgan ish
+        // zavuchga, yana SLA o'tsa direktorga (bir martadan).
+        'classname' => 'local_targetzenit\\task\\xavotir_cron',
+        'blocking' => 0,
+        'minute' => '10',
+        'hour' => '8',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
+    [
         // Har kuni 08:00 (server vaqti) — ichki CRM ish eslatmalari:
         // kechikdi/o'qilmadi bir martalik pushlar + kunlik jamlama.
         'classname' => 'local_targetzenit\\task\\ish_digest',

@@ -1060,5 +1060,90 @@
         <INDEX NAME="faol" UNIQUE="false" FIELDS="faol"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="local_targetzenit_xkat" COMMENT="Xavotir kategoriyasi: marshrut (kim mas'ul) + maxfiylik + SLA. ICHKI_CRM_ARXITEKTURA.md 3.1.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="nom" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="marshrut" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="tutor" SEQUENCE="false" COMMENT="tutor | zavuch | psixolog"/>
+        <FIELD NAME="maxfiy" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="slakun" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="3" SEQUENCE="false"/>
+        <FIELD NAME="tartib" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="faol" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="local_targetzenit_xavotir" COMMENT="Xavotir (early alert signali) — o'quvchi haqida xodim qaydi; ishga (xcase) ulanadi.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="studentuserid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="studentidnumber" TYPE="char" LENGTH="140" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="kategoriyaid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="turi" TYPE="char" LENGTH="8" NOTNULL="true" DEFAULT="xavotir" SEQUENCE="false" COMMENT="xavotir | maqtov (keyin)"/>
+        <FIELD NAME="daraja" TYPE="char" LENGTH="8" NOTNULL="true" DEFAULT="orta" SEQUENCE="false" COMMENT="past | orta | yuqori"/>
+        <FIELD NAME="matn" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="manba" TYPE="char" LENGTH="8" NOTNULL="true" DEFAULT="qolda" SEQUENCE="false" COMMENT="qolda | avto"/>
+        <FIELD NAME="avtokod" TYPE="char" LENGTH="32" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="muallifid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="caseid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="holat" TYPE="char" LENGTH="8" NOTNULL="true" DEFAULT="ulandi" SEQUENCE="false" COMMENT="ulandi | rad"/>
+        <FIELD NAME="maxfiy" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="studentuserid" UNIQUE="false" FIELDS="studentuserid"/>
+        <INDEX NAME="caseid" UNIQUE="false" FIELDS="caseid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_targetzenit_xcase" COMMENT="Xavotir ishi (case): bitta o'quvchi+kategoriya bo'yicha BITTA ochiq ish; mas'ul, muddat, eskalatsiya, xulosa bilan yopish.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="studentuserid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="studentidnumber" TYPE="char" LENGTH="140" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="sinf" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="kategoriyaid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="sarlavha" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="masuluserid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="holat" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="ochiq" SEQUENCE="false" COMMENT="ochiq | kuzatuvda | yopiq"/>
+        <FIELD NAME="daraja" TYPE="char" LENGTH="8" NOTNULL="true" DEFAULT="orta" SEQUENCE="false"/>
+        <FIELD NAME="maxfiy" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="muddat" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="eskalatsiya" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 | 1=zavuchga | 2=direktorga"/>
+        <FIELD NAME="qarorturi" TYPE="char" LENGTH="16" NOTNULL="false" SEQUENCE="false" COMMENT="hal | asossiz"/>
+        <FIELD NAME="xulosa" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="yopganid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="yopilganvaqti" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="qaytaochildi" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="student_holat" UNIQUE="false" FIELDS="studentuserid, holat"/>
+        <INDEX NAME="masul_holat" UNIQUE="false" FIELDS="masuluserid, holat"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_targetzenit_xcase_qadam" COMMENT="Xavotir ishi xronologiyasi — FAQAT INSERT (audit, CPOMS modeli).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="caseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="turi" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="izoh" SEQUENCE="false" COMMENT="xavotir|izoh|harakat|holat|biriktirish|otaona|eskalatsiya"/>
+        <FIELD NAME="matn" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="vaqt" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="caseid" UNIQUE="false" FIELDS="caseid"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

@@ -130,6 +130,13 @@ class bildirishnoma {
             '/local/targetzenit/ish.php?id=' . $ishid . '&ijro=' . $ijroid);
     }
 
+    /** Xavotir ishi (xcase) hodisasi — kalit `bn_xv_*`, havola ish kartasiga. */
+    public static function xcase_hodisa(string $kalit, int $to, \stdClass $a,
+                                         int $caseid): void {
+        self::yubor('ish', $to, $kalit, $a,
+            '/local/targetzenit/xcase.php?id=' . $caseid);
+    }
+
     /** Ish bo'yicha jamlama xabar — havola ro'yxat sahifasiga (ishlarim). */
     public static function ish_royxat(string $kalit, int $to, \stdClass $a): void {
         self::yubor('ish', $to, $kalit, $a, '/local/targetzenit/ishlarim.php');

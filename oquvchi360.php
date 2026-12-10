@@ -429,6 +429,43 @@ echo html_writer::end_div();
     echo html_writer::div('⚠ ' . s($e->getMessage()) . ' @ ' . $ln, 'text-danger small');
 }
 
+// ============================================= XAVOTIR VA ISHLAR (ichki CRM)
+// A2/A3: o'quvchi bo'yicha early-alert ishlari; maxfiylar faqat huquqlilarga,
+// boshqalarga FAQAT SONI ko'rinadi (edge-case 4). try/catch: jadval hali
+// yaratilmagan bo'lsa (upgrade kutilmoqda) karta butun sahifani yiqitmasin.
+try {
+    echo html_writer::start_div('tzp-card');
+    echo html_writer::tag('h5', get_string('xv_s360', 'local_targetzenit')
+        . ' ' . html_writer::link(
+            new moodle_url('/local/targetzenit/xavotir_yoz.php', ['studentid' => $userid]),
+            '⚑ ' . get_string('xv_yoz', 'local_targetzenit'),
+            ['class' => 'tz-dir-chip']));
+    $xv = \local_targetzenit\xavotir::oquvchi_ishlari($userid, (int) $USER->id);
+    if ($xv['maxfiy_soni']) {
+        echo html_writer::div(
+            get_string('xv_s360_maxfiy', 'local_targetzenit', $xv['maxfiy_soni']),
+            'text-muted');
+    }
+    if (!$xv['ishlar'] && !$xv['maxfiy_soni']) {
+        echo html_writer::div(get_string('xv_s360_bosh', 'local_targetzenit'), 'text-muted');
+    }
+    foreach ($xv['ishlar'] as $xc) {
+        $yopiqx = $xc->holat === 'yopiq';
+        echo html_writer::div(
+            html_writer::link(new moodle_url('/local/targetzenit/xcase.php', ['id' => $xc->id]),
+                html_writer::tag('b', s($xc->kategoriya)))
+            . ' · ' . get_string('xv_h_' . $xc->holat, 'local_targetzenit')
+            . ((int) $xc->maxfiy ? ' · 🔒' : '')
+            . html_writer::tag('small', ' — '
+                . userdate((int) $xc->timemodified, get_string('strftimedateshort', 'langconfig')),
+                ['class' => 'text-muted']),
+            $yopiqx ? 'text-muted' : '');
+    }
+    echo html_writer::end_div();
+} catch (\Throwable $e) {
+    debugging('s360 xavotir kartasi: ' . $e->getMessage(), DEBUG_DEVELOPER);
+}
+
 echo html_writer::end_div();   // tz-s360-grid
 
 } catch (\Throwable $e) {

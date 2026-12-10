@@ -74,6 +74,9 @@ foreach ($tablar as $kod => $kalit) {
     $chip .= html_writer::link($u(['tab' => $kod, 'holat' => $holat]), $t($kalit),
         ['class' => 'tz-dir-tab' . ($tab === $kod ? ' tz-on' : '')]);
 }
+// Xavotir ishlari (early alert) — alohida sahifa, barcha xodimga ochiq.
+$chip .= html_writer::link(new moodle_url('/local/targetzenit/xavotirlar.php'),
+    $t('xv_panel'), ['class' => 'tz-dir-tab']);
 if (ish::hammasi_mumkin($men)) {
     // Davriy majburiyatlar matritsasi — alohida rahbar sahifasi.
     $chip .= html_writer::link(new moodle_url('/local/targetzenit/majburiyatlar.php'),

@@ -1874,7 +1874,116 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121131, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026121140) {
+
+        // ====== ICHKI CRM 3-BOSQICH: XAVOTIR → ISH (case) (2026-12-10)
+        // Early alert: xodim o'quvchi haqida xavotir yozadi → kategoriya
+        // bo'yicha avto-marshrut (tutor/zavuch/psixolog) → ish (SLA bilan) →
+        // insert-only xronologiya → xulosa bilan yopish. ICHKI_CRM_ARXITEKTURA.md.
+        foreach (local_targetzenit_xavotir_jadvallar() as $nom) {
+            $t = local_targetzenit_xavotir_jadval($nom);
+            if (!$dbman->table_exists($t)) {
+                $dbman->create_table($t);
+            }
+        }
+
+        // Standart 7 kategoriya — TRY/CATCH: qulaylik qadami yiqitmasin.
+        try {
+            \local_targetzenit\xavotir::seed();
+        } catch (\Throwable $e) {
+            mtrace('  OGOHLANTIRISH: xavotir seed o\'tmadi — ' . $e->getMessage());
+        }
+
+        upgrade_plugin_savepoint(true, 2026121140, 'local', 'targetzenit');
+    }
+
     return true;
+}
+
+/** Xavotir (early alert) jadvallari — ro'yxat yagona. */
+function local_targetzenit_xavotir_jadvallar(): array {
+    return [
+        'local_targetzenit_xkat',
+        'local_targetzenit_xavotir',
+        'local_targetzenit_xcase',
+        'local_targetzenit_xcase_qadam',
+    ];
+}
+
+/** Xavotir jadvallari ta'rifi (install.xml bilan BIR XIL bo'lishi shart). */
+function local_targetzenit_xavotir_jadval(string $nom): xmldb_table {
+    $t = new xmldb_table($nom);
+
+    switch ($nom) {
+        case 'local_targetzenit_xkat':
+            $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $t->add_field('nom', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('marshrut', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'tutor');
+            $t->add_field('maxfiy', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('slakun', XMLDB_TYPE_INTEGER, '3', null, XMLDB_NOTNULL, null, '3');
+            $t->add_field('tartib', XMLDB_TYPE_INTEGER, '3', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('faol', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '1');
+            $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            return $t;
+
+        case 'local_targetzenit_xavotir':
+            $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $t->add_field('studentuserid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('studentidnumber', XMLDB_TYPE_CHAR, '140', null, null, null, null);
+            $t->add_field('kategoriyaid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('turi', XMLDB_TYPE_CHAR, '8', null, XMLDB_NOTNULL, null, 'xavotir');
+            $t->add_field('daraja', XMLDB_TYPE_CHAR, '8', null, XMLDB_NOTNULL, null, 'orta');
+            $t->add_field('matn', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+            $t->add_field('manba', XMLDB_TYPE_CHAR, '8', null, XMLDB_NOTNULL, null, 'qolda');
+            $t->add_field('avtokod', XMLDB_TYPE_CHAR, '32', null, null, null, null);
+            $t->add_field('muallifid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('caseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('holat', XMLDB_TYPE_CHAR, '8', null, XMLDB_NOTNULL, null, 'ulandi');
+            $t->add_field('maxfiy', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $t->add_index('studentuserid', XMLDB_INDEX_NOTUNIQUE, ['studentuserid']);
+            $t->add_index('caseid', XMLDB_INDEX_NOTUNIQUE, ['caseid']);
+            return $t;
+
+        case 'local_targetzenit_xcase':
+            $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $t->add_field('studentuserid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('studentidnumber', XMLDB_TYPE_CHAR, '140', null, null, null, null);
+            $t->add_field('sinf', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+            $t->add_field('kategoriyaid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('sarlavha', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('masuluserid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('holat', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'ochiq');
+            $t->add_field('daraja', XMLDB_TYPE_CHAR, '8', null, XMLDB_NOTNULL, null, 'orta');
+            $t->add_field('maxfiy', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('muddat', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('eskalatsiya', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('qarorturi', XMLDB_TYPE_CHAR, '16', null, null, null, null);
+            $t->add_field('xulosa', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $t->add_field('yopganid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('yopilganvaqti', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('qaytaochildi', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $t->add_index('student_holat', XMLDB_INDEX_NOTUNIQUE, ['studentuserid', 'holat']);
+            $t->add_index('masul_holat', XMLDB_INDEX_NOTUNIQUE, ['masuluserid', 'holat']);
+            return $t;
+
+        case 'local_targetzenit_xcase_qadam':
+            $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $t->add_field('caseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $t->add_field('turi', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'izoh');
+            $t->add_field('matn', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $t->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_field('vaqt', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $t->add_index('caseid', XMLDB_INDEX_NOTUNIQUE, ['caseid']);
+            return $t;
+    }
+
+    throw new coding_exception('Noma\'lum xavotir jadvali: ' . $nom);
 }
 
 /** Ichki CRM topshiriq jadvallari (ishlarim.php) — ro'yxat yagona. */
