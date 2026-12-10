@@ -439,7 +439,26 @@ try {
         . ' ' . html_writer::link(
             new moodle_url('/local/targetzenit/xavotir_yoz.php', ['studentid' => $userid]),
             '⚑ ' . get_string('xv_yoz', 'local_targetzenit'),
+            ['class' => 'tz-dir-chip'])
+        . ' ' . html_writer::link(
+            new moodle_url('/local/targetzenit/xavotir_yoz.php',
+                ['studentid' => $userid, 'turi' => 'maqtov']),
+            '🏅 ' . get_string('xv_maqtov_yoz', 'local_targetzenit'),
             ['class' => 'tz-dir-chip']));
+    // Maqtovlar — tepada (ijobiy avval ko'rinsin, Starfish muvozanati).
+    $maqtovlar = \local_targetzenit\xavotir::maqtovlar($userid);
+    if ($maqtovlar) {
+        $mnomlar = \local_targetzenit\ish::ismlar(
+            array_map(fn($m) => (int) $m->muallifid, $maqtovlar));
+        foreach ($maqtovlar as $m) {
+            echo html_writer::div('🏅 ' . s(shorten_text((string) $m->matn, 140))
+                . html_writer::tag('small', ' — '
+                    . s($mnomlar[(int) $m->muallifid] ?? '')
+                    . ', ' . userdate((int) $m->timecreated,
+                        get_string('strftimedateshort', 'langconfig')),
+                    ['class' => 'text-muted']));
+        }
+    }
     $xv = \local_targetzenit\xavotir::oquvchi_ishlari($userid, (int) $USER->id);
     if ($xv['maxfiy_soni']) {
         echo html_writer::div(

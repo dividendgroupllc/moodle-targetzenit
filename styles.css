@@ -3217,26 +3217,174 @@ body.tz-shell {
 }
 
 /* ==================================================== ICHKI CRM: ISHLARIM
-   Asosiy ko'rinish murojaat (tz-mur-*) klasslarini qayta ishlatadi; bu yerda
-   faqat topshiriqqa xos qo'shimchalar. */
+   Professional CRM ko'rinishi (2026-12-10 qayta dizayn): qadam-kartali
+   vazifa berish, chip-tanlov + jonli qidiruv, insonlashtirilgan muddat
+   belgilari, holat-stepper, timeline xronologiya. tz-mur-* poydevoriga
+   quriladi, ranglar --tz-* tokenlaridan. */
+
+/* ---- ro'yxat qatorlari (karta) */
 .tz-ish .tz-ish-qator { display: block; text-decoration: none; color: inherit;
-    padding: 12px 14px; margin-bottom: 8px; }
-.tz-ish .tz-ish-qator:hover { background: rgba(0, 0, 0, .03); }
-.tz-ish-bosh { padding: 14px; }
-.tz-ish-faylqator { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+    padding: 12px 14px; margin-bottom: 10px; border-radius: 12px;
+    transition: box-shadow .15s, transform .15s; }
+.tz-ish .tz-ish-qator:hover { box-shadow: 0 4px 14px rgba(0, 32, 72, .10);
+    transform: translateY(-1px); }
+.tz-ish-qator-flex { display: flex !important; align-items: center; gap: 12px; }
+.tz-ish-qator-ichi { flex: 1; min-width: 0; }
+.tz-ish-qator-top { display: flex; align-items: center; gap: 8px;
+    justify-content: space-between; flex-wrap: wrap; }
+.tz-ish-ava { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%;
+    background: var(--tz-brand, #002048); color: #fff; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: .95rem; }
+.tz-ish-strelka { color: var(--tz-ink-2, #5f6b66); font-size: 1.2rem; }
+
+/* ---- insonlashtirilgan muddat belgisi */
+.tz-ish-muddat { flex: 0 0 auto; padding: 2px 10px; border-radius: 999px;
+    font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.tz-ish-m-ok { background: #e9f1fa; color: #1f5fa8; }
+.tz-ish-m-warn { background: #fdf3e3; color: #b45309; }
+.tz-ish-m-bad { background: #fdebeb; color: #b91c1c; }
+.tz-ish-m-x { background: #eef1f0; color: #5f6b66; }
+
+/* ---- bergan tomonda bajarilish chizig'i */
+.tz-ish-progress { height: 6px; border-radius: 999px; background: #eef1f0;
+    margin: 8px 0 4px; overflow: hidden; }
+.tz-ish-progress i { display: block; height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #15803d, #22c55e); }
+
+/* ---- vazifa berish: qadam kartalari */
+.tz-ish-wiz .tz-ish-step { background: var(--tz-card, #fff);
+    border: 1px solid var(--tz-line, #d6ddda); border-radius: 14px;
+    margin-bottom: 14px; overflow: hidden; }
+.tz-ish-step-head { display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; border-bottom: 1px solid var(--tz-line, #d6ddda);
+    background: linear-gradient(180deg, rgba(0, 32, 72, .035), transparent); }
+.tz-ish-step-n { flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--tz-brand, #002048); color: #fff; font-weight: 700;
+    font-size: .85rem; display: inline-flex; align-items: center;
+    justify-content: center; }
+.tz-ish-step-t { font-weight: 700; font-size: 1rem; }
+.tz-ish-step-i { margin-left: auto; font-size: .78rem;
+    color: var(--tz-ink-2, #5f6b66); }
+.tz-ish-step-body { padding: 14px 16px; }
+
+.tz-ish-kirit { display: block; width: 100%; max-width: 640px; padding: 10px 12px;
+    border: 1px solid var(--tz-line, #d5d9df); border-radius: 10px;
+    margin: 6px 0; font: inherit; background: #fff; }
+.tz-ish-kirit:focus { outline: none; border-color: var(--tz-brand, #002048);
+    box-shadow: 0 0 0 3px rgba(0, 32, 72, .12); }
+.tz-ish-sarlavha { font-size: 1.05rem; font-weight: 600; }
+.tz-ish-sana { display: inline-block; width: auto; margin-right: 8px; }
+.tz-ish-check { display: inline-flex; align-items: center; gap: 6px;
+    margin: 10px 12px 0 0; cursor: pointer; }
+
+/* ---- kimga: ikki ustunli blok */
+.tz-ish-step-body { display: block; }
+.tz-ish-kimga-blok { margin-bottom: 14px; padding: 12px; border-radius: 12px;
+    background: rgba(0, 32, 72, .025); border: 1px dashed var(--tz-line, #d6ddda); }
+.tz-ish-kichik-sarlavha { font-weight: 700; font-size: .85rem;
+    text-transform: uppercase; letter-spacing: .4px;
+    color: var(--tz-ink-2, #5f6b66); margin-bottom: 6px; }
+.tz-ish-qidirqator { display: flex; align-items: center; gap: 8px;
+    flex-wrap: wrap; }
+.tz-ish-qidir { flex: 1; min-width: 180px; max-width: 360px; margin: 4px 0; }
+.tz-ish-soni { min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px;
+    background: var(--tz-brand, #002048); color: #fff; font-size: .78rem;
+    font-weight: 700; display: inline-flex; align-items: center;
+    justify-content: center; }
+.tz-ish-soni:empty { display: none; }
+.tz-ish-guruh { max-width: 360px; }
+
+/* ---- chip-tanlov (checkbox yashirin, tanlangani brend rangda) */
+.tz-ish-picklar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0;
+    max-height: 230px; overflow-y: auto; padding: 2px; }
+.tz-ish-pick { display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px; cursor: pointer; user-select: none;
+    border: 1px solid var(--tz-line, #d6ddda); background: #fff;
+    font-size: .85rem; transition: all .12s; margin: 0; }
+.tz-ish-pick:hover { border-color: var(--tz-brand, #002048); }
+.tz-ish-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.tz-ish-pick:has(input:checked) { background: var(--tz-brand, #002048);
+    border-color: var(--tz-brand, #002048); color: #fff; }
+.tz-ish-pick:has(input:checked)::before { content: '✓'; font-weight: 700; }
+.tz-ish-pick em { font-style: normal; font-size: .7rem; padding: 1px 7px;
+    border-radius: 999px; background: #fdf3e3; color: #b45309; }
+.tz-ish-pick:has(input:checked) em { background: rgba(255, 255, 255, .22);
+    color: #fff; }
+
+/* ---- tezkor muddat tugmalari */
+.tz-ish-tezlar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.tz-ish-tez.tz-on { background: var(--tz-brand, #002048); color: #fff;
+    border-color: var(--tz-brand, #002048); }
+
+/* ---- fayl tanlash maydoni */
+.tz-ish-fayl-joy { display: block; border: 2px dashed var(--tz-line, #d6ddda);
+    border-radius: 12px; padding: 18px; text-align: center; cursor: pointer;
+    transition: border-color .15s, background .15s; }
+.tz-ish-fayl-joy:hover { border-color: var(--tz-brand, #002048);
+    background: rgba(0, 32, 72, .03); }
+.tz-ish-fayl-joy input { display: none; }
+.tz-ish-fayl-cta { display: block; font-weight: 600; }
+
+/* ---- yopishqoq yuborish paneli */
+.tz-ish-yuborbar { position: sticky; bottom: 10px; display: flex;
+    align-items: center; justify-content: flex-end; gap: 12px;
+    background: var(--tz-card, #fff); border: 1px solid var(--tz-line, #d6ddda);
+    border-radius: 14px; padding: 10px 14px;
+    box-shadow: 0 6px 20px rgba(0, 32, 72, .12); }
+.tz-ish-jami { font-weight: 600; color: var(--tz-ink-2, #5f6b66); }
+.tz-ish-yubor { font-size: .95rem; padding: 10px 26px; height: auto; }
+.tz-ish-yubor:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---- ish kartasi: holat-stepper */
+.tz-ish-h1 { font-size: 1.15rem; }
+.tz-ish-bosh { padding: 16px; }
+.tz-ish-stepper { display: flex; gap: 0; margin: 12px 0; flex-wrap: wrap; }
+.tz-ish-st { display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px 5px 8px; font-size: .78rem; color: var(--tz-ink-2, #5f6b66);
+    position: relative; }
+.tz-ish-st:not(:last-child)::after { content: ''; width: 18px; height: 2px;
+    background: var(--tz-line, #d6ddda); margin-left: 10px; }
+.tz-ish-st i { font-style: normal; width: 22px; height: 22px; border-radius: 50%;
+    background: #eef1f0; display: inline-flex; align-items: center;
+    justify-content: center; font-size: .72rem; font-weight: 700; }
+.tz-ish-st-otdi i { background: #e9f7ee; color: #15803d; }
+.tz-ish-st-joriy i { background: var(--tz-brand, #002048); color: #fff; }
+.tz-ish-st-joriy b { color: var(--tz-ink, #1c2422); }
+.tz-ish-st-bad.tz-ish-st-joriy i { background: #b91c1c; }
+.tz-ish-st b { font-weight: 600; }
+
+/* ---- fayllar ro'yxati */
+.tz-ish-faylqator { display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+    border: 1px solid var(--tz-line, #d6ddda); border-radius: 10px;
+    margin-bottom: 6px; background: #fff; }
+.tz-ish-faylqator::before { content: '📄'; }
 .tz-ish-fayl { font-weight: 600; word-break: break-all; }
 .tz-ish-faylform { margin-top: 8px; display: flex; flex-wrap: wrap;
     align-items: center; gap: 8px; }
+
+/* ---- xronologiya: timeline */
+.tz-ish-tl { position: relative; padding-left: 18px; }
+.tz-ish-tl::before { content: ''; position: absolute; left: 5px; top: 6px;
+    bottom: 6px; width: 2px; background: var(--tz-line, #d6ddda);
+    border-radius: 2px; }
+.tz-ish-tl .tz-fb-item { position: relative; }
+.tz-ish-tl .tz-fb-item::before { content: ''; position: absolute; left: -17px;
+    top: 14px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--tz-brand, #002048); border: 2px solid #fff;
+    box-shadow: 0 0 0 1px var(--tz-line, #d6ddda); }
+.tz-ish-tl .tz-fb-tavsiya::before { background: #b45309; }
+
 .tz-ish-forma .tz-mur-sec { margin-bottom: 14px; }
-.tz-ish-kirit { display: block; width: 100%; max-width: 560px; padding: 8px 10px;
-    border: 1px solid #d5d9df; border-radius: 8px; margin: 6px 0; font: inherit; }
-.tz-ish-sana { display: inline-block; width: auto; margin-right: 8px; }
-.tz-ish-check { display: block; margin: 8px 0; cursor: pointer; }
 .tz-ish-tanla { display: block; width: 100%; max-width: 560px; margin: 6px 0;
-    padding: 6px; border: 1px solid #d5d9df; border-radius: 8px; font: inherit; }
-.tz-ish-yubor { margin-top: 6px; font-size: 15px; padding: 10px 22px; }
+    padding: 6px; border: 1px solid var(--tz-line, #d5d9df); border-radius: 8px;
+    font: inherit; }
+
 @media (max-width: 640px) {
     .tz-ish .tz-mur-tiles { grid-template-columns: repeat(3, 1fr); }
+    .tz-ish-step-body { padding: 12px; }
+    .tz-ish-picklar { max-height: 180px; }
+    .tz-ish-yuborbar { bottom: 68px; }   /* pastki mobil nav ustida tursin */
 }
 
 /* To'lovlar sahifasi: Frappe hisobot hujjati oq varaqda, PDF tugmasi tepada */
@@ -3245,3 +3393,11 @@ body.tz-shell {
 .tz-tolov-doc { background: #fff; border: 1.5px solid var(--tzp-line);
     border-radius: 12px; padding: 18px 16px; overflow-x: auto; max-width: 900px; }
 @media (max-width: 768px) { .tz-tolov-doc { padding: 12px 10px; } }
+
+/* Portal ichida vazifa topshirish bloki (darsim.php) */
+.tz-top-blok { margin-top: 10px; border-top: 1px dashed var(--tzp-line); padding-top: 10px; }
+.tz-top-holat { margin-bottom: 8px; }
+.tz-top-fayl { padding: 4px 0; font-size: 13px; }
+.tz-top-forma { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.tz-top-forma .tzp-btn { align-self: flex-start; min-width: 160px; text-align: center; }
+.tz-top-file { padding: 9px; }

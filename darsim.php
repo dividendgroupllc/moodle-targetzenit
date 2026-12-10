@@ -58,6 +58,21 @@ $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/targetzenit/darsim.php',
     $lessonid ? ['id' => $lessonid]
         : ['course' => $course->id, 'date' => $lessondate, 'lessonno' => $lessonno]));
+
+// ---- VAZIFANI PORTAL ICHIDA TOPSHIRISH (2026-12-10, foydalanuvchi talabi).
+// Fayl/matn shu sahifadan mod_assign'ga yoziladi (classes/topshirish.php) —
+// o'quvchi standart Moodle sahifasiga chiqib ketmaydi.
+if ($oquvchimi && optional_param('tztopshir', 0, PARAM_INT) && confirm_sesskey()
+        && $dars && !empty($dars->assigncmid)) {
+    $xato = \local_targetzenit\topshirish::yukla((int) $dars->assigncmid,
+        (int) $USER->id, optional_param('tzmatn', '', PARAM_TEXT));
+    if ($xato === '') {
+        redirect($PAGE->url, get_string('ds_top_ok', 'local_targetzenit'), null,
+            \core\output\notification::NOTIFY_SUCCESS);
+    }
+    redirect($PAGE->url, $xato, null, \core\output\notification::NOTIFY_ERROR);
+}
+
 if ($portalmi) {
     $PAGE->set_pagelayout('embedded');
     $PAGE->set_title(format_string($course->fullname));
@@ -134,9 +149,65 @@ if ($portalmi) {
     if ($borhw) {
         $hwbody .= html_writer::tag('p', format_string($dars->homework));
         if (!empty($dars->assigncmid) && $oquvchimi) {
-            $hwbody .= html_writer::link(new moodle_url('/mod/assign/view.php',
-                ['id' => (int) $dars->assigncmid]),
-                get_string('ds_submit', 'local_targetzenit'), ['class' => 'tzp-btn tzp-btn-pri']);
+            // ---- PORTAL ICHIDA TOPSHIRISH: holat + fayllar + yuklash formasi.
+            $th = \local_targetzenit\topshirish::holat((int) $dars->assigncmid, (int) $USER->id);
+            if ($th) {
+                $hwbody .= html_writer::start_div('tz-top-blok');
+                // Holat qatori: baho > topshirilgan > muddat.
+                if ($th->baho !== null) {
+                    $hwbody .= html_writer::div(html_writer::tag('span',
+                        get_string('ds_top_grade', 'local_targetzenit', $th->baho),
+                        ['class' => 'tz-pill tz-pill-g']), 'tz-top-holat');
+                } else if ($th->status === 'submitted') {
+                    $hwbody .= html_writer::div(html_writer::tag('span',
+                        get_string('ds_top_done', 'local_targetzenit',
+                            userdate($th->vaqt, '%d-%b %H:%M')),
+                        ['class' => 'tz-pill tz-pill-g']), 'tz-top-holat');
+                } else if ($th->duedate) {
+                    $hwbody .= html_writer::div(html_writer::tag('span',
+                        get_string('ds_top_due', 'local_targetzenit',
+                            userdate($th->duedate, '%d-%b %H:%M')),
+                        ['class' => 'tz-pill tz-pill-a']), 'tz-top-holat');
+                }
+                // Topshirilgan fayllar.
+                foreach ($th->fayllar as $f) {
+                    $hwbody .= html_writer::div('📎 ' . html_writer::link($f['url'],
+                        s($f['nom'])), 'tz-top-fayl');
+                }
+                // Forma: muddat ochiq bo'lsa (qayta topshirish ham mumkin —
+                // submissiondrafts=0, saqlash = topshirish).
+                if ($th->ochiq) {
+                    $hwbody .= html_writer::start_tag('form', ['method' => 'post',
+                        'action' => $PAGE->url->out(false),
+                        'enctype' => 'multipart/form-data', 'class' => 'tz-top-forma']);
+                    $hwbody .= html_writer::empty_tag('input', ['type' => 'hidden',
+                        'name' => 'sesskey', 'value' => sesskey()]);
+                    $hwbody .= html_writer::empty_tag('input', ['type' => 'hidden',
+                        'name' => 'tztopshir', 'value' => 1]);
+                    $hwbody .= html_writer::tag('textarea', s($th->matn), [
+                        'name' => 'tzmatn', 'rows' => 3, 'class' => 'form-control',
+                        'placeholder' => get_string('ds_top_text', 'local_targetzenit')]);
+                    $hwbody .= html_writer::empty_tag('input', ['type' => 'file',
+                        'name' => 'tzfayl[]', 'multiple' => 'multiple',
+                        'class' => 'form-control tz-top-file']);
+                    $hwbody .= html_writer::div(
+                        get_string('ds_top_file', 'local_targetzenit'), 'tzp-sub');
+                    $hwbody .= html_writer::tag('button',
+                        get_string('ds_submit', 'local_targetzenit'),
+                        ['type' => 'submit', 'class' => 'tzp-btn tzp-btn-pri']);
+                    $hwbody .= html_writer::end_tag('form');
+                } else if ($th->baho === null && $th->status !== 'submitted') {
+                    $hwbody .= html_writer::div(
+                        get_string('ds_top_closed', 'local_targetzenit'), 'tz-mur-ogoh');
+                }
+                $hwbody .= html_writer::end_div();
+            } else {
+                // Modul topilmadi — eski zaxira havola.
+                $hwbody .= html_writer::link(new moodle_url('/mod/assign/view.php',
+                    ['id' => (int) $dars->assigncmid]),
+                    get_string('ds_submit', 'local_targetzenit'),
+                    ['class' => 'tzp-btn tzp-btn-pri']);
+            }
         }
     } else {
         $hwbody = html_writer::div(get_string('ds_nohomework', 'local_targetzenit'), 'tzp-sub');

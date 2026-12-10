@@ -116,12 +116,22 @@ if ($tab === 'bergan') {
             $pills .= html_writer::tag('span', $t('ii_f_kechikkan'),
                 ['class' => 'tz-mur-pill tz-mur-p-bad']);
         }
+        [$mb, $mcls] = ish::muddat_badge((int) $i->muddat, (int) $i->ochiqlar > 0);
+        $foiz = (int) $i->jami ? round((int) $i->yopiqlar / (int) $i->jami * 100) : 0;
         echo html_writer::link(
             new moodle_url('/local/targetzenit/ish.php', ['id' => $i->id]),
-            html_writer::div(s($i->sarlavha), 'tz-mur-ism')
-            . html_writer::div($t('ii_muddat') . ': ' . ish::sana((int) $i->muddat)
-                . ((int) $i->ommaviy ? ' · ' . $t('ii_ommaviy', (int) $i->jami) : ''),
-                'tz-dir-sub')
+            html_writer::div(
+                html_writer::div(s($i->sarlavha), 'tz-mur-ism')
+                . html_writer::tag('span', s($mb),
+                    ['class' => 'tz-ish-muddat tz-ish-m-' . ($mcls ?: 'x')]),
+                'tz-ish-qator-top')
+            . html_writer::div(
+                html_writer::tag('i', '', ['style' => 'width:' . $foiz . '%']),
+                'tz-ish-progress')
+            . html_writer::div(((int) $i->ommaviy
+                    ? $t('ii_ommaviy', (int) $i->jami) . ' · ' : '')
+                . (int) $i->yopiqlar . '/' . (int) $i->jami . ' '
+                . $t('ii_yopildi_qisqa'), 'tz-dir-sub')
             . html_writer::div($pills, 'tz-mur-pills'),
             ['class' => 'tz-mur-blok tz-ish-qator'
                 . ($muddat_otdi ? ' tz-mur-b-bad' : '')]);
@@ -152,14 +162,24 @@ if ($tab === 'bergan') {
             ? $t('ii_kimga') . ': ' . s($ismlar[(int) $ij->ijrochiid] ?? '—')
                 . ' · ' . $t('ii_kimdan') . ': ' . s($ismlar[(int) $ij->beruvchiid] ?? '—')
             : $t('ii_kimdan') . ': ' . s($ismlar[(int) $ij->beruvchiid] ?? '—');
+        [$mb, $mcls] = ish::muddat_badge((int) $ij->muddat, $ochiqmi);
+        $ism = $ismlar[(int) ($tab === 'nazorat' ? $ij->ijrochiid : $ij->beruvchiid)] ?? '—';
+        $bosh = core_text::strtoupper(core_text::substr(trim($ism), 0, 1));
         echo html_writer::link(
             new moodle_url('/local/targetzenit/ish.php',
                 ['id' => $ij->ishid, 'ijro' => $ij->id]),
-            html_writer::div(s($ij->sarlavha), 'tz-mur-ism')
-            . html_writer::div($kim . ' · ' . $t('ii_muddat') . ': '
-                . ish::sana((int) $ij->muddat), 'tz-dir-sub')
-            . html_writer::div($pills, 'tz-mur-pills'),
-            ['class' => 'tz-mur-blok tz-ish-qator'
+            html_writer::tag('span', s($bosh), ['class' => 'tz-ish-ava'])
+            . html_writer::div(
+                html_writer::div(
+                    html_writer::div(s($ij->sarlavha), 'tz-mur-ism')
+                    . html_writer::tag('span', s($mb),
+                        ['class' => 'tz-ish-muddat tz-ish-m-' . ($mcls ?: 'x')]),
+                    'tz-ish-qator-top')
+                . html_writer::div($kim, 'tz-dir-sub')
+                . html_writer::div($pills, 'tz-mur-pills'),
+                'tz-ish-qator-ichi')
+            . html_writer::tag('span', '›', ['class' => 'tz-ish-strelka']),
+            ['class' => 'tz-mur-blok tz-ish-qator tz-ish-qator-flex'
                 . ($kechikdi ? ' tz-mur-b-bad'
                     : ($ij->holat === 'yangi' ? ' tz-mur-b-warn' : ''))]);
     }

@@ -837,6 +837,32 @@ class ish {
         return userdate($vaqt, get_string('strftimedatetimeshort', 'langconfig'));
     }
 
+    /**
+     * Insonlashtirilgan muddat belgisi: ["3 kun qoldi", 'ok'|'warn'|'bad'].
+     * Yopiq ishda oddiy sana qaytadi (rang yo'q).
+     */
+    public static function muddat_badge(int $muddat, bool $ochiq): array {
+        if (!$ochiq) {
+            return [userdate($muddat, get_string('strftimedateshort', 'langconfig')), ''];
+        }
+        $farq = $muddat - time();
+        if ($farq < 0) {
+            return [get_string('ii_m_kechikdi', 'local_targetzenit',
+                max(1, (int) ceil(-$farq / DAYSECS))), 'bad'];
+        }
+        $bugun = userdate(time(), '%Y-%m-%d');
+        $msana = userdate($muddat, '%Y-%m-%d');
+        if ($msana === $bugun) {
+            return [get_string('ii_m_bugun_soat', 'local_targetzenit',
+                userdate($muddat, get_string('strftimetime24', 'langconfig'))), 'warn'];
+        }
+        if ($msana === userdate(time() + DAYSECS, '%Y-%m-%d')) {
+            return [get_string('ii_m_ertaga', 'local_targetzenit'), 'warn'];
+        }
+        return [get_string('ii_m_kun', 'local_targetzenit',
+            (int) ceil($farq / DAYSECS)), 'ok'];
+    }
+
     protected static function xabar_beruvchiga(\stdClass $ijro, string $kalit,
                                                 int $actor, string $sabab = ''): void {
         global $USER;

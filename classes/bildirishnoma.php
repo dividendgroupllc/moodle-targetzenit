@@ -137,6 +137,12 @@ class bildirishnoma {
             '/local/targetzenit/xcase.php?id=' . $caseid);
     }
 
+    /** Maqtov (kudos) — tutorga; havola o'quvchining 360 kartasiga. */
+    public static function maqtov(int $to, \stdClass $a, int $studentid): void {
+        self::yubor('ish', $to, 'bn_xv_maqtov', $a,
+            '/local/targetzenit/oquvchi360.php?userid=' . $studentid);
+    }
+
     /** Ish bo'yicha jamlama xabar — havola ro'yxat sahifasiga (ishlarim). */
     public static function ish_royxat(string $kalit, int $to, \stdClass $a): void {
         self::yubor('ish', $to, $kalit, $a, '/local/targetzenit/ishlarim.php');

@@ -28,6 +28,8 @@ if (ish::daraja($men) === ish::D_OQUVCHI) {
 $t = fn(string $k, $a = null) => get_string($k, 'local_targetzenit', $a);
 $studentid = optional_param('studentid', 0, PARAM_INT);
 $manba = optional_param('manba', '', PARAM_RAW_TRIMMED);
+$turi = optional_param('turi', 'xavotir', PARAM_ALPHA);   // xavotir | maqtov
+$maqtovmi = $turi === 'maqtov';
 
 // ---- o'quvchi tanlash manbalari (studentid berilmaganda)
 $yil = (string) timetable::current_year();
@@ -60,8 +62,9 @@ if (!$studentid) {
         }
     }
     if ($manba !== '' && isset($manbalar[$manba])) {
-        [$turi, $qiymat] = explode(':', $manba, 2);
-        if ($turi === 'guruh') {
+        // DIQQAT: $turi EMAS — u sahifaning xavotir|maqtov rejimi (31-qator).
+        [$mturi, $qiymat] = explode(':', $manba, 2);
+        if ($mturi === 'guruh') {
             $oquvchilar = ish::guruh_oquvchilari($qiymat);
         } else {
             $cctx = context_course::instance((int) $qiymat, IGNORE_MISSING);
@@ -76,6 +79,15 @@ if (!$studentid) {
 
 // --------------------------------------------------------------- YUBORISH
 if (optional_param('yubor', 0, PARAM_INT) && confirm_sesskey()) {
+    if ($maqtovmi) {
+        $sid = required_param('studentuserid', PARAM_INT);
+        xavotir::maqtov_yoz((object) [
+            'studentuserid' => $sid,
+            'matn' => required_param('matn', PARAM_TEXT),
+        ]);
+        redirect(new moodle_url('/local/targetzenit/oquvchi360.php', ['userid' => $sid]),
+            $t('xv_maqtov_yozildi'), 0, \core\output\notification::NOTIFY_SUCCESS);
+    }
     $natija = xavotir::yoz((object) [
         'studentuserid' => required_param('studentuserid', PARAM_INT),
         'kategoriyaid' => required_param('kategoriyaid', PARAM_INT),
@@ -91,9 +103,10 @@ if (optional_param('yubor', 0, PARAM_INT) && confirm_sesskey()) {
 }
 
 // ---------------------------------------------------------------- CHIZISH
-shell::setup($PAGE, $t('xv_yoz'));
+shell::setup($PAGE, $t($maqtovmi ? 'xv_maqtov_yoz' : 'xv_yoz'));
 echo $OUTPUT->header();
-shell::start_menu('ishlarim', $t('xv_yoz'), $t('xv_yoz_sub'),
+shell::start_menu('ishlarim', $t($maqtovmi ? 'xv_maqtov_yoz' : 'xv_yoz'),
+    $t($maqtovmi ? 'xv_maqtov_sub' : 'xv_yoz_sub'),
     html_writer::link(new moodle_url('/local/targetzenit/xavotirlar.php'),
         '← ' . $t('xv_panel'), ['class' => 'tz-dir-chip']),
     shell::ish_menu());
@@ -101,12 +114,24 @@ shell::start_menu('ishlarim', $t('xv_yoz'), $t('xv_yoz_sub'),
 echo html_writer::start_div('tz-mur tz-ish');
 
 // Agar topshiriq bermoqchi bo'lsa — chalkashlik himoyasi (6-bo'lim UX qoidasi).
-echo html_writer::div($t('xv_vs_ish'), 'tz-dir-sub');
+if (!$maqtovmi) {
+    echo html_writer::div($t('xv_vs_ish'), 'tz-dir-sub');
+}
+
+// Xavotir ↔ Maqtov almashgich (Starfish flag/kudos juftligi).
+$alm = fn(string $tur, string $kalit) => html_writer::link(
+    new moodle_url('/local/targetzenit/xavotir_yoz.php',
+        ['turi' => $tur] + ($studentid ? ['studentid' => $studentid] : [])
+        + ($manba !== '' ? ['manba' => $manba] : [])),
+    $t($kalit), ['class' => 'tz-dir-tab' . ($turi === $tur ? ' tz-on' : '')]);
+echo html_writer::div($alm('xavotir', 'xv_yoz') . $alm('maqtov', 'xv_maqtov_yoz'),
+    'tz-dir-tabs');
 
 echo html_writer::start_tag('form', ['method' => 'post', 'class' => 'tz-ish-forma']);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'yubor', 'value' => 1]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'manba', 'value' => $manba]);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'turi', 'value' => $turi]);
 
 // ---- o'quvchi
 echo html_writer::start_div('tz-mur-sec');
@@ -126,7 +151,7 @@ if ($studentid) {
     echo html_writer::tag('select', $opts, ['class' => 'tz-ish-tanla',
         'onchange' => "location.href='"
             . (new moodle_url('/local/targetzenit/xavotir_yoz.php'))->out(false)
-            . "?manba=' + encodeURIComponent(this.value)"]);
+            . "?turi=" . $turi . "&manba=' + encodeURIComponent(this.value)"]);
     if ($oquvchilar) {
         $opts = '';
         foreach ($oquvchilar as $uid => $nom) {
@@ -140,7 +165,8 @@ if ($studentid) {
 }
 echo html_writer::end_div();
 
-// ---- kategoriya + daraja + maxfiy
+// ---- kategoriya + daraja + maxfiy (maqtovda kerak emas)
+if (!$maqtovmi) {
 echo html_writer::start_div('tz-mur-sec');
 echo html_writer::div($t('xv_kategoriya'), 'tz-dir-lab');
 $opts = '';
@@ -163,16 +189,18 @@ echo html_writer::tag('label',
         'value' => 1]) . ' ' . $t('xv_maxfiy_belgi'),
     ['class' => 'tz-ish-check']);
 echo html_writer::end_div();
+}
 
 // ---- matn
 echo html_writer::start_div('tz-mur-sec');
-echo html_writer::div($t('xv_matn'), 'tz-dir-lab');
+echo html_writer::div($t($maqtovmi ? 'xv_maqtov_matn' : 'xv_matn'), 'tz-dir-lab');
 echo html_writer::tag('textarea', '', ['name' => 'matn', 'rows' => 5,
-    'required' => 'required', 'minlength' => 20, 'class' => 'tz-fb-ctext',
-    'placeholder' => $t('xv_matn_hint')]);
+    'required' => 'required', 'minlength' => $maqtovmi ? 10 : 20,
+    'class' => 'tz-fb-ctext',
+    'placeholder' => $t($maqtovmi ? 'xv_maqtov_hint' : 'xv_matn_hint')]);
 echo html_writer::end_div();
 
-echo html_writer::tag('button', $t('xv_yuborish'),
+echo html_writer::tag('button', $t($maqtovmi ? 'xv_maqtov_yubor' : 'xv_yuborish'),
     ['type' => 'submit', 'class' => 'tz-mur-btn tz-ish-yubor']);
 echo html_writer::end_tag('form');
 

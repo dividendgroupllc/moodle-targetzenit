@@ -165,9 +165,14 @@ if (!empty($i->faylkerak)) {
     $pills .= $pill($t('ii_faylkerak_qisqa'));
 }
 
+[$mb, $mcls] = ish::muddat_badge((int) $i->muddat, $ijro
+    ? in_array($ijro->holat, ['yangi', 'korildi', 'jarayonda'], true)
+    : $kechikdi || (int) $i->muddat >= time());
 $meta = [
     $t('ii_kimdan') => s($ismlar[(int) $i->beruvchiid] ?? '—'),
-    $t('ii_muddat') => ish::sana((int) $i->muddat),
+    $t('ii_muddat') => ish::sana((int) $i->muddat)
+        . ' ' . html_writer::tag('span', s($mb),
+            ['class' => 'tz-ish-muddat tz-ish-m-' . ($mcls ?: 'x')]),
     $t('ii_berilgan') => ish::sana((int) $i->timecreated),
 ];
 if ($ijro) {
@@ -184,9 +189,34 @@ foreach ($meta as $lab => $val) {
         html_writer::tag('span', $lab, ['class' => 'tz-dir-lab']) . $val, 'tz-mur-metaitem');
 }
 
+// Holat-stepper: oqimning qayeridamiz (faqat bitta ijro ko'rinishida).
+$stepper = '';
+if ($ijro) {
+    $oqim = ['yangi', 'jarayonda', 'bajarildi', 'yopiq'];
+    $joriy = $ijro->holat === 'korildi' ? 'yangi' : $ijro->holat;
+    $idx = array_search($joriy, $oqim, true);
+    if ($idx === false) {
+        // rad/bekor — yakuniga qizil belgi bilan
+        $idx = 3;
+        $oqim[3] = $ijro->holat;
+    }
+    foreach ($oqim as $k => $kod) {
+        $cls = $k < $idx ? 'tz-ish-st-otdi' : ($k === $idx ? 'tz-ish-st-joriy' : '');
+        if (in_array($kod, ['rad', 'bekor'], true)) {
+            $cls .= ' tz-ish-st-bad';
+        }
+        $stepper .= html_writer::tag('span',
+            html_writer::tag('i', $k < $idx ? '✓' : (string) ($k + 1))
+            . html_writer::tag('b', $t(ish::holat_kaliti($kod))),
+            ['class' => 'tz-ish-st ' . $cls]);
+    }
+    $stepper = html_writer::div($stepper, 'tz-ish-stepper');
+}
+
 echo html_writer::div(
-    html_writer::div(s($i->sarlavha), 'tz-mur-ism')
+    html_writer::div(s($i->sarlavha), 'tz-mur-ism tz-ish-h1')
     . html_writer::div($pills, 'tz-mur-pills')
+    . $stepper
     . ($i->matn !== '' ? html_writer::div(format_text($i->matn, FORMAT_PLAIN), 'tz-mur-quote') : '')
     . html_writer::div($metahtml, 'tz-mur-meta'),
     'tz-mur-blok tz-ish-bosh');
@@ -385,7 +415,8 @@ foreach ($qadamlar as $q) {
 }
 $izoh_mumkin = $ijrochimi || $beruvchimi || $nazoratchi;
 echo html_writer::div(
-    html_writer::div($t('ii_xronologiya'), 'tz-dir-lab') . $qism
+    html_writer::div($t('ii_xronologiya'), 'tz-dir-lab')
+    . html_writer::div($qism, 'tz-ish-tl')
     . ($izoh_mumkin ? $forma('izoh', $t('mur_addcomment'), true, $t('mur_commenthint')) : ''),
     'tz-mur-sec');
 

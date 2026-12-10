@@ -251,11 +251,11 @@ class xavotir {
         foreach (ish::oquvchi_guruhlari((int) $student->id) as $g) {
             $tid = (int) ($xarita[$g] ?? 0);
             if ($tid && $tid !== (int) $USER->id) {
-                bildirishnoma::ish_royxat('bn_xv_maqtov', $tid, (object) [
+                bildirishnoma::maqtov($tid, (object) [
                     'oquvchi' => fullname($student),
                     'kim' => fullname($USER),
                     'matn' => shorten_text($matn, 140),
-                ]);
+                ], (int) $student->id);
                 break;
             }
         }

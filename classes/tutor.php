@@ -127,12 +127,13 @@ class tutor {
     }
 
     /**
-     * Tutor bo'la oladigan odamlar: jadvalda darsi bor va Moodle hisobiga
-     * bog'langan o'qituvchilar.
+     * Tutor bo'la oladigan odamlar: jadvaldagi o'qituvchilar (fanlari bilan)
+     * + Frappe'dan sinxronlangan BARCHA faol xodimlar.
      *
      * @return array [userid => "Ism Familiya (lavozim/fanlar)"]
      */
     public static function candidates(string $year): array {
+        global $DB;
         $out = [];
         foreach (staff::all($year) as $st) {
             if (empty($st->userid)) {
@@ -140,6 +141,20 @@ class tutor {
             }
             $out[(int) $st->userid] = trim($st->teachername . ' — ' . $st->subjects, ' —');
         }
+
+        // DARS O'TMAYDIGAN xodimlar ham tutor bo'ladi (2026-12-10, foydalanuvchi:
+        // «tutorlar dars o'tishmaydi, jadvalda yo'q»). Frappe'dan sinxronlangan
+        // barcha faol xodimlar qo'shiladi — ularning idnumber'i Employee ID
+        // (HR-EMP-…), turniket tahlilidagi bilan bir xil belgi.
+        $rows = $DB->get_records_select('user',
+            "deleted = 0 AND suspended = 0 AND " . $DB->sql_like('idnumber', ':idn'),
+            ['idn' => 'HR-EMP%'], '', 'id, firstname, lastname');
+        foreach ($rows as $u) {
+            if (!isset($out[(int) $u->id])) {
+                $out[(int) $u->id] = trim($u->lastname . ' ' . $u->firstname);
+            }
+        }
+
         asort($out, SORT_NATURAL | SORT_FLAG_CASE);
         return $out;
     }

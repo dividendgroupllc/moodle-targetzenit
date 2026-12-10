@@ -647,8 +647,11 @@ case 'vaz':
             . html_writer::div(format_text((string) $h->homework, FORMAT_PLAIN), 'tz-dl-topic')
             . html_writer::div($meta, 'tzp-sub');
         if (!empty($h->assigncmid) && $h->hwgrade === null) {
-            $card .= html_writer::link(new moodle_url('/mod/assign/view.php',
-                ['id' => (int) $h->assigncmid]), $t('oq_vaz_submit'),
+            // Topshirish endi PORTAL ICHIDA — darsim sahifasidagi yuklash
+            // bloki (standart assign sahifasiga chiqib ketilmaydi).
+            $card .= html_writer::link(new moodle_url('/local/targetzenit/darsim.php',
+                ['course' => (int) $h->courseid, 'date' => $h->lessondate,
+                 'lessonno' => (int) $h->lessonno]), $t('oq_vaz_submit'),
                 ['class' => 'tzp-btn tzp-btn-pri', 'style' => 'margin-top:6px']);
         }
         echo html_writer::div($card, 'tzp-card', ['style' => 'border-left:4px solid ' . $rang]);

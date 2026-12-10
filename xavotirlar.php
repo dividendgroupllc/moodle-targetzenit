@@ -31,6 +31,7 @@ $tutor = (bool) ish::tutor_guruhlari($men);
 if (($rejim === 'hammasi' && !$hammasi) || ($rejim === 'sinfim' && !$tutor)) {
     $rejim = 'mening';
 }
+$maqtovmi = $rejim === 'maqtov';
 
 shell::setup($PAGE, $t('xv_panel'));
 echo $OUTPUT->header();
@@ -62,6 +63,7 @@ if ($tutor) {
 if ($hammasi) {
     $tablar['hammasi'] = 'ii_tab_hammasi';
 }
+$tablar['maqtov'] = 'xv_tab_maqtov';
 $chip = '';
 foreach ($tablar as $kod => $kalit) {
     $chip .= html_writer::link($u(['rejim' => $kod, 'holat' => $holat]), $t($kalit),
@@ -76,6 +78,32 @@ foreach ($filtrlar as $kod => $kalit) {
         ['class' => 'tz-dir-tab' . ($holat === $kod ? ' tz-on' : '')]);
 }
 echo html_writer::div($chip, 'tz-dir-tabs');
+
+// ---- MAQTOVLAR tabi: alohida lenta (ish emas — faqat ijobiy qaydlar)
+if ($maqtovmi) {
+    $mrows = xavotir::maqtov_royxat($men);
+    if (!$mrows) {
+        echo html_writer::div($t('ii_bosh'), 'tz-dir-none');
+    }
+    $mnomlar = ish::ismlar(array_merge(
+        array_map(fn($m) => (int) $m->muallifid, $mrows),
+        array_map(fn($m) => (int) $m->studentuserid, $mrows)));
+    foreach ($mrows as $m) {
+        echo html_writer::link(
+            new moodle_url('/local/targetzenit/oquvchi360.php',
+                ['userid' => (int) $m->studentuserid]),
+            html_writer::div('🏅 ' . s($mnomlar[(int) $m->studentuserid] ?? '—'),
+                'tz-mur-ism')
+            . html_writer::div(s(shorten_text((string) $m->matn, 180)), 'tz-mur-qisqa')
+            . html_writer::div(s($mnomlar[(int) $m->muallifid] ?? '—') . ' · '
+                . ish::sana((int) $m->timecreated), 'tz-dir-sub'),
+            ['class' => 'tz-mur-blok tz-ish-qator']);
+    }
+    echo html_writer::end_div();
+    shell::end();
+    echo $OUTPUT->footer();
+    exit;
+}
 
 // ---- ro'yxat
 $rows = xavotir::royxat($men, $rejim, $holat);
