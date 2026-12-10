@@ -75,6 +75,12 @@ class ish {
                 $idn = (string) $DB->get_field('user', 'idnumber', ['id' => $userid]);
                 if (bildirishnoma::is_xodim($idn)) {
                     $d = self::D_XODIM;
+                } else if (in_array($userid,
+                        array_map('intval', tutor::map(self::yil())), true)) {
+                    // Sinf tutori — idnumber prefiksi qanday bo'lmasin XODIM.
+                    // Aks holda ishlarim uni portalga, portal (xodim deb)
+                    // boshga haydab, CRM hech qayerda ochilmasdi (2026-12-10).
+                    $d = self::D_XODIM;
                 }
             }
         }

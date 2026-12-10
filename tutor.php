@@ -136,11 +136,21 @@ shell::setup($PAGE, $t('tut_panel'));
 echo $OUTPUT->header();
 
 // Gorizontal tablar — maket navbari (direktor paneli bilan bir xil qobiq).
+// Ichki CRM inbox'i — tutor ham vazifa OLADI va BERADI; badge try/catch:
+// jadval hali o'rnatilmagan saytda panel yiqilmasin (2026-12-10 bugfix:
+// tutorda CRM'ga yo'l yo'q edi — rahbariyat bergan ish ko'rinmasdi).
+try {
+    $ishbadge = \local_targetzenit\ish::badge((int) $USER->id);
+} catch (\Throwable $e) {
+    $ishbadge = 0;
+}
 $tabmenu = [['lab' => null, 'items' => [
     ['yoqlama', $t('tut_tab_yoqlama'), $selfurl(['view' => 'yoqlama'])],
     ['otaona', $t('tut_tab_otaona'), $selfurl(['view' => 'otaona'])],
     ['jadval', $t('tut_tab_jadval'), $selfurl(['view' => 'jadval'])],
     ['davomat', $t('tut_tab_davomat'), $selfurl(['view' => 'davomat'])],
+    ['ishlarim', $t('ii_nav') . ($ishbadge ? ' (' . $ishbadge . ')' : ''),
+        new moodle_url('/local/targetzenit/ishlarim.php')],
 ]]];
 
 $sub = $guruhlarim ? implode(' · ', array_map('s', $guruhlarim)) : s($t('tut_guruh_yoq'));

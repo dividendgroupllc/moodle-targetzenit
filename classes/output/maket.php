@@ -38,6 +38,9 @@ class maket {
                 'testlar' => ['psix_nav_tests', $pu('testlar')],
                 'uchrashuvlar' => ['psix_nav_meet', $pu('uchrashuvlar')],
                 'stat' => ['psix_nav_stat', $pu('stat')],
+                // Ichki CRM — psixolog ham vazifa oladi/beradi (tutor bilan
+                // bir xil sabab: o'z panelida yashaydi, boshqa nav ko'rmaydi).
+                'ishlarim' => ['ii_nav', '/local/targetzenit/ishlarim.php'],
             ];
         }
 
