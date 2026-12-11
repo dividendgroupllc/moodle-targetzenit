@@ -50,14 +50,24 @@ $holidays = timetable::holidays($year);
 $teacherkey = timetable::teacher_key_of($USER, $year);
 $mygroups = timetable::groups_of((int) $USER->id, $year);
 
-// O'QITUVCHIGA — to'liq maket qobig'i (Moodle UI ko'rinmaydi); o'quvchi va
-// boshqa rollarga sahifa odatdagi Moodle ko'rinishida qoladi.
-$qobiq = $teacherkey !== '' || \local_targetzenit\teacher::has_any((int) $USER->id);
+$canviewall = has_capability('local/targetzenit:viewalltimetable', $context) || $teacherkey;
+
+// O'QITUVCHI va RAHBARIYATGA — to'liq maket qobig'i (Moodle UI ko'rinmaydi).
+// Avval rahbariyat 'standard' maketda qolardi: tepada flat-nav havolalari
+// uyulib chiqar edi (2026-12-11 shikoyati). O'quvchiga odatdagi Moodle qoladi.
+$qobiq = $teacherkey !== '' || \local_targetzenit\teacher::has_any((int) $USER->id)
+    || has_capability('local/targetzenit:viewteachers', $context)
+    || ($canviewall && !$mygroups);
 if ($qobiq) {
     $PAGE->set_pagelayout('embedded');
     $PAGE->requires->css('/local/targetzenit/styles.css');
 }
-$canviewall = has_capability('local/targetzenit:viewalltimetable', $context) || $teacherkey;
+
+// RAHBARIYAT (dars o'tmaydigan, sinfi yo'q): standart ko'rinish — BUTUN
+// MAKTAB jadvali. Aks holda "sinf aniqlanmadi" xatosi chiqar edi.
+if ($view === 'week' && $teacherkey === '' && !$mygroups && $canviewall) {
+    $view = 'all';
+}
 
 // Qaysi guruh ko'rsatiladi: so'ralgani (ruxsat bo'lsa) yoki o'zinikidan birinchisi
 $allgroups = timetable::all_groups($year);
@@ -189,10 +199,14 @@ if ($view === 'today') {
 }
 
 if (!$rows && $view !== 'all') {
+    // Rahbariyatga "sinf aniqlanmadi" o'rniga to'g'ri yo'l ko'rsatiladi —
+    // uning jadvali yo'q, lekin butun maktabniki bor.
     echo $OUTPUT->notification(
         $teacherkey || $group
             ? get_string('timetable_empty', 'local_targetzenit')
-            : get_string('tt_noclass', 'local_targetzenit'),
+            : ($canviewall
+                ? get_string('tt_rahbar_all', 'local_targetzenit')
+                : get_string('tt_noclass', 'local_targetzenit')),
         'info'
     );
     if ($qobiq) {

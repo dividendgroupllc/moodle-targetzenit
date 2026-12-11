@@ -110,12 +110,24 @@ class maket {
             'elon' => ['elon_nav', '/local/targetzenit/elon.php'],
             'muloqot' => ['chat_nav', '/local/targetzenit/muloqot.php'],
             'ishlarim' => ['ii_nav', '/local/targetzenit/ishlarim.php'],
-            // "Darslarim" — bitta umbrella tab; ichida sub-tablar (ichtablar()):
-            // Darslar (oqituvchi.php) · Topshiriqlar · Baholash.
-            'darslarim' => ['oq_mypanel', '/local/targetzenit/oqituvchi.php'],
             // Imtihonlar — Test (quiz) + Yozma ish (assign), IMTIHON_ARXITEKTURA.md.
             'imtihon' => ['im_nav', '/local/targetzenit/imtihonlar.php'],
         ];
+
+        // "Darslarim" (umbrella: Darslar/Reja/Baholash) — FAQAT dars
+        // o'tadiganlarga. Dars o'tmaydigan direktor/xodim uchun bu tab
+        // "labirint" edi (2026-12-11 shikoyati) — ularga chiqmaydi.
+        if (\local_targetzenit\teacher::has_any((int) $USER->id)) {
+            $qayta = [];
+            foreach ($t as $k => $v) {
+                $qayta[$k] = $v;
+                if ($k === 'jurnal') {
+                    $qayta['darslarim'] =
+                        ['oq_mypanel', '/local/targetzenit/oqituvchi.php'];
+                }
+            }
+            $t = $qayta;
+        }
 
         // DARS O'TADIGAN tutor o'qituvchi portalida qoladi — unga tutor ish
         // joyiga tab beriladi (sof tutor bu menyuni umuman ko'rmaydi, u

@@ -2071,6 +2071,7 @@ $string['tt_nextweek'] = 'Next week →';
 $string['tt_noclass'] = 'Your class could not be determined — you are not enrolled in any course yet.';
 $string['tt_outofterm'] = 'Outside the term (holiday)';
 $string['tt_prevweek'] = '← Previous week';
+$string['tt_rahbar_all'] = 'You have no personal timetable — use the "Whole school" view above.';
 $string['tt_record'] = 'Record';
 $string['tt_recorded'] = 'Recorded';
 $string['tt_search'] = 'Search by teacher or subject...';

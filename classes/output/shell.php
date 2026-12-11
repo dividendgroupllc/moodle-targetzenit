@@ -114,10 +114,18 @@ class shell {
             ['yozuvlar', $t('recordings'), $u('yozuvlar.php')],
             ['sharhlar', $t('sh_navall'), $u('sharhlar.php')],
             ['hisobot', $t('hr_nav'), $u('hisobot.php', ['hammasi' => 1])],
-            ['oqituvchi', $t('oq_mypanel'), $u('oqituvchi.php')],
+        ];
+        // "Mening darslarim" — FAQAT haqiqatan dars o'tadigan rahbarga
+        // (masalan, dars beruvchi zavuch). Dars o'tmaydigan direktor uchun
+        // bu havola labirint edi (2026-12-11 shikoyati).
+        global $USER;
+        if (\local_targetzenit\teacher::has_any((int) $USER->id)) {
+            $asosiy[] = ['oqituvchi', $t('oq_mypanel'), $u('oqituvchi.php')];
+        }
+        $asosiy = array_merge($asosiy, [
             ['topshiriq', $t('tp_nav'), $u('topshiriqlar.php')],
             ['ishlarim', $t('ii_nav'), $u('ishlarim.php')],
-        ];
+        ]);
         $boshqaruv = [
             ['tutorlar', $t('dir_tutors'), $u('tutorlar.php')],
             ['jadval', $t('timetable'), $u('index.php')],

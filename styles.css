@@ -3994,3 +3994,66 @@ textarea.tzc-in { resize: vertical; margin-top: 8px; }
 .tz-dars .tz-mk { margin-top: 3px; display: flex; gap: 4px; flex-wrap: wrap; }
 .tz-dars .tz-mk .tz-dir-chip { font-size: .68rem; padding: 1px 7px; }
 .tz-tut-tk { white-space: nowrap; }
+
+/* ---- TZC-DIR reyting TUZATISHLARI (2026-12-11, jonli testda ustma-ust
+   tushish): tz-dir-prog bu yerda QATOR (progress emas!), tz-dir-rowlink
+   JADVAL QATORI (tugma emas!), tz-dir-best flex-qator. Quyidagilar yuqoridagi
+   xato qoidalarni bekor qiladi (cascade: keyin kelgani g'olib). */
+.tzc-dir .tz-dir-prog { display: flex; align-items: center; gap: 12px;
+  height: auto; background: var(--c-sur2); border: 1px solid var(--c-line2);
+  border-radius: 11px; padding: 10px 12px; margin-bottom: 8px; overflow: visible; }
+.tzc-dir .tz-dir-prog i { all: revert; }
+.tzc-dir .tz-dir-prog .tz-dir-qbody { flex: 1; min-width: 0; }
+.tzc-dir .tz-dir-prog > div:last-child { text-align: right; min-width: 64px;
+  font-variant-numeric: tabular-nums; }
+
+.tzc-dir tr.tz-dir-rowlink { display: table-row; width: auto; height: auto;
+  border: 0; cursor: pointer; }
+.tzc-dir tr.tz-dir-rowlink:hover { background: var(--c-sur2); }
+.tzc-dir tr.tz-ochiq { background: var(--c-actbg); }
+.tzc-dir a.tz-dir-rowlink { display: inline-flex; width: 28px; height: 28px; }
+
+.tzc-dir .tz-dir-best { display: flex; align-items: center; gap: 14px;
+  text-align: left; background: var(--c-sur); border: 1px solid var(--c-line);
+  border-radius: 12px; padding: 13px 16px; box-shadow: var(--c-shadow); }
+.tzc-dir .tz-dir-best > div:first-child { flex: 1; min-width: 0; }
+.tzc-dir .tz-dir-bestname { font-size: 14.5px; line-height: 1.3; margin: 3px 0; }
+.tzc-dir .tz-dir-top3 { align-items: stretch; margin-bottom: 16px; }
+.tzc-dir .tz-dir-normnote { display: none; }
+
+/* natija katagi: % + chip bir qatorda, bar ostida */
+.tzc-dir .tz-dir-table td .tz-dir-bar { margin-top: 7px; max-width: 180px; }
+
+/* ochiladigan tafsilot qatori */
+.tzc-dir .tz-rey-det > td { background: var(--c-sur2); padding: 0; }
+.tzc-dir .tz-rey-box { display: grid; grid-template-columns: 1.2fr 1fr;
+  gap: 18px; padding: 14px 16px; }
+.tzc-dir .tz-rey-box h5 { font-size: 11px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: .5px; color: var(--c-mut);
+  margin: 0 0 8px; }
+.tzc-dir .tz-rey-cat { display: flex; align-items: center; gap: 9px;
+  margin: 5px 0; font-size: 12.5px; }
+.tzc-dir .tz-rey-cat .cn { flex: 0 0 46%; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.tzc-dir .tz-rey-cbar { flex: 1; height: 7px; border-radius: 999px;
+  background: var(--c-line2); overflow: hidden; }
+.tzc-dir .tz-rey-cbar i { display: block; height: 100%; border-radius: 999px;
+  background: var(--c-act); }
+.tzc-dir .tz-rey-cavg { width: 30px; text-align: right; font-weight: 800;
+  font-variant-numeric: tabular-nums; }
+.tzc-dir .tz-rey-d { width: 46px; font-size: 11px; font-weight: 800;
+  text-align: right; font-variant-numeric: tabular-nums; }
+.tzc-dir .tz-rey-d.pos { color: var(--c-ok); }
+.tzc-dir .tz-rey-d.neg { color: var(--c-bad); }
+.tzc-dir .tz-rey-les { display: flex; justify-content: space-between;
+  align-items: center; gap: 10px; border: 1px solid var(--c-line2);
+  background: var(--c-sur); border-radius: 9px; padding: 7px 10px;
+  margin-bottom: 6px; text-decoration: none; color: inherit; font-size: 12.5px; }
+.tzc-dir .tz-rey-les:hover { border-color: var(--c-act); }
+.tzc-dir .tz-rey-les small { color: var(--c-mut); margin-left: 8px; }
+.tzc-dir .tz-rey-lb { border-radius: 999px; padding: 2px 10px; font-weight: 800;
+  font-size: 11.5px; flex: 0 0 auto; }
+@media (max-width: 860px) {
+  .tzc-dir .tz-rey-box { grid-template-columns: 1fr; }
+  .tzc-dir .tz-rey-cat .cn { flex-basis: 40%; }
+}

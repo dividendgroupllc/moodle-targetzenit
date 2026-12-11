@@ -5407,4 +5407,9 @@ S = {
         "{$a->dars}-darsda ({$a->fan}) \u00abkelmadi\u00bb deb belgilandi.",
         "{$a->ism} ({$a->sinf}) \u0432\u043e\u0448\u0451\u043b \u0432 \u0448\u043a\u043e\u043b\u0443 \u0432 {$a->kirdi}, \u043d\u043e \u043d\u0430 {$a->dars}-\u043c \u0443\u0440\u043e\u043a\u0435 ({$a->fan}) \u043e\u0442\u043c\u0435\u0447\u0435\u043d \u043a\u0430\u043a \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u044e\u0449\u0438\u0439.",
     ),
+    "tt_rahbar_all": (
+        "You have no personal timetable — use the \"Whole school\" view above.",
+        "Sizda shaxsiy jadval yo'q — yuqoridagi \"Butun maktab\" ko'rinishidan foydalaning.",
+        "У вас нет личного расписания — используйте вид \"Вся школа\" выше.",
+    ),
 }

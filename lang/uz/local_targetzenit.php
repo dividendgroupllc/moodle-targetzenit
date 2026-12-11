@@ -2071,6 +2071,7 @@ $string['tt_nextweek'] = 'keyingi hafta →';
 $string['tt_noclass'] = 'Sizning sinfingiz aniqlanmadi — hali birorta kursga yozilmagansiz.';
 $string['tt_outofterm'] = 'Chorakdan tashqari (ta\'til)';
 $string['tt_prevweek'] = '← oldingi hafta';
+$string['tt_rahbar_all'] = 'Sizda shaxsiy jadval yo\'q — yuqoridagi "Butun maktab" ko\'rinishidan foydalaning.';
 $string['tt_record'] = 'Yozib olish';
 $string['tt_recorded'] = 'Yozilgan';
 $string['tt_search'] = 'O\'qituvchi yoki fan bo\'yicha qidirish...';
