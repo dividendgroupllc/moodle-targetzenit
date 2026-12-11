@@ -250,7 +250,9 @@ class maket {
             ['bugun', 'jadval', 'baho', 'vaz'],              // o'quvchi
             ['bosh', 'jadval', 'darslarim', 'jurnal'],       // o'qituvchi
             ['bugun', 'oquvchilar', 'suhbatlar', 'caselar'], // psixolog
-            ['darslar', 'tkun', 'ttahlil', 'murojaat'],      // direktor/zavuch
+            // Direktor/zavuch: pastki navda ALOQA ustuvor (2026-12-11:
+            // "elonlar/chat ko'rinmayapti") — turniket «Yana» varag'ida.
+            ['darslar', 'murojaat', 'muloqot', 'elon'],      // direktor/zavuch
         ] as $taklif) {
             $bor = array_values(array_filter($taklif, fn($k) => isset($tablar[$k])));
             if (count($bor) === 4) {
