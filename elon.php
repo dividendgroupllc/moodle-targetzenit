@@ -16,7 +16,8 @@ $context = context_system::instance();
 $year = timetable::current_year();
 
 $mening = journal::my_courses((int) $USER->id, $year);
-$maktabhuquq = has_capability('local/targetzenit:viewteachers', $context);
+$maktabhuquq = has_capability('local/targetzenit:viewteachers', $context)
+    || \local_targetzenit\ish::hammasi_mumkin((int) $USER->id);   // CEO/zavuch ham
 // v2 (2026-12-11): tutor o'z sinfiga, imtihon koordinatori (manageexams)
 // maktab/xodim/guruhga e'lon yoza oladi — MULOQOT_ELON_ARXITEKTURA.md 3.
 $koordinator = has_capability('local/targetzenit:manageexams', $context);

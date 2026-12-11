@@ -111,6 +111,10 @@ class shell {
             ['darslar', $t('dir_navlessons'), $u('direktor.php', ['view' => 'darslar'])],
             ['reyting', $t('dir_navranks'), $u('direktor.php', ['view' => 'reyting'])],
             ['murojaat', $t('mur_nav'), $u('murojaat.php')],
+            // E'lonlar va Muloqot — rahbariyatning kundalik aloqa quroli
+            // (2026-12-11: direktor menyusida yo'q edi, topolmasdi).
+            ['elon', $t('elon_nav'), $u('elon.php')],
+            ['muloqot', $t('chat_nav'), $u('muloqot.php')],
             ['yozuvlar', $t('recordings'), $u('yozuvlar.php')],
             ['sharhlar', $t('sh_navall'), $u('sharhlar.php')],
             ['hisobot', $t('hr_nav'), $u('hisobot.php', ['hammasi' => 1])],
@@ -173,7 +177,11 @@ class shell {
 
         return [[
             'lab' => $t('dir_navmain'),
-            'items' => [['murojaat', $t('mur_nav'), $u('murojaat.php')]],
+            'items' => [
+                ['murojaat', $t('mur_nav'), $u('murojaat.php')],
+                ['elon', $t('elon_nav'), $u('elon.php')],
+                ['muloqot', $t('chat_nav'), $u('muloqot.php')],
+            ],
         ]];
     }
 
