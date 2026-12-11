@@ -111,7 +111,14 @@ $tools = html_writer::start_div('tz-kc-oynav')
     . html_writer::end_div();
 
 echo $OUTPUT->header();
-shell::plain_start(tz_kk('kk_title'), tz_kk('kk_sub'), $tools, 'tkun');
+// Rahbariyatga TO'LIQ qobiq (yon menyu = chiqish yo'li); plain faqat
+// menyusiz rollarga (2026-12-11: direktor boshi berk qolardi).
+if (has_capability('local/targetzenit:viewteachers', context_system::instance())) {
+    shell::start_menu('tkun', tz_kk('kk_title'), tz_kk('kk_sub'), $tools,
+        shell::dir_menu());
+} else {
+    shell::plain_start(tz_kk('kk_title'), tz_kk('kk_sub'), $tools, 'tkun');
+}
 
 // --------------------------------------------------------------------- pills
 $pill = fn(string $matn, string $cls = '') =>
@@ -248,5 +255,9 @@ echo html_writer::script("
 })();
 ");
 
-shell::plain_end();
+if (has_capability('local/targetzenit:viewteachers', context_system::instance())) {
+    shell::end();
+} else {
+    shell::plain_end();
+}
 echo $OUTPUT->footer();

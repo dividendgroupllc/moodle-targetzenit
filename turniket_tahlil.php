@@ -333,11 +333,18 @@ if ($rejim === 'kun') {
 }
 
 echo $OUTPUT->header();
-shell::plain_start(tz_kt('kt_title'), tz_kt('kt_sub'),
-    $seg . $davr . html_writer::link(
-        new moodle_url('/local/targetzenit/kirdi_chiqdi_kun.php',
-            $rejim === 'kun' ? ['sana' => $sana_iso] : []),
-        tz_kt('kk_title') . ' →', ['class' => 'tz-kc-nbtn']), 'ttahlil');
+// Rahbariyatga TO'LIQ qobiq (yon menyu = chiqish yo'li) — 2026-12-11.
+// Vositalar paneli (segment + davr + kun sahifasiga o'tish) ikkalasida ham.
+$kt_tools = $seg . $davr . html_writer::link(
+    new moodle_url('/local/targetzenit/kirdi_chiqdi_kun.php',
+        $rejim === 'kun' ? ['sana' => $sana_iso] : []),
+    tz_kt('kk_title') . ' →', ['class' => 'tz-kc-nbtn']);
+if (has_capability('local/targetzenit:viewteachers', context_system::instance())) {
+    shell::start_menu('ttahlil', tz_kt('kt_title'), tz_kt('kt_sub'), $kt_tools,
+        shell::dir_menu());
+} else {
+    shell::plain_start(tz_kt('kt_title'), tz_kt('kt_sub'), $kt_tools, 'ttahlil');
+}
 
 // ---- KPI (filtr) kartalari
 $kpi_meta = [
@@ -593,5 +600,9 @@ echo html_writer::script("
 })();
 ");
 
-shell::plain_end();
+if (has_capability('local/targetzenit:viewteachers', context_system::instance())) {
+    shell::end();
+} else {
+    shell::plain_end();
+}
 echo $OUTPUT->footer();
