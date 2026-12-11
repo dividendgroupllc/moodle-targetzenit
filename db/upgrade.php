@@ -1927,6 +1927,23 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121150, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026121160) {
+
+        // ====== E'LON v2 (2026-12-11): link + xodim-nishon maydonlari.
+        // Fayllar File API'da (filearea='elon') — jadval kerak emas.
+        $t = new xmldb_table('local_targetzenit_elon');
+        $f = new xmldb_field('link', XMLDB_TYPE_CHAR, '500', null, null, null, null, 'xona');
+        if (!$dbman->field_exists($t, $f)) {
+            $dbman->add_field($t, $f);
+        }
+        $f = new xmldb_field('nishon', XMLDB_TYPE_CHAR, '32', null, null, null, null, 'link');
+        if (!$dbman->field_exists($t, $f)) {
+            $dbman->add_field($t, $f);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121160, 'local', 'targetzenit');
+    }
+
     return true;
 }
 

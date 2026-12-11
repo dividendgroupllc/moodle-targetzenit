@@ -129,6 +129,8 @@ class shell {
             // Psixologiya statistikasi — FAQAT SONLAR (suhbat matni emas,
             // u faqat psixologga — PSIXOLOG_ARXITEKTURA.md 4).
             ['psixstat', $t('psix_nav_stat'), $u('psixolog.php', ['view' => 'stat'])],
+            // Chat uchrashuvlari nazorati (ota-ona↔o'qituvchi kelishuvlari).
+            ['uchrashuvlar', $t('uchr_panel'), $u('uchrashuvlar.php')],
         ];
         if (has_capability('moodle/site:config', $ctx)) {
             $boshqaruv[] = ['sozlama', $t('dir_navsettings'),

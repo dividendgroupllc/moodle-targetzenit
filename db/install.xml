@@ -128,6 +128,8 @@
         <FIELD NAME="sana" TYPE="char" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="majlis: YYYY-MM-DD"/>
         <FIELD NAME="vaqt" TYPE="char" LENGTH="5" NOTNULL="false" SEQUENCE="false" COMMENT="majlis: HH:MM"/>
         <FIELD NAME="xona" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="majlis joyi"/>
+        <FIELD NAME="link" TYPE="char" LENGTH="500" NOTNULL="false" SEQUENCE="false" COMMENT="tashqi havola (ixtiyoriy)"/>
+        <FIELD NAME="nishon" TYPE="char" LENGTH="32" NOTNULL="false" SEQUENCE="false" COMMENT="xodimlar scope: all|teachers|tutors"/>
         <FIELD NAME="holat" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="chiqdi" SEQUENCE="false" COMMENT="chiqdi|bekor"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
       </FIELDS>

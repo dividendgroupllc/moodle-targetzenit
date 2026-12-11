@@ -319,11 +319,76 @@ class chat {
             ['conversationid' => $convid], 'sana DESC');
     }
 
-    /** Uchrashuv holatini o'zgartiradi (tasdiq|bekor|kutilmoqda). */
-    public static function uchrashuv_holat(int $uchrid, string $holat): void {
+    /**
+     * Uchrashuv holatini o'zgartiradi — v2 (MULOQOT_ELON_ARXITEKTURA.md 2):
+     * TASDIQ/RAD'ni QARSHI tomon beradi (taklif muallifi emas); muallif o'zi
+     * faqat BEKOR qila oladi. Natija suhbatga xabar bo'lib tushadi (✅/❌) —
+     * shu orqali push ham ketadi. @return bool o'zgardimi.
+     */
+    public static function uchrashuv_holat(int $uchrid, string $holat, int $userid): bool {
         global $DB;
-        if (in_array($holat, ['kutilmoqda', 'tasdiq', 'bekor'], true)) {
-            $DB->set_field('local_targetzenit_uchrashuv', 'holat', $holat, ['id' => $uchrid]);
+        if (!in_array($holat, ['tasdiq', 'bekor'], true)) {
+            return false;
         }
+        $u = $DB->get_record('local_targetzenit_uchrashuv', ['id' => $uchrid]);
+        if (!$u || $u->holat !== 'kutilmoqda'
+                || !self::azomi($userid, (int) $u->conversationid)) {
+            return false;
+        }
+        if ((int) $u->taklifuserid === $userid && $holat === 'tasdiq') {
+            return false;   // o'z taklifini o'zi tasdiqlay olmaydi (edge 1)
+        }
+        $DB->set_field('local_targetzenit_uchrashuv', 'holat', $holat, ['id' => $uchrid]);
+        $vaqt = userdate((int) $u->sana, get_string('strftimedaydatetime', 'langconfig'));
+        $matn = ($holat === 'tasdiq' ? '✅ ' : '❌ ')
+            . get_string($holat === 'tasdiq' ? 'uchr_tasdiqlandi' : 'uchr_bekor_qilindi',
+                'local_targetzenit') . ': ' . $vaqt
+            . ((string) $u->joy !== '' ? ' · ' . $u->joy : '');
+        if (api::can_send_message_to_conversation($userid, (int) $u->conversationid)) {
+            api::send_message_to_conversation($userid, (int) $u->conversationid,
+                $matn, FORMAT_PLAIN);
+        }
+        return true;
+    }
+
+    /**
+     * Rahbariyat ko'rinishi: barcha uchrashuvlar (davr bo'yicha) + suhbat
+     * nomi/a'zolari. uchrashuvlar.php sahifasi uchun.
+     */
+    public static function uchrashuvlar_hammasi(string $davr = 'kelgusi',
+                                                 int $limit = 300): array {
+        global $DB;
+        $shart = $davr === 'otgan' ? 'sana < :now' : 'sana >= :now';
+        $tartib = $davr === 'otgan' ? 'sana DESC' : 'sana ASC';
+        $rows = $DB->get_records_select('local_targetzenit_uchrashuv', $shart,
+            ['now' => time() - 6 * HOURSECS], $tartib, '*', 0, $limit);
+        if (!$rows) {
+            return [];
+        }
+        $convids = array_unique(array_map(fn($r) => (int) $r->conversationid, $rows));
+        [$in, $p] = $DB->get_in_or_equal($convids, SQL_PARAMS_NAMED);
+        // A'zolar (ism bilan) — bitta so'rov, PHPda guruhlash.
+        $azolar = [];
+        $mrows = $DB->get_records_sql("
+            SELECT mcm.id AS mid, mcm.conversationid, u.id AS uid,
+                   u.firstname, u.lastname, u.firstnamephonetic,
+                   u.lastnamephonetic, u.middlename, u.alternatename
+              FROM {message_conversation_members} mcm
+              JOIN {user} u ON u.id = mcm.userid
+             WHERE mcm.conversationid $in AND u.deleted = 0", $p);
+        foreach ($mrows as $m) {
+            $azolar[(int) $m->conversationid][(int) $m->uid] = fullname($m);
+        }
+        // Guruh chat nomlari (_chat).
+        $nomlar = [];
+        foreach ($DB->get_records_select('local_targetzenit_chat',
+                "conversationid $in", $p, '', 'id, conversationid, nom') as $c) {
+            $nomlar[(int) $c->conversationid] = (string) $c->nom;
+        }
+        foreach ($rows as $r) {
+            $r->azolar = $azolar[(int) $r->conversationid] ?? [];
+            $r->chatnom = $nomlar[(int) $r->conversationid] ?? '';
+        }
+        return array_values($rows);
     }
 }

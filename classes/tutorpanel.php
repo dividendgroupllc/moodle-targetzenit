@@ -260,10 +260,15 @@ class tutorpanel {
     // ================================================== TURNIKET / SABAB / DARS
 
     /**
-     * Shu kunda turniketdan BIRINCHI o'tish vaqti: [idnumber => unix].
-     * Yo'qlama uchun dalil — tutor tasdiqlaydi.
+     * Shu kunning TO'LIQ turniket xulosasi:
+     * [idnumber => {kirdi: birinchi kirish unix|0, oxirgi_vaqt: unix,
+     *               oxirgi_yonalish: 'kirdi'|'chiqdi', soni: int}].
+     *
+     * «Maktabda / chiqib ketgan / umuman kelmagan» holati shu uchlikdan
+     * chiqadi: kirdi>0 va oxirgi=kirdi — ichkarida; oxirgi=chiqdi — chiqib
+     * ketgan; yozuv yo'q — bugun turniketdan o'tmagan.
      */
-    public static function turniket(array $idnumbers, string $sana): array {
+    public static function kirdi_chiqdi(array $idnumbers, string $sana): array {
         global $DB;
         $idnumbers = array_values(array_filter($idnumbers));
         if (!$idnumbers) {
@@ -274,16 +279,130 @@ class tutorpanel {
         list($in, $p) = $DB->get_in_or_equal($idnumbers, SQL_PARAMS_NAMED);
         $p['b'] = $bosh;
         $p['t'] = $bosh + 86399;
-        $rows = $DB->get_records_sql("
-            SELECT useridnumber, MIN(vaqt) AS birinchi
-              FROM {local_targetzenit_checkin}
-             WHERE useridnumber $in AND vaqt BETWEEN :b AND :t
-          GROUP BY useridnumber", $p);
+        $rows = $DB->get_records_select('local_targetzenit_checkin',
+            "useridnumber $in AND vaqt BETWEEN :b AND :t", $p, 'vaqt ASC',
+            'id, useridnumber, yonalish, vaqt');
         $out = [];
         foreach ($rows as $r) {
-            $out[(string) $r->useridnumber] = (int) $r->birinchi;
+            $idn = (string) $r->useridnumber;
+            if (!isset($out[$idn])) {
+                $out[$idn] = (object) ['kirdi' => 0, 'oxirgi_vaqt' => 0,
+                    'oxirgi_yonalish' => '', 'soni' => 0];
+            }
+            $out[$idn]->soni++;
+            if (!$out[$idn]->kirdi && $r->yonalish !== 'chiqdi') {
+                $out[$idn]->kirdi = (int) $r->vaqt;      // birinchi kirish
+            }
+            $out[$idn]->oxirgi_vaqt = (int) $r->vaqt;    // tartib ASC — oxirgisi qoladi
+            $out[$idn]->oxirgi_yonalish = (string) $r->yonalish;
         }
         return $out;
+    }
+
+    /**
+     * O'qituvchi kokpiti uchun «bola maktabdami?» xulosasi — bitta chaqiruvda:
+     * turniket (kirdi/chiqib ketgan/kelmagan) + tutor yo'qlamasi + sabab belgisi.
+     *
+     * @param array $students [userid => user] (idnumber bilan, lesson::students)
+     * @return array [userid => {kirdi, oxirgi_vaqt, oxirgi_yonalish,
+     *                           tutor_holat: ?string, sabab: ?string}]
+     */
+    public static function maktab_holati(array $students, string $sana): array {
+        global $DB;
+        $idnumbers = [];
+        foreach ($students as $uid => $u) {
+            $idnumbers[(int) $uid] = (string) ($u->idnumber ?? '');
+        }
+        $turniket = self::kirdi_chiqdi(array_values($idnumbers), $sana);
+        $sabablar = self::sabablar(array_values($idnumbers), $sana);
+
+        $tyoq = [];
+        if ($students && $DB->get_manager()->table_exists('local_targetzenit_tutor_yoq')) {
+            list($in, $p) = $DB->get_in_or_equal(array_keys($students), SQL_PARAMS_NAMED);
+            $p['sana'] = $sana;
+            foreach ($DB->get_records_select('local_targetzenit_tutor_yoq',
+                    "sana = :sana AND studentuserid $in", $p) as $r) {
+                $tyoq[(int) $r->studentuserid] = (string) $r->holat;
+            }
+        }
+
+        $out = [];
+        foreach ($idnumbers as $uid => $idn) {
+            $tk = $turniket[$idn] ?? null;
+            $out[$uid] = (object) [
+                'kirdi' => $tk->kirdi ?? 0,
+                'oxirgi_vaqt' => $tk->oxirgi_vaqt ?? 0,
+                'oxirgi_yonalish' => $tk->oxirgi_yonalish ?? '',
+                'tutor_holat' => $tyoq[$uid] ?? null,
+                'sabab' => $sabablar[$idn] ?? null,
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * O'quvchining SINF guruhi tutori: [tutor userid|0, sinf nomi].
+     * Sinf — o'quvchi yozilgan kurslarning guruh bo'lagi (<yil>::<guruh>::<fan>)
+     * ichidan jadvaldagi SINFLAR ro'yxatiga mos kelgani.
+     */
+    public static function sinf_tutori(int $studentuserid): array {
+        $yil = timetable::current_year();
+        if (!$yil) {
+            return [0, ''];
+        }
+        $sinflar = array_flip(timetable::sinflar($yil));
+        $sinf = '';
+        foreach (enrol_get_all_users_courses($studentuserid, true, 'idnumber') as $c) {
+            $qism = explode('::', (string) $c->idnumber);
+            if (count($qism) === 3 && $qism[0] === $yil && isset($sinflar[$qism[1]])) {
+                $sinf = $qism[1];
+                break;
+            }
+        }
+        if ($sinf === '') {
+            return [0, ''];
+        }
+        return [(int) (tutor::map($yil)[$sinf] ?? 0), $sinf];
+    }
+
+    /**
+     * «Maktabda, lekin darsda yo'q» — tutorga avto-xabar.
+     *
+     * save_record holat absent'GA O'ZGARGANDA chaqiradi. Shartlar: dars BUGUNGI
+     * (eski kunlarni to'ldirish xabar emas), bola BUGUN turniketdan KIRGAN
+     * (umuman kelmagan bola — tutor yo'qlamasining o'z ishi), tutor topilgan
+     * va o'zi belgilamagan.
+     */
+    public static function darsda_yoq_xabari(int $lessonid, int $studentuserid,
+            int $actorid): void {
+        global $DB;
+        $dars = $DB->get_record('local_targetzenit_lesson', ['id' => $lessonid]);
+        $tz = \core_date::get_server_timezone_object();
+        $bugun = (new \DateTime('now', $tz))->format('Y-m-d');
+        if (!$dars || (string) $dars->lessondate !== $bugun) {
+            return;
+        }
+        [$tutorid, $sinf] = self::sinf_tutori($studentuserid);
+        if (!$tutorid || $tutorid === $actorid) {
+            return;
+        }
+        $student = \core_user::get_user($studentuserid);
+        if (!$student) {
+            return;
+        }
+        $tk = self::kirdi_chiqdi([(string) $student->idnumber], $bugun);
+        $holat = $tk[(string) $student->idnumber] ?? null;
+        if (!$holat || !$holat->kirdi) {
+            return; // bugun turniketdan kirmagan — «maktabda» deb bo'lmaydi.
+        }
+        $fan = $DB->get_field('course', 'fullname', ['id' => $dars->courseid]) ?: '';
+        bildirishnoma::tutor_darsda_yoq($tutorid, (object) [
+            'ism' => fullname($student),
+            'sinf' => $sinf,
+            'fan' => format_string($fan),
+            'dars' => (int) $dars->lessonno,
+            'kirdi' => userdate($holat->kirdi, '%H:%M', $tz->getName()),
+        ], $bugun, $sinf);
     }
 
     /** Shu kunga yozilgan Davomat Sabab (Frappe nusxasi): [idnumber => sabab]. */

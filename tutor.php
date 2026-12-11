@@ -234,7 +234,7 @@ if ($view === 'yoqlama') {
     $boshqaruv(true);
 
     $yoq = tutorpanel::yoqlama($sana, $guruh);
-    $turniket = tutorpanel::turniket($idnumbers, $sana);
+    $turniket = tutorpanel::kirdi_chiqdi($idnumbers, $sana);
     $sabablar = tutorpanel::sabablar($idnumbers, $sana);
 
     $son = ['keldi' => 0, 'kechikdi' => 0, 'kelmadi' => 0, 'sababli' => 0];
@@ -268,16 +268,30 @@ if ($view === 'yoqlama') {
     foreach ($oquvchilar as $uid => $u) {
         $i++;
         $r = $yoq[$uid] ?? null;
-        $kirdi = $turniket[(string) $u->idnumber] ?? 0;
+        $tk = $turniket[(string) $u->idnumber] ?? null;
+        $kirdi = $tk->kirdi ?? 0;
         $sabab = $sabablar[(string) $u->idnumber] ?? '';
         // Default: saqlangan holat; bo'lmasa turniketdan o'tgan = keldi taklifi.
         $joriy = $r->holat ?? ($kirdi ? 'keldi' : '');
         echo '<tr><td class="tz-tut-nr">' . $i . '</td>';
         echo '<td class="tz-tut-ism">' . s(fullname($u)) . '</td>';
-        echo '<td>' . ($kirdi
-            ? '<span class="tz-dir-chip tz-dir-good" title="' . s($t('tut_turniket_dalil')) . '">'
-                . userdate($kirdi, '%H:%M', $tz->getName()) . '</span>'
-            : '<span class="tz-tut-xira">—</span>') . '</td>';
+        // Turniket: birinchi kirish + (oxirgi hodisa chiqish bo'lsa) chiqib
+        // ketgan vaqti — tutor bolaning HOZIR maktabda yo'qligini darhol ko'radi.
+        echo '<td class="tz-tut-tk">';
+        if ($kirdi) {
+            echo '<span class="tz-dir-chip tz-dir-good" title="'
+                . s($t('tut_turniket_dalil')) . '">↘ '
+                . userdate($kirdi, '%H:%M', $tz->getName()) . '</span>';
+            if (($tk->oxirgi_yonalish ?? '') === 'chiqdi') {
+                echo ' <span class="tz-dir-chip tz-dir-warning" title="'
+                    . s($t('tut_chiqib_ketgan')) . '">↗ '
+                    . userdate($tk->oxirgi_vaqt, '%H:%M', $tz->getName()) . '</span>';
+            }
+        } else {
+            echo '<span class="tz-dir-chip tz-dir-critical" title="'
+                . s($t('tut_kirmagan')) . '">∅</span>';
+        }
+        echo '</td>';
         echo '<td><div class="tz-seg">';
         foreach (tutorpanel::HOLATLAR as $h) {
             if ($yozamanmi) {

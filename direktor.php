@@ -116,6 +116,12 @@ $qidiruvforma = html_writer::start_tag('form',
 shell::start($view === 'reyting' ? 'reyting' : 'darslar',
     get_string($salom, 'local_targetzenit', $USER->firstname), '', $qidiruvforma);
 
+// TZC-DIR qayta-teri (2026-12-11): views/* markup o'zgarmagan — .tzc-dir
+// o'rami ichida tz-dir-* klasslari tzc dizayn-tizimi ko'rinishini oladi.
+echo html_writer::empty_tag('link', ['rel' => 'stylesheet',
+    'href' => 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap']);
+echo html_writer::start_div('tzc tzc-dir');
+
 // Ma'lumot sog'ligi — panel raqamlari noto'g'ri bo'lishi mumkin bo'lgan holatlar
 foreach (dashboard::health($year) as $h) {
     echo html_writer::div(
@@ -132,5 +138,6 @@ if ($view === 'reyting') {
     require(__DIR__ . '/views/darslar.php');
 }
 
+echo html_writer::end_div();   // .tzc-dir
 shell::end();
 echo $OUTPUT->footer();

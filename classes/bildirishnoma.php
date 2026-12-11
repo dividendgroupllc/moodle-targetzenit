@@ -148,6 +148,19 @@ class bildirishnoma {
         self::yubor('ish', $to, $kalit, $a, '/local/targetzenit/ishlarim.php');
     }
 
+    /**
+     * TUTORGA: «bola maktabda (turniketdan kirgan), lekin darsda yo'q deb
+     * belgilandi» — jonli nazorat signali (tutorpanel::darsda_yoq_xabari).
+     * Provider `turniket` — mavjud, mazmunan ham turniket-signal.
+     * Havola tutor panelining o'sha kun / o'sha guruh davomat ko'rinishiga.
+     */
+    public static function tutor_darsda_yoq(int $to, \stdClass $a, string $sana,
+            string $guruh): void {
+        $url = new \moodle_url('/local/targetzenit/tutor.php',
+            ['view' => 'davomat', 'sana' => $sana, 'guruh' => $guruh]);
+        self::yubor('turniket', $to, 'bn_tyoq', $a, $url->out_as_local_url(false));
+    }
+
     // ============================================================ YORDAMCHI
 
     public static function is_xodim(string $idnumber): bool {

@@ -116,12 +116,31 @@ if (optional_param('uchrashuv', 0, PARAM_INT) && confirm_sesskey() && $convid
     redirect($qaytar);
 }
 
-// Uchrashuv holati (ega: tasdiq/bekor)
-if (optional_param('uchrholat', 0, PARAM_INT) && confirm_sesskey() && $convid
-        && chat::ega_mi($convid, (int) $USER->id)) {
+// Uchrashuv holati — v2: QARSHI tomon tasdiqlaydi/rad etadi, taklif
+// muallifi faqat bekor qiladi (ruxsat chat::uchrashuv_holat ichida).
+if (optional_param('uchrholat', 0, PARAM_INT) && confirm_sesskey() && $convid) {
     chat::uchrashuv_holat(optional_param('uchrholat', 0, PARAM_INT),
-        optional_param('holat', '', PARAM_ALPHA));
+        optional_param('holat', '', PARAM_ALPHA), (int) $USER->id);
     redirect($qaytar);
+}
+
+// Xodimlar guruh-chati (zavuch+): nom + tanlangan xodimlar (v2).
+if (optional_param('xodimguruh', 0, PARAM_INT) && confirm_sesskey()
+        && \local_targetzenit\ish::hammasi_mumkin((int) $USER->id)) {
+    $xnom = trim(optional_param('xnom', '', PARAM_TEXT));
+    $xids = optional_param_array('xids', [], PARAM_INT);
+    $xids = array_values(array_filter(array_map('intval', $xids)));
+    if ($xnom !== '' && $xids) {
+        $cid = chat::guruh_yarat($xnom, $xids, 0, 'xodim');
+        $ch = $DB->get_record('local_targetzenit_chat', ['id' => $cid]);
+        if ($ch) {
+            redirect(new moodle_url('/local/targetzenit/muloqot.php',
+                ['conv' => (int) $ch->conversationid]),
+                get_string('chat_created', 'local_targetzenit'));
+        }
+    }
+    redirect($PAGE->url, get_string('chat_err_group', 'local_targetzenit'), null,
+        \core\output\notification::NOTIFY_ERROR);
 }
 
 $chatlar = chat::mening_chatlarim((int) $USER->id);
@@ -232,6 +251,43 @@ if ($mening) {
     echo html_writer::end_tag('form');
 }
 
+// Xodimlar guruh-chati (zavuch+): direktor ↔ tanlangan o'qituvchilar to'plami
+// (MULOQOT_ELON_ARXITEKTURA.md 1). Yig'ma blok — ro'yxat uzun.
+if (\local_targetzenit\ish::hammasi_mumkin((int) $USER->id)) {
+    $xodimlar = $DB->get_records_sql("
+        SELECT DISTINCT u.id, u.firstname, u.lastname
+          FROM {local_targetzenit_staff} st
+          JOIN {user} u ON u.id = st.userid
+         WHERE st.userid IS NOT NULL AND u.deleted = 0 AND u.suspended = 0
+           AND u.id <> :me ORDER BY u.lastname, u.firstname", ['me' => (int) $USER->id]);
+    if ($xodimlar) {
+        echo html_writer::start_tag('details', ['class' => 'tz-cnew-xodim']);
+        echo html_writer::tag('summary',
+            '👥 ' . get_string('chat_xodimgroup', 'local_targetzenit'),
+            ['class' => 'tz-dir-chip']);
+        echo html_writer::start_tag('form', ['method' => 'post',
+            'action' => $PAGE->url->out(false)]);
+        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'xodimguruh', 'value' => 1]);
+        echo html_writer::empty_tag('input', ['type' => 'text', 'name' => 'xnom',
+            'class' => 'form-control form-control-sm mb-1', 'required' => 'required',
+            'placeholder' => get_string('chat_xodimgroup_nom', 'local_targetzenit')]);
+        echo html_writer::start_div('tz-cxodimlar');
+        foreach ($xodimlar as $x) {
+            echo html_writer::tag('label',
+                html_writer::empty_tag('input', ['type' => 'checkbox',
+                    'name' => 'xids[]', 'value' => (int) $x->id])
+                . ' ' . s(fullname($x)), ['class' => 'tz-cxodim']);
+        }
+        echo html_writer::end_div();
+        echo html_writer::tag('button',
+            get_string('chat_xodimgroup_yarat', 'local_targetzenit'),
+            ['type' => 'submit', 'class' => 'btn btn-sm btn-primary mt-1']);
+        echo html_writer::end_tag('form');
+        echo html_writer::end_tag('details');
+    }
+}
+
 if (!$chatlar) {
     echo html_writer::div(get_string('chat_empty', 'local_targetzenit'), 'tzp-empty m-2');
 } else {
@@ -324,9 +380,12 @@ if (!$convid || !chat::azomi((int) $USER->id, $convid)) {
             . html_writer::div(get_string('uchr_holat', 'local_targetzenit') . ': '
                 . s($holatmap[$u->holat] ?? $u->holat),
                 'tz-meet-holat tz-meet-' . $u->holat);
-        if ($egami && $u->holat === 'kutilmoqda') {
+        // v2: kutilayotgan taklifni QARSHI tomon tasdiqlaydi/rad etadi;
+        // taklif muallifiga faqat "bekor" ko'rinadi.
+        $meniki = (int) $u->taklifuserid === (int) $USER->id;
+        if ($u->holat === 'kutilmoqda') {
             $akt = '';
-            foreach (['tasdiq', 'bekor'] as $h) {
+            foreach (($meniki ? ['bekor'] : ['tasdiq', 'bekor']) as $h) {
                 $akt .= html_writer::start_tag('form', ['method' => 'post',
                     'action' => $PAGE->url->out(false), 'style' => 'display:inline']);
                 $akt .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);

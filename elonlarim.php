@@ -60,6 +60,7 @@ foreach ($royxat as $e) {
                 userdate((int) $e->timecreated, '%d-%B %H:%M'),
                 ['class' => 'text-muted small']), 'tz-elon-head')
         . ($e->matn ? html_writer::tag('p', s((string) $e->matn), ['class' => 'mt-1']) : '')
+        . \local_targetzenit\elon::biriktirmalar_html($e)
         . $majlis,
         'tz-elon-item tz-elon-item-student ' . ($e->turi === 'majlis' ? 'tz-elon-majlis-card' : ''));
 }

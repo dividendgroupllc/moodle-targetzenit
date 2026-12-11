@@ -5355,4 +5355,56 @@ S = {
     "oq_uv_qisqa": ("HW", "UV", "ДЗ"),
     "oq_all_fan": ("All subjects", "Barcha fanlar", "Все предметы"),
     "oq_all_oy": ("Whole quarter", "Butun chorak", "Вся четверть"),
+    # ----------------------------- muloqot+elon v2 (2026-12-11)
+    "uchr_panel": ("Meetings", "Uchrashuvlar", "Встречи"),
+    "uchr_panel_sub": (
+        "All meeting requests from chats: who meets whom, when, and the status",
+        "Chatlardagi barcha uchrashuv takliflari: kim kim bilan, qachon, holati",
+        "Все запросы встреч из чатов: кто с кем, когда и статус",
+    ),
+    "uchr_k_jami": ("Total", "Jami", "Всего"),
+    "uchr_f_kelgusi": ("Upcoming", "Kelgusi", "Предстоящие"),
+    "uchr_f_otgan": ("Past", "O'tgan", "Прошедшие"),
+    "uchr_taklifchi": ("proposed by", "taklif qildi", "предложил(а)"),
+    "uchr_tasdiqlandi": ("Meeting confirmed", "Uchrashuv tasdiqlandi", "Встреча подтверждена"),
+    "uchr_bekor_qilindi": ("Meeting declined", "Uchrashuv bekor qilindi", "Встреча отменена"),
+    "chat_xodimgroup": ("Staff group chat", "Xodimlar guruh-chati", "Групповой чат сотрудников"),
+    "chat_xodimgroup_nom": ("Group name (e.g. 9th grade teachers)", "Guruh nomi (masalan: 9-sinf o'qituvchilari)", "Название группы (напр.: учителя 9-х)"),
+    "chat_xodimgroup_yarat": ("Create chat", "Chat yaratish", "Создать чат"),
+    "elon_tab_yoz": ("Compose / mine", "Yozish / meniki", "Написать / мои"),
+    "elon_tab_menga": ("For me", "Menga", "Мне"),
+    "elon_nishon_all": ("All staff", "Barcha xodimlar", "Все сотрудники"),
+    "elon_nishon_teachers": ("Teachers", "O'qituvchilar", "Учителя"),
+    "elon_nishon_tutors": ("Tutors", "Tutorlar", "Тьюторы"),
+    "elon_linkph": ("Link (optional) — e.g. form or document URL", "Havola (ixtiyoriy) — masalan, forma yoki hujjat", "Ссылка (необязательно) — напр., форма или документ"),
+    "elon_faylph": ("Attach files/images (up to 10, 20 MB each)", "Fayl/rasm biriktirish (10 tagacha, har biri 20 MB)", "Прикрепить файлы/фото (до 10, по 20 МБ)"),
+    # --------------------------- tutor turniket chiplari + «darsda yo'q» xabari
+    "tut_chiqib_ketgan": (
+        "Left the school (last turnstile event is an exit)",
+        "Maktabdan chiqib ketgan (oxirgi turniket hodisasi — chiqish)",
+        "\u0412\u044b\u0448\u0435\u043b \u0438\u0437 \u0448\u043a\u043e\u043b\u044b (\u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0435\u0435 \u0441\u043e\u0431\u044b\u0442\u0438\u0435 \u2014 \u0432\u044b\u0445\u043e\u0434)",
+    ),
+    "tut_kirmagan": (
+        "No turnstile entry this day",
+        "Bu kuni turniketdan kirmagan",
+        "\u0412 \u044d\u0442\u043e\u0442 \u0434\u0435\u043d\u044c \u043d\u0435 \u0432\u0445\u043e\u0434\u0438\u043b \u0447\u0435\u0440\u0435\u0437 \u0442\u0443\u0440\u043d\u0438\u043a\u0435\u0442",
+    ),
+    "ck_mk_kirmagan": (
+        "not at school",
+        "maktabga kelmagan",
+        "\u043d\u0435 \u0432 \u0448\u043a\u043e\u043b\u0435",
+    ),
+    "ck_mk_tutor": ("Tutor", "Tutor", "\u0422\u044c\u044e\u0442\u043e\u0440"),
+    "bn_tyoq_subject": (
+        "At school but absent from the lesson",
+        "Maktabda, lekin darsga kirmadi",
+        "\u0412 \u0448\u043a\u043e\u043b\u0435, \u043d\u043e \u043d\u0435 \u0431\u044b\u043b \u043d\u0430 \u0443\u0440\u043e\u043a\u0435",
+    ),
+    "bn_tyoq_body": (
+        "{$a->ism} ({$a->sinf}) entered school at {$a->kirdi} but was marked "
+        "absent in lesson {$a->dars} ({$a->fan}).",
+        "{$a->ism} ({$a->sinf}) maktabga {$a->kirdi} da kirgan, lekin "
+        "{$a->dars}-darsda ({$a->fan}) \u00abkelmadi\u00bb deb belgilandi.",
+        "{$a->ism} ({$a->sinf}) \u0432\u043e\u0448\u0451\u043b \u0432 \u0448\u043a\u043e\u043b\u0443 \u0432 {$a->kirdi}, \u043d\u043e \u043d\u0430 {$a->dars}-\u043c \u0443\u0440\u043e\u043a\u0435 ({$a->fan}) \u043e\u0442\u043c\u0435\u0447\u0435\u043d \u043a\u0430\u043a \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u044e\u0449\u0438\u0439.",
+    ),
 }

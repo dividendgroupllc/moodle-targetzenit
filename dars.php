@@ -679,6 +679,51 @@ if (!$students) {
     $t->colclasses = ['tz-n', 'tz-ism', 'tz-att', 'tz-baho',
         'tz-hw', 'tz-hwbaho', 'tz-hwfayl', 'tz-izoh'];
 
+    // «Bola maktabdami?» — turniket (kirdi / chiqib ketgan / kelmagan) +
+    // tutor yo'qlamasi + sabab belgisi, shu DARS SANASI uchun. O'qituvchi
+    // yo'qlama qilayotganda ism ostida ko'rib turadi. try/catch: yangilanish
+    // yarim qolgan saytda kokpit yiqilmasin.
+    try {
+        $maktab = \local_targetzenit\tutorpanel::maktab_holati($students, (string) $dars->lessondate);
+    } catch (\Throwable $e) {
+        $maktab = [];
+    }
+    $mkchips = function (?stdClass $m): string {
+        if (!$m) {
+            return '';
+        }
+        $c = [];
+        if ($m->kirdi) {
+            $c[] = html_writer::tag('span', '↘ ' . userdate($m->kirdi, '%H:%M'),
+                ['class' => 'tz-dir-chip tz-dir-good',
+                 'title' => get_string('tut_turniket_dalil', 'local_targetzenit')]);
+            if ($m->oxirgi_yonalish === 'chiqdi') {
+                $c[] = html_writer::tag('span', '↗ ' . userdate($m->oxirgi_vaqt, '%H:%M'),
+                    ['class' => 'tz-dir-chip tz-dir-warning',
+                     'title' => get_string('tut_chiqib_ketgan', 'local_targetzenit')]);
+            }
+        } else {
+            $c[] = html_writer::tag('span',
+                '∅ ' . get_string('ck_mk_kirmagan', 'local_targetzenit'),
+                ['class' => 'tz-dir-chip tz-dir-critical',
+                 'title' => get_string('tut_kirmagan', 'local_targetzenit')]);
+        }
+        if ($m->tutor_holat) {
+            $cls = ['keldi' => 'tz-dir-good', 'kechikdi' => 'tz-dir-warning',
+                    'kelmadi' => 'tz-dir-critical', 'sababli' => ''][$m->tutor_holat] ?? '';
+            $c[] = html_writer::tag('span',
+                get_string('ck_mk_tutor', 'local_targetzenit') . ': '
+                    . get_string('tut_h_' . $m->tutor_holat, 'local_targetzenit'),
+                ['class' => trim('tz-dir-chip ' . $cls)]);
+        }
+        if ($m->sabab) {
+            $c[] = html_writer::tag('span', s($m->sabab),
+                ['class' => 'tz-dir-chip',
+                 'title' => get_string('tut_sabab_frappe', 'local_targetzenit')]);
+        }
+        return html_writer::div(implode(' ', $c), 'tz-mk');
+    };
+
     $n = 0;
     foreach ($students as $s) {
         $n++;
@@ -732,7 +777,8 @@ if (!$students) {
                     new moodle_url('/local/targetzenit/oquvchi360.php', ['userid' => $s->id]),
                     fullname($s),
                     ['class' => 'tz-stud-link',
-                     'title' => get_string('s360_open', 'local_targetzenit', fullname($s))]),
+                     'title' => get_string('s360_open', 'local_targetzenit', fullname($s))])
+                . $mkchips($maktab[$s->id] ?? null),
             html_writer::div($tugmalar, 'tz-att-group'),
             html_writer::empty_tag('input', [
                 'type' => 'number', 'name' => "grade[{$s->id}]",

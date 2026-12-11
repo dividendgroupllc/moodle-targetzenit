@@ -236,6 +236,63 @@ function local_targetzenit_pluginfile($course, $cm, $context, $filearea, $args,
         return true;
     }
 
+    // E'LON biriktirmalari — tizim kontekstida; ruxsat auditoriya a'zoligi:
+    // muallif/rahbariyat, xodim-scope'da nishonga mos xodim, guruh-scope'da
+    // kursga yozilgan (yoki farzandi yozilgan ota), maktab — login yetarli.
+    if ($filearea === \local_targetzenit\elon::FILEAREA) {
+        if ($context->contextlevel !== CONTEXT_SYSTEM) {
+            return false;
+        }
+        require_login();
+        global $USER, $DB;
+        $itemid = (int) array_shift($args);
+        $e = $DB->get_record('local_targetzenit_elon', ['id' => $itemid]);
+        if (!$e) {
+            return false;
+        }
+        $men = (int) $USER->id;
+        $mumkin = ((int) $e->muallifuserid === $men)
+            || has_capability('local/targetzenit:viewteachers', $context);
+        if (!$mumkin) {
+            if ((string) $e->scope === 'xodimlar') {
+                foreach (\local_targetzenit\elon::for_staff($men) as $x) {
+                    if ((int) $x->id === $itemid) {
+                        $mumkin = true;
+                        break;
+                    }
+                }
+            } else if ((string) $e->scope === 'guruh') {
+                $cctx = context_course::instance((int) $e->courseid, IGNORE_MISSING);
+                $mumkin = $cctx && is_enrolled($cctx, $men, '', true);
+                if (!$mumkin && class_exists('\\local_targetzenit\\ota')
+                        && \local_targetzenit\ota::otami($men)) {
+                    foreach (\local_targetzenit\ota::farzandlar($men) as $f) {
+                        if ($cctx && is_enrolled($cctx, (int) $f->id, '', true)) {
+                            $mumkin = true;
+                            break;
+                        }
+                    }
+                }
+            } else {
+                $mumkin = true;   // maktab — umumiy e'lon, login yetarli
+            }
+        }
+        if (!$mumkin) {
+            return false;
+        }
+        $filename = array_pop($args);
+        $fs = get_file_storage();
+        $file = $fs->get_file($context->id, 'local_targetzenit', $filearea,
+            $itemid, '/', $filename);
+        if (!$file || $file->is_directory()) {
+            return false;
+        }
+        // Rasm inline ochilsin (forcedownload=false), qolgani yuklab olinadi.
+        $rasmmi = str_starts_with((string) $file->get_mimetype(), 'image/');
+        send_stored_file($file, 0, 0, !$rasmmi, $options);
+        return true;
+    }
+
     $ruxsatli = [
         \local_targetzenit\audio::FILEAREA,
         \local_targetzenit\material::FILEAREA,

@@ -153,6 +153,7 @@ class lesson {
         $rec = $DB->get_record('local_targetzenit_record', ['lessonid' => $lessonid, 'userid' => $userid]);
         $eski_baho = $rec ? $rec->grade : false;
         $eski_uv = $rec ? $rec->hwgrade : false;
+        $eski_att = $rec ? (string) $rec->attendance : null;
 
         if ($rec) {
             $rec->attendance = $attendance;
@@ -209,6 +210,20 @@ class lesson {
         if ($hwgrade !== false) {
             bildirishnoma::baho($userid, 0, $kurs . ' (' . get_string('bn_uv', 'local_targetzenit') . ')',
                 $eski_uv, $hwgrade, '/local/targetzenit/baholarim.php');
+        }
+
+        // «Maktabda, lekin darsda yo'q» — tutorga avto-xabar. Faqat holat
+        // absent'GA O'ZGARGANDA (takror saqlashda spam bo'lmasin); qolgan
+        // shartlar (bugungi dars, turniketdan kirgan, tutor bor) ichkarida.
+        // TRY/CATCH: signal yiqilsa ham asosiy yozuv saqlanishi buzilmasin.
+        if ($attendance === 'absent' && $eski_att !== 'absent') {
+            global $USER;
+            try {
+                \local_targetzenit\tutorpanel::darsda_yoq_xabari(
+                    $lessonid, $userid, (int) $USER->id);
+            } catch (\Throwable $e) {
+                debugging('tutor darsda-yoq xabari: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            }
         }
     }
 

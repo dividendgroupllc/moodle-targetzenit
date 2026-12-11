@@ -9,6 +9,10 @@ defined('MOODLE_INTERNAL') || die();
 class elon {
 
     const TURLAR = ['oddiy', 'muhim', 'majlis'];
+    /** Biriktirma fayllar maydoni (ish moduli limitlari qayta ishlatiladi). */
+    const FILEAREA = 'elon';
+    /** Xodimlar scope nishonlari. */
+    const NISHONLAR = ['all', 'teachers', 'tutors'];
 
     /** Yangi e'lon yaratadi va o'quvchilarga xabarnoma yuboradi. */
     public static function yarat(\stdClass $d): int {
@@ -24,6 +28,10 @@ class elon {
             'sana' => !empty($d->sana) ? $d->sana : null,
             'vaqt' => !empty($d->vaqt) ? $d->vaqt : null,
             'xona' => !empty($d->xona) ? \core_text::substr(trim((string) $d->xona), 0, 64) : null,
+            'link' => !empty($d->link)
+                ? \core_text::substr(trim((string) $d->link), 0, 500) : null,
+            'nishon' => in_array((string) ($d->nishon ?? ''), self::NISHONLAR, true)
+                ? $d->nishon : null,
             'holat' => 'chiqdi',
             'timecreated' => time(),
         ];
@@ -45,7 +53,30 @@ class elon {
         global $DB;
 
         if ((string) $elon->scope === 'xodimlar') {
-            // Xodim = Frappe Employee/Instructor idnumber'i (bildirishnoma::XODIM_PREFIKS).
+            // nishon: teachers — dars beruvchilar (_staff), tutors — sinf
+            // rahbarlari (tutor xaritasi), all/bo'sh — barcha xodim (idnumber
+            // prefiksi, bildirishnoma::XODIM_PREFIKS).
+            $nishon = (string) ($elon->nishon ?? '');
+            if ($nishon === 'teachers') {
+                return $DB->get_records_sql("
+                    SELECT DISTINCT u.id, u.firstname, u.lastname
+                      FROM {local_targetzenit_staff} st
+                      JOIN {user} u ON u.id = st.userid
+                     WHERE st.userid IS NOT NULL AND u.deleted = 0
+                       AND u.suspended = 0");
+            }
+            if ($nishon === 'tutors') {
+                $ids = array_unique(array_map('intval',
+                    tutor::map((string) timetable::current_year())));
+                $ids = array_filter($ids);
+                if (!$ids) {
+                    return [];
+                }
+                [$in, $p] = $DB->get_in_or_equal($ids);
+                return $DB->get_records_select('user',
+                    "id $in AND deleted = 0 AND suspended = 0", $p, '',
+                    'id, firstname, lastname');
+            }
             $sql = [];
             $params = [];
             foreach (bildirishnoma::XODIM_PREFIKS as $i => $p) {
@@ -92,7 +123,9 @@ class elon {
         $sarlavha = ($elon->turi === 'majlis'
             ? '📅 ' : ($elon->turi === 'muhim' ? '❗ ' : '📢 '))
             . format_string($elon->sarlavha);
-        $url = new \moodle_url('/local/targetzenit/elonlarim.php');
+        $url = (string) $elon->scope === 'xodimlar'
+            ? new \moodle_url('/local/targetzenit/elon.php', ['tab' => 'menga'])
+            : new \moodle_url('/local/targetzenit/elonlarim.php');
 
         foreach ($auditoriya as $u) {
             $msg = new \core\message\message();
@@ -142,6 +175,67 @@ class elon {
         global $DB;
         return $DB->get_records('local_targetzenit_elon',
             ['muallifuserid' => $userid], 'timecreated DESC');
+    }
+
+    /**
+     * XODIMGA ko'rinadigan e'lonlar lentasi ("Menga" tabi): scope=xodimlar,
+     * nishon menga mos (all/bo'sh | teachers&men dars beraman | tutors&men
+     * tutorman). Yangisi yuqorida.
+     */
+    public static function for_staff(int $userid): array {
+        global $DB;
+        $rows = $DB->get_records_select('local_targetzenit_elon',
+            "holat = 'chiqdi' AND scope = 'xodimlar'", [], 'timecreated DESC');
+        if (!$rows) {
+            return [];
+        }
+        $teacher = $DB->record_exists('local_targetzenit_staff', ['userid' => $userid]);
+        $tutor = in_array($userid, array_map('intval',
+            tutor::map((string) timetable::current_year())), true);
+        return array_filter($rows, function ($e) use ($teacher, $tutor) {
+            $n = (string) ($e->nishon ?? '');
+            if ($n === 'teachers') {
+                return $teacher;
+            }
+            if ($n === 'tutors') {
+                return $tutor;
+            }
+            return true;   // all / bo'sh
+        });
+    }
+
+    /**
+     * Biriktirmalar HTML — BARCHA lentalarda bitta ko'rinish: link tugmasi,
+     * rasmlar inline, qolgan fayllar chip. Fayllar ish moduli limitlari
+     * bilan yuklanadi (ish::fayl_yukla, filearea='elon', itemid=elonid).
+     */
+    public static function biriktirmalar_html(\stdClass $e): string {
+        $h = '';
+        if (!empty($e->link)) {
+            $url = (string) $e->link;
+            if (!preg_match('~^https?://~i', $url)) {
+                $url = 'https://' . $url;
+            }
+            $h .= \html_writer::div(\html_writer::link($url,
+                '🔗 ' . s(\core_text::substr((string) $e->link, 0, 60)),
+                ['target' => '_blank', 'rel' => 'noopener',
+                 'class' => 'tz-elon-link']), 'mt-1');
+        }
+        foreach (ish::fayllar(self::FILEAREA, (int) $e->id) as $f) {
+            $furl = ish::fayl_url($f);
+            if (str_starts_with((string) $f->get_mimetype(), 'image/')) {
+                $h .= \html_writer::div(\html_writer::link($furl,
+                    \html_writer::empty_tag('img', ['src' => $furl->out(false),
+                        'alt' => s($f->get_filename()), 'class' => 'tz-elon-rasm',
+                        'loading' => 'lazy'])), 'mt-1');
+            } else {
+                $h .= \html_writer::div(\html_writer::link($furl,
+                    '📄 ' . s($f->get_filename()), ['class' => 'tz-elon-fayl'])
+                    . ' ' . \html_writer::tag('small', display_size($f->get_filesize()),
+                        ['class' => 'text-muted']), 'mt-1');
+            }
+        }
+        return $h;
     }
 
     /** O'qilgan deb belgilaydi (bir marta yoziladi). */

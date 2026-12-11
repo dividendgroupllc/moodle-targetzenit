@@ -1091,6 +1091,7 @@ case 'elon':
                 . html_writer::tag('span', userdate((int) $e->timecreated, '%d-%B %H:%M'),
                     ['class' => 'tzp-sub']), 'tz-elon-head')
             . ($e->matn ? html_writer::tag('p', s((string) $e->matn)) : '')
+            . elon::biriktirmalar_html($e)
             . $majlis,
             'tz-elon-item tz-elon-item-student '
             . ($e->turi === 'majlis' ? 'tz-elon-majlis-card' : ''));
