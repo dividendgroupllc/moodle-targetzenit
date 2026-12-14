@@ -30,7 +30,7 @@ $p = '/local/targetzenit';
 const VERSIYA = '<?php echo $versiya; ?>';
 const KESH = 'tzpwa-' + VERSIYA;
 const OFFLINE = '<?php echo $p; ?>/offline.php';
-const IKONKA = '<?php echo $p; ?>/pix/pwa/icon-192.png';
+const IKONKA = '<?php echo $p; ?>/pix/pwa/icon-192.png?v=3';
 const KIRISH = '<?php echo $p; ?>/kirish.php';
 
 // ------------------------------------------------------------------ o'rnatish

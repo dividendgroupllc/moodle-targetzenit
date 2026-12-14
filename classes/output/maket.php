@@ -102,6 +102,38 @@ class maket {
             ];
         }
 
+        // RAHBAR-LITE (CEO) — dars o'tmaydigan, `viewteachers`'siz rahbar.
+        //
+        // NEGA ALOHIDA SHOXOBCHA (2026-12-14 shikoyati: "CEO roliga ish joyi
+        // biriktirilmagan"): CEO uchun `rahbar.php` va `shell::rahbar_lite_menu()`
+        // bor edi, lekin E'LON va MULOQOT sahifalari maket qobig'ida ochiladi
+        // va bu yerda unga O'QITUVCHI menyusi chizilardi — murojaat,
+        // uchrashuvlar, xavotirlar, majburiyatlar yo'qolib, "Ish stoli" tabi
+        // esa dars o'tmagani uchun /my ga haydardi. Endi ikkala qobiq ham
+        // BIR XIL menyuni beradi (shell::rahbar_lite_menu bilan sinxron).
+        $sys = \context_system::instance();
+        if (!has_capability('local/targetzenit:viewteachers', $sys)
+                && !\local_targetzenit\teacher::has_any((int) $USER->id)
+                && \local_targetzenit\ish::hammasi_mumkin((int) $USER->id)) {
+            $r = fn(string $fayl) => '/local/targetzenit/' . $fayl;
+            try {
+                $ishson = \local_targetzenit\ish::badge((int) $USER->id);
+            } catch (\Throwable $e) {
+                $ishson = 0;
+            }
+            return [
+                'bosh' => ['rah_panel', $r('rahbar.php')],
+                'ishlarim' => ['ii_nav', $r('ishlarim.php'), $ishson],
+                'murojaat' => ['mur_nav', $r('murojaat.php')],
+                'xavotirlar' => ['xv_panel', $r('xavotirlar.php')],
+                'majburiyat' => ['maj_panel', $r('majburiyatlar.php')],
+                'uchrashuvlar' => ['uchr_panel', $r('uchrashuvlar.php')],
+                'elon' => ['elon_nav', $r('elon.php')],
+                'muloqot' => ['chat_nav', $r('muloqot.php')],
+                'jadval' => ['timetable', $r('index.php')],
+            ];
+        }
+
         // Jurnal/O'quvchi-360 — dars o'tadiganlarga; Imtihon — ularga va
         // koordinatorga. CEO kabi dars o'tmaydigan rahbarga bu tablar boshi
         // berk edi (2026-12-11: "CEO'ga hech narsa ko'rinmayapti").
@@ -293,6 +325,8 @@ class maket {
             'baho' => '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
             'davomat' => '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
             'vaz' => $check, 'testlar' => $check, 'ishlar' => $check,
+            'ishlarim' => $check, 'majburiyat' => $clip,
+            'xavotirlar' => '<path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/>',
             'imt' => $clip, 'imtihon' => $clip,
             'olimp' => '<circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-2.5L17 21l-1.5-8"/>',
             'elon' => '<path d="M3 9v6h3l8 4V5L6 9H3z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
