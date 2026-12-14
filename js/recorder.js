@@ -311,28 +311,32 @@
     };
 
     /**
-     * Mikrofon darajasini o'lchash + JON USHLAGICH.
+     * Mikrofon darajasini o'lchash + JON USHLAGICH (WebRTC loopback).
      *
      * (1) O'qituvchi mikrofon ishlayotganini KO'RADI — jim yozuvdan ogohlantiramiz.
      *
-     * (2) JON USHLAGICH — eng muhim ILDIZ YECHIMI (dars 497, 2026-12-11).
-     *     Muammo: o'qituvchi yozuv oynasini kichraytirsa yoki boshqa dasturga
-     *     o'tsa, Chrome fon tabni MUZLATADI — MediaRecorder bo'lak bermay
-     *     qo'yadi va dars ovozi jimgina yo'qoladi. PiP ham, qorovul ham,
-     *     opener-banner ham yordam bermadi (hammasi o'sha muzlagan oynada).
+     * (2) JON USHLAGICH — eng muhim ILDIZ YECHIMI (dars 497/1942, 2026-12).
+     *     Muammo: o'qituvchi yozuv oynasini kichraytirsa, boshqa dasturga o'tsa
+     *     yoki EKRAN O'CHSA, Chrome fon tabni MUZLATADI — MediaRecorder bo'lak
+     *     bermay qo'yadi va dars ovozi jimgina yo'qoladi.
      *
-     *     Chrome'ning QOIDASI: ovoz IJRO ETAYOTGAN (audible) sahifa fon'ga
-     *     o'tsa ham MUZLATILMAYDI va timerlari sekinlashtirilmaydi. Shuning
-     *     uchun karnayga ESHITILMAS signal (past chastota, mitti gain)
-     *     ulaymiz — tab "ovoz chalyapti" sanaladi va MediaRecorder orqa fonda
-     *     ham bo'lak berishda davom etadi. Mikrofon o'lchash uchun ulangan
-     *     analyser (chiqishga BORMAYDI) bunga yetmaydi edi — aynan shu kamchilik
-     *     497-darsni yo'qotgan.
+     *     NEGA bu safar BOSHQACHA: avval "eshitilmas ovoz chalish" sinaldi,
+     *     lekin Chrome rasman JIM (yoki deyarli jim) audioni istisno DEB
+     *     HISOBLAMAYDI — faqat audio-ikonka ko'rinadigan HAQIQIY ovoz. Jim
+     *     ovoz bilan tabni aldab bo'lmaydi.
      *
-     *     CHEGARA: bu "orqa fonga o'tish" (minimize/boshqa oyna/boshqa tab)
-     *     holatini yopadi. Laptop UXLASA (power sleep) baribir to'xtaydi —
-     *     uni faqat server-push (telefon) qamrab oladi, shuning uchun ikkisi
-     *     birga kerak.
+     *     ISHLAYDIGAN YO'L — WebRTC: Chrome AKTIV RTCPeerConnection bor sahifani
+     *     fon'da MUZLATMAYDI (real-time aloqa deb hisoblaydi — aynan shu tufayli
+     *     brauzerdagi video-qo'ng'iroq ekran o'chsa ham uzilmaydi). Shuning uchun
+     *     sahifa O'ZI BILAN mahalliy "loopback" ulanish ochadi (tarmoq KERAK
+     *     EMAS — host nomzodlar, 127.0.0.1). Ovoz HECH QAYERGA chiqmaydi
+     *     (qabul tomoni karnayga ulanmaydi). Natija: tab tirik qoladi,
+     *     MediaRecorder orqa fonda ham bo'lak berishda davom etadi.
+     *
+     *     CHEGARA: bu fon/minimize/EKRAN O'CHISHI holatini yopadi. Lekin
+     *     noutbuk BUTUNLAY UXLASA (system sleep/suspend) CPU to'xtaydi —
+     *     buni hech bir veb-kod to'sa olmaydi; unda server-push (telefon)
+     *     xabar beradi va quvvat sozlamasi ("uxlamasin") kerak.
      */
     TzRecorder.prototype.olchovBoshla = function (stream) {
         var self = this;
@@ -346,37 +350,104 @@
             self.ac.createMediaStreamSource(stream).connect(self.analyser);
             self.buf = new Uint8Array(self.analyser.fftSize);
 
-            // JON USHLAGICH: eshitilmas, lekin nol bo'lmagan signal ->
-            // destination. Gain mitti (0.0015) va chastota past (40 Hz) —
-            // quloqqa chalinmaydi, lekin Chrome tabni "audible" deb belgilaydi.
-            self.jonOsc = self.ac.createOscillator();
-            self.jonGain = self.ac.createGain();
-            self.jonOsc.frequency.value = 40;
-            self.jonGain.gain.value = 0.0015;
-            self.jonOsc.connect(self.jonGain);
-            self.jonGain.connect(self.ac.destination);
-            self.jonOsc.start();
-            self.qayd('jon', 'ushlagich yoqildi (fon muzlashiga qarshi)');
-
-            // Media sessiyasi ham "playing" — ba'zi brauzerlarga qo'shimcha
-            // signal (tab audio ijro etyapti).
+            // Media sessiyasi "playing" — qo'shimcha signal (zarari yo'q).
             if ('mediaSession' in navigator) {
                 try { navigator.mediaSession.playbackState = 'playing'; } catch (e) { /* yo'q */ }
             }
         } catch (e) { self.analyser = null; }
+
+        // WebRTC loopback'ni ALOHIDA ochamiz — AudioContext bo'lmasa ham ishlasin.
+        self.jonUshlaOch(stream);
     };
 
     /**
-     * AudioContext'ni tirik ushlash. Fon'da (yoki ba'zi tizim hodisalaridan
-     * keyin) kontekst `suspended` bo'lib qolishi mumkin — unda jon ushlagich
-     * ham, o'lchagich ham o'chadi. Qorovul har safar buni tekshirib tiklaydi.
+     * WebRTC LOOPBACK — tabni fon'da tirik ushlaydi ("qo'ng'iroq" mexanizmi).
+     *
+     * Ikki RTCPeerConnection o'zaro ulanadi (hammasi shu sahifada, tarmoqsiz).
+     * Mikrofon audio track'i pc1 -> pc2 ga oqadi; pc2 uni HECH QAYERGA
+     * ulamaydi, demak ovoz CHIQMAYDI. Muhimi — aktiv ulanishning O'ZI:
+     * Chrome uni "real-time communication" deb ko'radi va tabni muzlatmaydi.
+     */
+    TzRecorder.prototype.jonUshlaOch = function (stream) {
+        var self = this;
+        if (!window.RTCPeerConnection) { self.jonHolat = 'webrtc-yoq'; return; }
+        if (self.jonPc1) { return; }   // allaqachon ochiq
+        var trek = stream && stream.getAudioTracks ? stream.getAudioTracks() : [];
+        if (!trek.length) { self.jonHolat = 'trek-yoq'; return; }
+        try {
+            var pc1 = new RTCPeerConnection();
+            var pc2 = new RTCPeerConnection();
+            self.jonPc1 = pc1;
+            self.jonPc2 = pc2;
+
+            // Nomzodlarni bir-biriga uzatamiz (mahalliy — darhol ulanadi).
+            pc1.onicecandidate = function (e) {
+                if (e.candidate) { pc2.addIceCandidate(e.candidate).catch(function () {}); }
+            };
+            pc2.onicecandidate = function (e) {
+                if (e.candidate) { pc1.addIceCandidate(e.candidate).catch(function () {}); }
+            };
+            pc1.oniceconnectionstatechange = function () {
+                var s = pc1.iceConnectionState;
+                if (s === 'connected' || s === 'completed') {
+                    if (self.jonHolat !== 'webrtc-ulandi') {
+                        self.jonHolat = 'webrtc-ulandi';
+                        self.qayd('jon', 'WebRTC loopback ULANDI (fon himoyasi faol)');
+                    }
+                } else if (s === 'failed' || s === 'disconnected') {
+                    self.qayd('jon', 'WebRTC loopback ' + s);
+                }
+            };
+
+            // Mikrofon track'ini loopback'ga qo'shamiz (ovoz chiqmaydi — pc2
+            // hech qayerga ulanmaydi). Track aktivligi + ulanish = Chrome
+            // uchun "aloqa ketyapti" signali.
+            trek.forEach(function (t) { pc1.addTrack(t, stream); });
+            pc2.ontrack = function () { /* ATAYLAB bo'sh — ovoz chiqarmaymiz */ };
+
+            pc1.createOffer()
+                .then(function (offer) {
+                    return pc1.setLocalDescription(offer)
+                        .then(function () { return pc2.setRemoteDescription(offer); });
+                })
+                .then(function () { return pc2.createAnswer(); })
+                .then(function (answer) {
+                    return pc2.setLocalDescription(answer)
+                        .then(function () { return pc1.setRemoteDescription(answer); });
+                })
+                .catch(function (e) {
+                    self.jonHolat = 'webrtc-xato';
+                    self.qayd('jon', 'WebRTC loopback xato: ' + (e && e.message));
+                });
+        } catch (e) {
+            self.jonHolat = 'webrtc-xato';
+            self.qayd('jon', 'WebRTC ochilmadi: ' + (e && e.message));
+        }
+    };
+
+    TzRecorder.prototype.jonUshlaYop = function () {
+        try { if (this.jonPc1) { this.jonPc1.close(); } } catch (e) { /* yopilgan */ }
+        try { if (this.jonPc2) { this.jonPc2.close(); } } catch (e) { /* yopilgan */ }
+        this.jonPc1 = null;
+        this.jonPc2 = null;
+    };
+
+    /**
+     * Jon ushlagichni tirik ushlash (qorovul har safar chaqiradi):
+     *  - AudioContext fon'da suspend bo'lsa tiklaymiz (o'lchagich uchun);
+     *  - WebRTC loopback uzilib qolsa (failed) qayta ochamiz.
      */
     TzRecorder.prototype.jonTekshir = function () {
+        var self = this;
         if (this.ac && this.ac.state === 'suspended') {
-            var self = this;
-            this.ac.resume().then(function () {
-                self.qayd('jon', 'AudioContext tiklandi (suspended edi)');
-            }).catch(function () { /* resume bo'lmadi — qorovul baribir ishlaydi */ });
+            this.ac.resume().catch(function () {});
+        }
+        // Loopback uzilgan bo'lsa — mikrofon stream'i bilan qayta ochamiz.
+        if (this.jonPc1 && (this.jonPc1.iceConnectionState === 'failed'
+                || this.jonPc1.connectionState === 'failed')) {
+            self.qayd('jon', 'WebRTC loopback tiklanmoqda');
+            this.jonUshlaYop();
+            if (this.stream) { this.jonUshlaOch(this.stream); }
         }
     };
 
@@ -1154,10 +1225,7 @@
         clearInterval(this.qorovul);
         clearTimeout(this.pauzaTimer);
         this.wakeLockQoyib();
-        if (this.jonOsc) {
-            try { this.jonOsc.stop(); } catch (e) { /* allaqachon to'xtagan */ }
-            this.jonOsc = null;
-        }
+        this.jonUshlaYop();
         if ('mediaSession' in navigator) {
             try { navigator.mediaSession.playbackState = 'none'; } catch (e) { /* yo'q */ }
         }
