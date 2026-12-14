@@ -29,11 +29,11 @@ echo json_encode([
     'background_color' => '#f3f5f4',
     'theme_color' => '#002048',
     'icons' => [
-        ['src' => $p . '/pix/pwa/icon-192.png?v=2', 'sizes' => '192x192',
+        ['src' => $p . '/pix/pwa/icon-192.png?v=3', 'sizes' => '192x192',
          'type' => 'image/png', 'purpose' => 'any'],
-        ['src' => $p . '/pix/pwa/icon-512.png?v=2', 'sizes' => '512x512',
+        ['src' => $p . '/pix/pwa/icon-512.png?v=3', 'sizes' => '512x512',
          'type' => 'image/png', 'purpose' => 'any'],
-        ['src' => $p . '/pix/pwa/icon-maskable-512.png?v=2', 'sizes' => '512x512',
+        ['src' => $p . '/pix/pwa/icon-maskable-512.png?v=3', 'sizes' => '512x512',
          'type' => 'image/png', 'purpose' => 'maskable'],
     ],
 ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);

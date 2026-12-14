@@ -347,7 +347,7 @@ class hook_callbacks {
         $hook->add_html(
             '<link rel="manifest" href="' . $p . '/manifest.php">'
             . '<meta name="theme-color" content="#002048">'
-            . '<link rel="apple-touch-icon" href="' . $p . '/pix/pwa/apple-touch-icon.png?v=2">'
+            . '<link rel="apple-touch-icon" href="' . $p . '/pix/pwa/apple-touch-icon.png?v=3">'
             . '<meta name="mobile-web-app-capable" content="yes">'
             . '<meta name="apple-mobile-web-app-capable" content="yes">'
             . '<meta name="apple-mobile-web-app-status-bar-style" content="default">'
