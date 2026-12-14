@@ -121,15 +121,17 @@ class maket {
             } catch (\Throwable $e) {
                 $ishson = 0;
             }
+            // Tartib shell::rahbar_lite_menu() bilan BIR XIL — CEO qaysi
+            // qobiqqa tushmasin, menyu joyidan qimirlamaydi.
             return [
                 'bosh' => ['rah_panel', $r('rahbar.php')],
-                'ishlarim' => ['ii_nav', $r('ishlarim.php'), $ishson],
                 'murojaat' => ['mur_nav', $r('murojaat.php')],
-                'xavotirlar' => ['xv_panel', $r('xavotirlar.php')],
-                'majburiyat' => ['maj_panel', $r('majburiyatlar.php')],
-                'uchrashuvlar' => ['uchr_panel', $r('uchrashuvlar.php')],
                 'elon' => ['elon_nav', $r('elon.php')],
                 'muloqot' => ['chat_nav', $r('muloqot.php')],
+                'ishlarim' => ['ii_nav', $r('ishlarim.php'), $ishson],
+                'xavotirlar' => ['xv_panel', $r('xavotirlar.php')],
+                'uchrashuvlar' => ['uchr_panel', $r('uchrashuvlar.php')],
+                'majburiyat' => ['maj_panel', $r('majburiyatlar.php')],
                 'jadval' => ['timetable', $r('index.php')],
             ];
         }
