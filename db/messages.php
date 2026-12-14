@@ -108,4 +108,13 @@ $messageproviders = [
             'email' => MESSAGE_PERMITTED,
         ],
     ],
+    'audio' => [   // o'qituvchiga: dars yozuvi to'xtab qolgan (server qo'riqchisi)
+        // tzpush SHART: o'qituvchi aynan shu paytda brauzerni kichraytirib
+        // qo'ygan bo'ladi — xabar telefonga borishi kerak.
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'tzpush' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED,
+        ],
+    ],
 ];

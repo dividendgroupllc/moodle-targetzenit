@@ -59,6 +59,15 @@ class hook_callbacks {
             } else if (has_capability('local/targetzenit:viewteachers', $ctx)) {
                 $manzil = new \moodle_url('/local/targetzenit/direktor.php',
                     ['view' => 'darslar']);
+            } else if (\local_targetzenit\ish::hammasi_mumkin((int) $USER->id)
+                    || murojaat::rahbarmi()) {
+                // CEO: viewteachers YO'Q, lekin murojaat rahbari — uning
+                // kundalik joyi murojaat paneli (mur_menu qobig'i). Busiz u
+                // /my da qolib, portal UIni ham, push yoqish taklifini ham
+                // ko'rmasdi (2026-12-11 shikoyati).
+                // 2026-12-11: murojaat.php emas — RAHBAR ISH STOLI (topshiriq,
+                // murojaat, xavotir, uchrashuv, e'lon bitta ekranda).
+                $manzil = new \moodle_url('/local/targetzenit/rahbar.php');
             } else {
                 return;
             }
@@ -338,7 +347,7 @@ class hook_callbacks {
         $hook->add_html(
             '<link rel="manifest" href="' . $p . '/manifest.php">'
             . '<meta name="theme-color" content="#002048">'
-            . '<link rel="apple-touch-icon" href="' . $p . '/pix/pwa/apple-touch-icon.png">'
+            . '<link rel="apple-touch-icon" href="' . $p . '/pix/pwa/apple-touch-icon.png?v=2">'
             . '<meta name="mobile-web-app-capable" content="yes">'
             . '<meta name="apple-mobile-web-app-capable" content="yes">'
             . '<meta name="apple-mobile-web-app-status-bar-style" content="default">'

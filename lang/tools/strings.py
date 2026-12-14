@@ -5412,4 +5412,29 @@ S = {
         "Sizda shaxsiy jadval yo'q — yuqoridagi \"Butun maktab\" ko'rinishidan foydalaning.",
         "У вас нет личного расписания — используйте вид \"Вся школа\" выше.",
     ),
+    # --------------------- dars yozuvi qo'riqchisi (server, warn_stalled cron)
+    # DIQQAT: bu satrlar avval faqat lang fayllariga qo'lda qo'shilgan edi va
+    # gen.py ularni o'chirib yubordi (2026-12-11). Yagona manba — shu fayl.
+    "audio_warnstalled": (
+        "Lesson recording: stall watchdog",
+        "Dars yozuvi: to'xtash qo'riqchisi",
+        "Запись урока: сторож остановки",
+    ),
+    "bn_audio_stall_subject": (
+        "Lesson recording has stopped",
+        "Dars yozuvi to'xtab qoldi",
+        "Запись урока остановилась",
+    ),
+    "bn_audio_stall_body": (
+        "{$a->kurs} — open the recording window so it continues. Recorded so far: {$a->ovoz}",
+        "{$a->kurs} — davom etishi uchun yozuv oynasini oching. Hozirgacha yozildi: {$a->ovoz}",
+        "{$a->kurs} — откройте окно записи, чтобы она продолжилась. Записано: {$a->ovoz}",
+    ),
+    # ------------------------------------- rahbar ish stoli (CEO, 2026-12-11)
+    "rah_panel": ("Leadership desk", "Rahbar ish stoli", "Рабочий стол руководителя"),
+    "rah_sub": (
+        "Tasks, parent issues, concerns, meetings and announcements in one screen",
+        "Topshiriqlar, murojaatlar, xavotirlar, uchrashuvlar va e'lonlar — bitta ekranda",
+        "Поручения, обращения, сигналы, встречи и объявления — на одном экране",
+    ),
 }

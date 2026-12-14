@@ -65,7 +65,12 @@ class ish {
                   JOIN {role} r ON r.id = ra.roleid
                  WHERE ra.userid = :u AND ra.contextid = :c",
                 ['u' => $userid, 'c' => $ctx->id]);
-            if (in_array('tzceo', $rollar, true)) {
+            if (in_array('tzceo', $rollar, true)
+                    // ZAXIRA: ba'zi CEO akkauntlarida tzceo ROLI yo'q, lekin
+                    // murojaatceo HUQUQI bor (murojaat moduli shu orqali
+                    // ochiq). 2026-12-11: NECA CEO'si shu sabab "hech narsa
+                    // ko'rmasdi" — rol o'rniga huquq ham yetarli.
+                    || has_capability('local/targetzenit:murojaatceo', $ctx, $userid)) {
                 $d = self::D_CEO;
             } else if (in_array('tzdirektor', $rollar, true)) {
                 $d = self::D_DIREKTOR;

@@ -27,6 +27,18 @@ $tasks = [
         'dayofweek' => '*',
     ],
     [
+        // HAR DAQIQADA — yozuv oynasi muzlab bo'lak kelmay qolsa o'qituvchiga
+        // push. Tez bo'lishi SHART: maqsad darsni yo'qotmasdan oynani
+        // qaytartirish (dars 497 saboqi). Yengil: faqat `recording` yozuvlar.
+        'classname' => 'local_targetzenit\\task\\warn_stalled',
+        'blocking' => 0,
+        'minute' => '*',
+        'hour' => '*',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
+    [
         // Har 15 daqiqada — yozib olingan darslarni AI bilan tahlil qilish
         'classname' => 'local_targetzenit\task\analyse_audio',
         'blocking' => 0,

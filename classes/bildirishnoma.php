@@ -86,6 +86,30 @@ class bildirishnoma {
         }
     }
 
+    /**
+     * SERVER QO'RIQCHISI: dars yozuvi to'xtab qolgan → dars o'qituvchisiga.
+     *
+     * NEGA (dars 497, 2026-12-11): o'qituvchi yozuv oynasini kichraytirsa
+     * brauzer uni muzlatadi va bo'lak kelmay qoladi; brauzer ichidagi hech bir
+     * qorovul ishlamaydi (hammasi o'sha muzlagan oynada). Faqat server ko'radi
+     * va faqat push (tzpush) o'qituvchining telefoniga yetadi — u aynan shu
+     * paytda brauzerdan boshqa ishga o'tgan bo'ladi.
+     */
+    public static function yozuv_toxtadi(int $lessonid, int $teacherid, int $ovozsek): void {
+        global $DB;
+        if (!$teacherid) {
+            return;
+        }
+        $l = $DB->get_record('local_targetzenit_lesson', ['id' => $lessonid]);
+        $kurs = $l ? ($DB->get_field('course', 'fullname', ['id' => $l->courseid]) ?: '') : '';
+        $a = (object) [
+            'kurs' => format_string($kurs),
+            'ovoz' => format_time(max(0, $ovozsek)),
+        ];
+        self::yubor('audio', $teacherid, 'bn_audio_stall', $a,
+            '/local/targetzenit/rec.php?lessonid=' . $lessonid);
+    }
+
     /** Yangi ota-ona murojaati → yo'nalish bo'yicha mas'ullar. */
     public static function murojaat_yangi(\stdClass $m): void {
         $cap = ((string) ($m->yonalish ?? '')) === 'CEO'

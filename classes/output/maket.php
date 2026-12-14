@@ -102,17 +102,26 @@ class maket {
             ];
         }
 
+        // Jurnal/O'quvchi-360 — dars o'tadiganlarga; Imtihon — ularga va
+        // koordinatorga. CEO kabi dars o'tmaydigan rahbarga bu tablar boshi
+        // berk edi (2026-12-11: "CEO'ga hech narsa ko'rinmayapti").
+        $darsli = \local_targetzenit\teacher::has_any((int) $USER->id);
         $t = [
             'bosh' => ['bosh_nav', '/local/targetzenit/bosh.php'],
             'jadval' => ['timetable', '/local/targetzenit/index.php'],
-            'jurnal' => ['jurnal_link', '/local/targetzenit/jurnal.php'],
-            's360' => ['s360_title', '/local/targetzenit/oquvchi360.php'],
-            'elon' => ['elon_nav', '/local/targetzenit/elon.php'],
-            'muloqot' => ['chat_nav', '/local/targetzenit/muloqot.php'],
-            'ishlarim' => ['ii_nav', '/local/targetzenit/ishlarim.php'],
-            // Imtihonlar — Test (quiz) + Yozma ish (assign), IMTIHON_ARXITEKTURA.md.
-            'imtihon' => ['im_nav', '/local/targetzenit/imtihonlar.php'],
         ];
+        if ($darsli) {
+            $t['jurnal'] = ['jurnal_link', '/local/targetzenit/jurnal.php'];
+            $t['s360'] = ['s360_title', '/local/targetzenit/oquvchi360.php'];
+        }
+        $t['elon'] = ['elon_nav', '/local/targetzenit/elon.php'];
+        $t['muloqot'] = ['chat_nav', '/local/targetzenit/muloqot.php'];
+        $t['ishlarim'] = ['ii_nav', '/local/targetzenit/ishlarim.php'];
+        if ($darsli || has_capability('local/targetzenit:manageexams',
+                \context_system::instance())) {
+            // Imtihonlar — Test (quiz) + Yozma ish (assign).
+            $t['imtihon'] = ['im_nav', '/local/targetzenit/imtihonlar.php'];
+        }
 
         // "Darslarim" (umbrella: Darslar/Reja/Baholash) — FAQAT dars
         // o'tadiganlarga. Dars o'tmaydigan direktor/xodim uchun bu tab
@@ -253,6 +262,7 @@ class maket {
             // Direktor/zavuch: pastki navda ALOQA ustuvor (2026-12-11:
             // "elonlar/chat ko'rinmayapti") — turniket «Yana» varag'ida.
             ['darslar', 'murojaat', 'muloqot', 'elon'],      // direktor/zavuch
+            ['bosh', 'elon', 'muloqot', 'ishlarim'],         // CEO (rahbar-lite)
         ] as $taklif) {
             $bor = array_values(array_filter($taklif, fn($k) => isset($tablar[$k])));
             if (count($bor) === 4) {

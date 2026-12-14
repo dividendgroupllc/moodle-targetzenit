@@ -108,6 +108,7 @@ class shell {
             new \moodle_url('/local/targetzenit/' . $fayl, $p);
 
         $asosiy = [
+            ['bosh', $t('rah_panel'), $u('rahbar.php')],
             ['darslar', $t('dir_navlessons'), $u('direktor.php', ['view' => 'darslar'])],
             ['reyting', $t('dir_navranks'), $u('direktor.php', ['view' => 'reyting'])],
             ['murojaat', $t('mur_nav'), $u('murojaat.php')],
@@ -175,6 +176,9 @@ class shell {
         $t = fn(string $k) => get_string($k, 'local_targetzenit');
         $u = fn(string $fayl) => new \moodle_url('/local/targetzenit/' . $fayl);
 
+        if (\local_targetzenit\ish::hammasi_mumkin((int) $GLOBALS['USER']->id)) {
+            return self::rahbar_lite_menu();
+        }
         return [[
             'lab' => $t('dir_navmain'),
             'items' => [
@@ -196,7 +200,36 @@ class shell {
         if (has_capability('local/targetzenit:viewteachers', $ctx)) {
             return self::dir_menu();
         }
+        // CEO kabi rahbar (viewteachers'siz): o'qituvchi menyusi unga boshi
+        // berk edi (2026-12-11: "CEO'ga hech narsa ko'rinmayapti").
+        if (\local_targetzenit\ish::hammasi_mumkin((int) $USER->id)) {
+            return self::rahbar_lite_menu();
+        }
         return self::oq_menu((int) $USER->id, true);
+    }
+
+    /**
+     * RAHBAR-LITE menyu — viewteachers bo'lmagan rahbariyat (CEO) uchun:
+     * ishi, e'lonlari, chati, uchrashuvlari, murojaatlari bir joyda.
+     */
+    public static function rahbar_lite_menu(): array {
+        $t = fn(string $k) => get_string($k, 'local_targetzenit');
+        $u = fn(string $fayl, array $p = []) =>
+            new \moodle_url('/local/targetzenit/' . $fayl, $p);
+        return [[
+            'lab' => $t('dir_navmain'),
+            'items' => [
+                ['bosh', $t('rah_panel'), $u('rahbar.php')],
+                ['murojaat', $t('mur_nav'), $u('murojaat.php')],
+                ['elon', $t('elon_nav'), $u('elon.php')],
+                ['muloqot', $t('chat_nav'), $u('muloqot.php')],
+                ['ishlarim', $t('ii_nav'), $u('ishlarim.php')],
+                ['xavotirlar', $t('xv_panel'), $u('xavotirlar.php')],
+                ['uchrashuvlar', $t('uchr_panel'), $u('uchrashuvlar.php')],
+                ['majburiyat', $t('maj_panel'), $u('majburiyatlar.php')],
+                ['jadval', $t('timetable'), $u('index.php')],
+            ],
+        ]];
     }
 
     /**

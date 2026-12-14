@@ -1944,6 +1944,25 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121160, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026121170) {
+
+        // ====== SERVER-TOMON YOZUV QO'RIQCHISI (2026-12-11, dars 497 saboqi).
+        // Yozuv oynasi kichraytirilsa brauzer MediaRecorder'ni muzlatadi va
+        // bo'lak kelmay qoladi — brauzer ichidagi hech bir qorovul (popup,
+        // PiP, opener) ishlamaydi, chunki hammasi o'sha muzlagan oynada. Faqat
+        // SERVER buni ko'ra oladi: `warn_stalled` cron 2 daqiqa bo'lak kelmagan
+        // recording yozuvni topib o'qituvchiga push yuboradi. `stallwarned` —
+        // oxirgi ogohlantirish vaqti (takror spam bo'lmasin).
+        $t = new xmldb_table('local_targetzenit_audio');
+        $f = new xmldb_field('stallwarned', XMLDB_TYPE_INTEGER, '10', null,
+            XMLDB_NOTNULL, null, '0', 'teacherid');
+        if (!$dbman->field_exists($t, $f)) {
+            $dbman->add_field($t, $f);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121170, 'local', 'targetzenit');
+    }
+
     return true;
 }
 

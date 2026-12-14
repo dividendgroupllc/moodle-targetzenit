@@ -849,6 +849,80 @@ class audio {
      *   Uzoq internet uzilishida brauzer hali yozayotgan bo'lishi mumkin —
      *   shuning uchun oyna keng, va `chunk()` bunday yozuvni qayta ocha oladi.
      */
+    /**
+     * SERVER-TOMON QO'RIQCHI (2026-12-11, dars 497): yozuv OYNASI muzlab,
+     * bo'lak kelmay qolgan `recording` yozuvlarni topib o'qituvchiga push.
+     *
+     * NEGA KERAK: brauzer ichidagi himoyalar (popup qorovuli, PiP, opener
+     * banneri) bitta shartga tayanadi — kamida bitta oyna ko'rinib turishi.
+     * O'qituvchi yozuvni yoqib butun brauzerni kichraytirsa yoki laptopni
+     * yopsa, HAMMASI muzlaydi va jim qoladi. Server esa bo'lak fayllarining
+     * oxirgi yozilgan vaqtidan buni ko'ra oladi — bu brauzerga bog'liq EMAS.
+     *
+     * MANTIQ: oxirgi bo'lak $jim_sek (standart 120s) dan oldin kelgan bo'lsa
+     * YOZUV TO'XTAGAN. `finalize_stale` (30 daqiqa) ni KUTMAYMIZ — maqsad
+     * o'qituvchini TEZ ogohlantirib, oynani qaytarishga ulgurtirish.
+     * `stallwarned` — oxirgi ogohlantirish vaqti: har to'xtash epizodiga
+     * bir marta yuboriladi (yozuv davom etib yangi bo'lak kelsa, keyingi
+     * to'xtashda yana ogohlantiramiz).
+     *
+     * @return int yuborilgan ogohlantirishlar soni
+     */
+    public static function warn_stalled(int $jim_sek = 120): int {
+        global $DB;
+
+        $ochiq = $DB->get_records('local_targetzenit_audio', ['status' => 'recording']);
+        $yuborildi = 0;
+        $hozir = time();
+
+        foreach ($ochiq as $a) {
+            $bolaklar = self::parts((int) $a->lessonid);
+            if (!$bolaklar) {
+                continue;   // hali bitta ham bo'lak yo'q — boshlanmagan/bo'sh
+            }
+
+            // Oxirgi bo'lak qachon yozilgan?
+            $oxirgi = 0;
+            foreach ($bolaklar as $b) {
+                $oxirgi = max($oxirgi, (int) @filemtime($b->yol));
+            }
+            if (!$oxirgi) {
+                continue;
+            }
+
+            $jim = $hozir - $oxirgi;
+            if ($jim < $jim_sek) {
+                continue;   // hali yozilyapti — tinchmiz
+            }
+
+            // Shu to'xtash epizodi uchun allaqachon ogohlantirilganmi?
+            // `stallwarned >= $oxirgi` — oxirgi bo'lakdan keyin xabar ketgan,
+            // ya'ni shu jim davr uchun yubordik. Yozuv davom etib yangi bo'lak
+            // kelsa `$oxirgi` oshadi va keyingi to'xtashda shart yana ochiladi.
+            if ((int) $a->stallwarned >= $oxirgi) {
+                continue;
+            }
+
+            // Juda eski (finalize_stale yakunlaydigan) yozuvni spamlamaymiz:
+            // dars tugab ketgan, o'qituvchi allaqachon chiqib ketgan bo'lishi
+            // mumkin. 30 daqiqadan oshgan jimlik = finalize cronning ishi.
+            if ($jim > 30 * MINSECS) {
+                continue;
+            }
+
+            if (empty($a->teacherid)) {
+                continue;
+            }
+
+            $ovozsek = count($bolaklar) * self::SLICE_SEC;
+            bildirishnoma::yozuv_toxtadi((int) $a->lessonid, (int) $a->teacherid, $ovozsek);
+            $DB->set_field('local_targetzenit_audio', 'stallwarned', $hozir, ['id' => $a->id]);
+            $yuborildi++;
+        }
+
+        return $yuborildi;
+    }
+
     public static function finalize_stale(int $jimlik_daqiqa = 30): array {
         global $DB;
 

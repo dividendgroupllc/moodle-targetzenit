@@ -240,6 +240,7 @@
         <FIELD NAME="aifinal" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 = avto-tahlil DOIMIY to'xtatilgan (jim dars yoki urinish chegarasi) — har soatlik pullik retry 26$ hodisasining davosi; faqat sayt ma'muri qo'lda ochadi"/>
         <FIELD NAME="analysedat" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="teacherid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="stallwarned" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Server qo'riqchisi (warn_stalled cron) 'yozuv to'xtadi' ogohlantirishini oxirgi yuborgan vaqt. Takror spam yubormaslik uchun; yozuv davom etib yana to'xtasa qayta ishlaydi"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
       </FIELDS>

@@ -159,6 +159,30 @@ function local_targetzenit_extend_navigation(global_navigation $navigation) {
     $kc->showinflatnavigation = true;
     $navigation->add_node($kc);
 
+    // CEO (viewteachers'siz rahbar): Ishlarim/E'lonlar/Muloqot/Uchrashuvlar
+    // yorliqlari — aks holda unga faqat Jadval+Murojaat ko'rinardi
+    // (2026-12-11). TRY/CATCH — murojaat nav saboqlari.
+    try {
+        if (!has_capability('local/targetzenit:viewteachers', context_system::instance())
+                && \local_targetzenit\ish::hammasi_mumkin((int) $USER->id)) {
+            foreach ([
+                ['ii_nav', 'ishlarim.php', 'tzishlarim', 'i/checklist'],
+                ['elon_nav', 'elon.php', 'tzelon', 'i/bullhorn'],
+                ['chat_nav', 'muloqot.php', 'tzmuloqot', 't/message'],
+                ['uchr_panel', 'uchrashuvlar.php', 'tzuchr', 'i/calendareventtime'],
+            ] as [$kalit, $fayl, $kod, $ikon]) {
+                $n = navigation_node::create(
+                    get_string($kalit, 'local_targetzenit'),
+                    new moodle_url('/local/targetzenit/' . $fayl),
+                    navigation_node::TYPE_CUSTOM, null, $kod, new pix_icon($ikon, ''));
+                $n->showinflatnavigation = true;
+                $navigation->add_node($n);
+            }
+        }
+    } catch (Throwable $e) {
+        debugging('local_targetzenit CEO nav: ' . $e->getMessage(), DEBUG_DEVELOPER);
+    }
+
     if (\local_targetzenit\payroll::has_any((int) $USER->id)) {
         $oylik = navigation_node::create(
             get_string('mypayroll', 'local_targetzenit'),

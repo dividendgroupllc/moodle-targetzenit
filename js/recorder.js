@@ -311,12 +311,28 @@
     };
 
     /**
-     * Mikrofon darajasini o'lchash.
+     * Mikrofon darajasini o'lchash + JON USHLAGICH.
      *
-     * Ikki foyda: (1) o'qituvchi mikrofon ishlayotganini KO'RADI — jim
-     * yozuvdan ogohlantiramiz; (2) tirik `AudioContext` sahifani "audio
-     * bilan ishlayapti" deb belgilaydi, bu brauzerning fon oynani
-     * muzlatishini qiyinlashtiradi.
+     * (1) O'qituvchi mikrofon ishlayotganini KO'RADI — jim yozuvdan ogohlantiramiz.
+     *
+     * (2) JON USHLAGICH — eng muhim ILDIZ YECHIMI (dars 497, 2026-12-11).
+     *     Muammo: o'qituvchi yozuv oynasini kichraytirsa yoki boshqa dasturga
+     *     o'tsa, Chrome fon tabni MUZLATADI — MediaRecorder bo'lak bermay
+     *     qo'yadi va dars ovozi jimgina yo'qoladi. PiP ham, qorovul ham,
+     *     opener-banner ham yordam bermadi (hammasi o'sha muzlagan oynada).
+     *
+     *     Chrome'ning QOIDASI: ovoz IJRO ETAYOTGAN (audible) sahifa fon'ga
+     *     o'tsa ham MUZLATILMAYDI va timerlari sekinlashtirilmaydi. Shuning
+     *     uchun karnayga ESHITILMAS signal (past chastota, mitti gain)
+     *     ulaymiz — tab "ovoz chalyapti" sanaladi va MediaRecorder orqa fonda
+     *     ham bo'lak berishda davom etadi. Mikrofon o'lchash uchun ulangan
+     *     analyser (chiqishga BORMAYDI) bunga yetmaydi edi — aynan shu kamchilik
+     *     497-darsni yo'qotgan.
+     *
+     *     CHEGARA: bu "orqa fonga o'tish" (minimize/boshqa oyna/boshqa tab)
+     *     holatini yopadi. Laptop UXLASA (power sleep) baribir to'xtaydi —
+     *     uni faqat server-push (telefon) qamrab oladi, shuning uchun ikkisi
+     *     birga kerak.
      */
     TzRecorder.prototype.olchovBoshla = function (stream) {
         var self = this;
@@ -329,7 +345,39 @@
             self.analyser.fftSize = 2048;
             self.ac.createMediaStreamSource(stream).connect(self.analyser);
             self.buf = new Uint8Array(self.analyser.fftSize);
+
+            // JON USHLAGICH: eshitilmas, lekin nol bo'lmagan signal ->
+            // destination. Gain mitti (0.0015) va chastota past (40 Hz) —
+            // quloqqa chalinmaydi, lekin Chrome tabni "audible" deb belgilaydi.
+            self.jonOsc = self.ac.createOscillator();
+            self.jonGain = self.ac.createGain();
+            self.jonOsc.frequency.value = 40;
+            self.jonGain.gain.value = 0.0015;
+            self.jonOsc.connect(self.jonGain);
+            self.jonGain.connect(self.ac.destination);
+            self.jonOsc.start();
+            self.qayd('jon', 'ushlagich yoqildi (fon muzlashiga qarshi)');
+
+            // Media sessiyasi ham "playing" — ba'zi brauzerlarga qo'shimcha
+            // signal (tab audio ijro etyapti).
+            if ('mediaSession' in navigator) {
+                try { navigator.mediaSession.playbackState = 'playing'; } catch (e) { /* yo'q */ }
+            }
         } catch (e) { self.analyser = null; }
+    };
+
+    /**
+     * AudioContext'ni tirik ushlash. Fon'da (yoki ba'zi tizim hodisalaridan
+     * keyin) kontekst `suspended` bo'lib qolishi mumkin — unda jon ushlagich
+     * ham, o'lchagich ham o'chadi. Qorovul har safar buni tekshirib tiklaydi.
+     */
+    TzRecorder.prototype.jonTekshir = function () {
+        if (this.ac && this.ac.state === 'suspended') {
+            var self = this;
+            this.ac.resume().then(function () {
+                self.qayd('jon', 'AudioContext tiklandi (suspended edi)');
+            }).catch(function () { /* resume bo'lmadi — qorovul baribir ishlaydi */ });
+        }
     };
 
     /** Hozirgi ovoz darajasi 0..1 (analyser bo'lmasa null). */
@@ -355,6 +403,11 @@
      */
     TzRecorder.prototype.tekshir = function () {
         if (!this.rec || this.pauzada || this.yakunlanmoqda || this.tamom) { return; }
+
+        // Har tekshiruvda jon ushlagichni tirik ushlaymiz: AudioContext
+        // suspend bo'lsa tiklaymiz, aks holda fon muzlashiga qarshi himoya
+        // o'chib qolardi.
+        this.jonTekshir();
 
         var endi = Date.now();
         var tinch = endi - this.oxirgiBolak;
@@ -1101,6 +1154,13 @@
         clearInterval(this.qorovul);
         clearTimeout(this.pauzaTimer);
         this.wakeLockQoyib();
+        if (this.jonOsc) {
+            try { this.jonOsc.stop(); } catch (e) { /* allaqachon to'xtagan */ }
+            this.jonOsc = null;
+        }
+        if ('mediaSession' in navigator) {
+            try { navigator.mediaSession.playbackState = 'none'; } catch (e) { /* yo'q */ }
+        }
         if (this.ac) {
             try { this.ac.close(); } catch (e) { /* allaqachon yopilgan */ }
             this.ac = null;

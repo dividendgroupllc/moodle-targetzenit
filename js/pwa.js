@@ -244,7 +244,11 @@
     // Bitta yumshoq taklif kartasi (portal sahifalarining tepasida):
     // avval push (muhimroq), u hal bo'lgach o'rnatish. «Keyinroq» = 14 kun.
     function bannerYarat() {
-        var main = document.querySelector('.tz-main');
+        // Portal sahifalarida .tz-main; standart Moodle sahifasida (masalan
+        // /my da qolgan oddiy xodim) #region-main — taklif hech kimga
+        // «ko'rinmas» bo'lib qolmasin (2026-12-11, CEO hodisasi).
+        var main = document.querySelector('.tz-main')
+            || document.querySelector('#region-main');
         if (!main || document.querySelector('.tz-pwaban')) {
             return;
         }
