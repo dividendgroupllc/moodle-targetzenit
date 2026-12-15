@@ -59,7 +59,18 @@
 
 /* Jurnal setkasi */
 .tz-journal td, .tz-journal th { text-align: center; padding: 4px 6px; }
-.tz-journal td:first-child, .tz-journal th:first-child { text-align: left; min-width: 200px; }
+/* Ism ustuni ixcham (200px edi) — karta torligida yana bitta kun bahosi sig'sin. */
+.tz-journal td:first-child, .tz-journal th:first-child {
+    text-align: left; min-width: 140px; max-width: 150px;
+    font-size: 12px; line-height: 1.25;
+}
+/* Ism ustuni chapda qotib turadi (skroll konteyner — .tz-scroll);
+   fon shart: shaffof bo'lsa ostidan baholar ko'rinib o'tadi. */
+.tz-journal td:first-child, .tz-journal th:first-child {
+    position: sticky; left: 0; z-index: 2; background: #fff;
+    box-shadow: 2px 0 0 #e8ecea;
+}
+.tz-journal thead th:first-child { z-index: 3; background: #eef2f0; }
 .tz-j-date { font-weight: 600; font-size: .9em; }
 .tz-g { display: inline-block; min-width: 24px; padding: 1px 5px; border-radius: 4px; }
 .tz-g-ok  { background: #d4edda; color: #155724; }
@@ -301,10 +312,14 @@ a.tz-card:hover {
    ustuni, rangli baho kataklari (yuqori=yashil, o'rta=ko'k, past=sariq,
    yo'q=qizil), bugungi ustun brend, imtihon binafsha, chorak yashil. */
 body.tz-shell .tz-jurnal-wrap { gap: 18px; }
+/* Ramka/radius SCROLL O'RAMIDA turadi: jadvalning o'zida overflow:hidden
+   bo'lsa sticky ustun jadvalga yopishib, surilganda ism yo'qolib qoladi. */
+body.tz-shell .tz-jurnal-grid {
+    background: #fff; border: 1px solid #e9edeb; border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(20,30,45,.04);
+}
 body.tz-shell .tz-jgrid {
     border-collapse: separate; border-spacing: 0; background: #fff;
-    border: 1px solid #e9edeb; border-radius: 12px; overflow: hidden;
-    box-shadow: 0 1px 3px rgba(20,30,45,.04);
 }
 body.tz-shell .tz-jgrid th, body.tz-shell .tz-jgrid td {
     border-right: 1px solid #f0f3f1; border-bottom: 1px solid #f0f3f1;

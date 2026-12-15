@@ -30,6 +30,14 @@ if (in_array($action, ['start', 'chunk', 'finish', 'cancel', 'diag'], true)
     throw new \local_targetzenit\audio_xato('ochirilgan', 'Audio yozuv o\'chirilgan.');
 }
 
+// SESSIYA QULFINI SHU YERDA BO'SHATAMIZ (2026-12-15). NEGA: `chunk` yuklash
+// soniyalab davom etadi va PHP sessiya faylini qulflab turadi — natijada SHU
+// foydalanuvchining boshqa ochiq sahifalari (dars kokpiti, portal) har bo'lak
+// tugaguncha navbatda qotardi (503 va "qotish" shikoyatlarining manbai).
+// Quyidagi amallarning birortasi $SESSION ga yozmaydi (audio.php/ai.php
+// tekshirilgan), shuning uchun qulfni erta yopish xavfsiz.
+\core\session\manager::write_close();
+
 echo $OUTPUT->header();   // AJAX_SCRIPT rejimida JSON sarlavhalarini qo'yadi
 
 try {
