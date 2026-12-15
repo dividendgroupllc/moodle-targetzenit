@@ -737,6 +737,8 @@ $string['en_w_f_part'] = 'starts a part (title + type: test / reading / listenin
 $string['en_w_f_test'] = 'question + options A–D, answer = letter';
 $string['en_w_f_tfng'] = 'statement, answer = T / F / NG';
 $string['en_w_format_t'] = 'Row types in the template';
+$string['en_w_kech'] = 'Late entry window (min)';
+$string['en_w_kech_note'] = 'A student may enter within this window after the start and still gets the FULL duration from their own start moment. After the window, new entries are closed.';
 $string['en_w_matn'] = 'Passage';
 $string['en_w_mp3'] = 'Listening audio (MP3, optional)';
 $string['en_w_mp3_note'] = 'The recording plays ONCE for the student, like in a real exam.';

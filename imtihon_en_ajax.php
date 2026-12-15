@@ -76,8 +76,11 @@ try {
 
         case 'qulfmi':
             // Qulf holati — o'quvchi pleyeri so'rab turadi (ochilishni kutish).
-            echo json_encode(['ok' => true, 'qulf' => $preview ? false
-                : imtihon_en::qulfmi($ex, required_param('attempt', PARAM_INT), $men)]);
+            // Ochilgan bo'lsa YANGI muddat ham qaytadi (qulf-pauza qo'shilgan).
+            $att = required_param('attempt', PARAM_INT);
+            $q = $preview ? false : imtihon_en::qulfmi($ex, $att, $men);
+            echo json_encode(['ok' => true, 'qulf' => $q,
+                'deadline' => $q ? 0 : imtihon_en::attempt_muddat($ex, $att, $men)]);
             break;
 
         case 'ruxsat':
@@ -107,9 +110,15 @@ try {
             $turi = (string) optional_param('turi', '', PARAM_ALPHA);
             $qulf = false;
             if (in_array($turi, ['blur', 'focus', 'fsexit', 'fsenter', 'paste', 'ext'], true)) {
-                imtihon_en::log_yoz($ex, optional_param('attempt', 0, PARAM_INT),
-                    $men, $turi, (string) optional_param('info', '', PARAM_TEXT));
+                $att = optional_param('attempt', 0, PARAM_INT);
+                imtihon_en::log_yoz($ex, $att, $men, $turi,
+                    (string) optional_param('info', '', PARAM_TEXT));
                 $qulf = !$preview && in_array($turi, imtihon_en::QOIDABUZ, true);
+                if ($qulf) {
+                    // Taymer-pauza: qulf paytida yadro cron'i urinishni
+                    // avto-topshirmasin (ruxsatda qayta hisoblanadi).
+                    imtihon_en::qulf_boshlandi($att);
+                }
             }
             echo json_encode(['ok' => true, 'qulf' => $qulf]);
             break;

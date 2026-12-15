@@ -737,6 +737,8 @@ $string['en_w_f_part'] = 'yangi part boshlaydi (sarlavha + turi: test / reading 
 $string['en_w_f_test'] = 'savol + A–D variantlar, javob = harf';
 $string['en_w_f_tfng'] = 'hukm, javob = T / F / NG';
 $string['en_w_format_t'] = 'Shablondagi qator turlari';
+$string['en_w_kech'] = 'Kech kirish oynasi (daqiqa)';
+$string['en_w_kech_note'] = 'O\'quvchi boshlangandan keyin shu oyna ichida kirsa ham O\'Z kirgan vaqtidan TO\'LIQ davomiylik oladi. Oyna o\'tgach yangi kirish yopiladi.';
 $string['en_w_matn'] = 'Matn';
 $string['en_w_mp3'] = 'Listening audiosi (MP3, ixtiyoriy)';
 $string['en_w_mp3_note'] = 'Yozuv o\'quvchiga BIR MARTA chalinadi — haqiqiy imtihondagidek.';

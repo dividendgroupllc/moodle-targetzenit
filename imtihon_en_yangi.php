@@ -75,6 +75,7 @@ if (optional_param('yarat', 0, PARAM_INT) && confirm_sesskey()) {
             'name' => optional_param('name', '', PARAM_TEXT),
             'timeopen' => strtotime((string) optional_param('timeopen', '', PARAM_TEXT)) ?: 0,
             'duration_min' => optional_param('duration', 60, PARAM_INT),
+            'kech_min' => optional_param('kech', 30, PARAM_INT),
             'parol' => optional_param('parol', '', PARAM_RAW_TRIMMED),
             'nizom' => optional_param('nizom', '', PARAM_ALPHA),
             'termname' => optional_param('termname', '', PARAM_TEXT),
@@ -145,11 +146,14 @@ if ($preview) {
                 : ''),
             ['class' => 'tzp-h3']);
         if (trim((string) $p['passage']) !== '') {
+            // Oddiy axborot qatori — tzp-note EMAS (u to'q sariq rangda bo'lib,
+            // o'qituvchiga xato-ogohlantirishdek ko'rinardi).
             echo html_writer::div(
-                html_writer::tag('b', $t('en_w_matn') . ': ')
+                '📄 ' . html_writer::tag('b', $t('en_w_matn') . ': ')
                 . s(core_text::substr(trim($p['passage']), 0, 220)) . '…'
                 . ' (' . $t('en_w_belgi', core_text::strlen($p['passage'])) . ')',
-                'tzp-note mb-2');
+                'mb-2', ['style' => 'background:#f1f5f9;color:#475569;'
+                    . 'border-radius:8px;padding:8px 12px;font-size:13px']);
         }
         echo html_writer::start_div('tz-scroll');
         echo html_writer::start_tag('table', ['class' => 'tz-im-table', 'style' => 'min-width:560px']);
@@ -214,6 +218,11 @@ if ($preview) {
         html_writer::tag('label', $t('im_w_duration'))
         . html_writer::empty_tag('input', ['type' => 'number', 'name' => 'duration',
             'class' => 'form-control', 'value' => 60, 'min' => 5]), 'tz-fld');
+    echo html_writer::div(
+        html_writer::tag('label', $t('en_w_kech'))
+        . html_writer::empty_tag('input', ['type' => 'number', 'name' => 'kech',
+            'class' => 'form-control', 'value' => 30, 'min' => 0]), 'tz-fld');
+    echo html_writer::div($t('en_w_kech_note'), 'tzp-note');
     echo html_writer::div(
         html_writer::tag('label', $t('im_w_password'))
         . html_writer::empty_tag('input', ['type' => 'text', 'name' => 'parol',

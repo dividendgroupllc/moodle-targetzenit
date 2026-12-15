@@ -110,6 +110,8 @@ input,textarea{font:inherit; color:inherit}
 .timer b{font-size:24px; font-variant-numeric:tabular-nums; letter-spacing:1px}
 .timer.t-warn b{color:var(--warn)} .timer.t-bad b{color:var(--bad);
   animation:puls 1s infinite}
+.timer.t-pause b{color:var(--mut); opacity:.55}
+.timer.t-pause::after{content:'⏸'; margin-left:6px; color:var(--mut)}
 @keyframes puls{50%{opacity:.35}}
 .hdr-right{display:flex; align-items:center; gap:12px}
 .save-ind{font-size:12px; color:var(--mut); min-width:86px; text-align:right}
@@ -477,6 +479,7 @@ function lock() {
         post('qulfmi', {attempt: attemptid}, function(err, j) {
             if (err || !j || !j.ok || j.qulf) { return; }
             clearInterval(lockPoll);
+            if (j.deadline) { deadline = j.deadline; }   // pauza qo'shilgan muddat
             $('lk-wait').textContent = '';
             var b = $('lk-btn');
             b.textContent = L.en_p_lock_go;
@@ -503,10 +506,16 @@ function now() { return Math.round(Date.now() / 1000) + skew; }
 
 function tick() {
     if (!deadline || finished) { return; }
+    var tt = $('timer');
+    if (locked) {
+        // QULF = PAUZA: vaqt yurmaydi (qulf soniyalari ruxsatda muddatga
+        // qo'shiladi — server override). Ko'rsatkich muzlab turadi.
+        tt.className = 'timer t-pause';
+        return;
+    }
     var left = deadline - now();
     if (left <= 0) { timeUp(); return; }
     var m = Math.floor(left / 60), s = left % 60;
-    var tt = $('timer');
     tt.firstElementChild.textContent =
         (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
     tt.className = 'timer' + (left <= 300 ? ' t-bad' : (left <= 600 ? ' t-warn' : ''));

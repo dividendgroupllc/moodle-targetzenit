@@ -3822,6 +3822,8 @@ S = {
     'en_w_name_ph': ('e.g. English · Term 2 exam', 'masalan: Ingliz tili · 2-chorak imtihoni', 'например: Английский · экзамен 2 четверти'),
     'en_w_parol_note': ('The password is told in the exam room. Students can enter ONLY through the exam player — the regular quiz page is locked with an internal password.', "Parol imtihon xonasida aytiladi. O'quvchi FAQAT imtihon pleyeri orqali kiradi — oddiy quiz sahifasi ichki parol bilan qulflangan.", 'Пароль сообщается в аудитории. Ученик входит ТОЛЬКО через плеер экзамена — обычная страница quiz заперта внутренним паролем.'),
     'en_w_yarat': ('Create the exam', 'Imtihonni yaratish', 'Создать экзамен'),
+    'en_w_kech': ('Late entry window (min)', 'Kech kirish oynasi (daqiqa)', 'Окно позднего входа (мин)'),
+    'en_w_kech_note': ('A student may enter within this window after the start and still gets the FULL duration from their own start moment. After the window, new entries are closed.', "O'quvchi boshlangandan keyin shu oyna ichida kirsa ham O'Z kirgan vaqtidan TO'LIQ davomiylik oladi. Oyna o'tgach yangi kirish yopiladi.", 'Ученик, вошедший в это окно после начала, получает ПОЛНУЮ длительность от момента своего входа. После окна новый вход закрыт.'),
     'en_w_bekor': ('Cancel, upload another file', 'Bekor qilish, boshqa fayl yuklash', 'Отменить, загрузить другой файл'),
 
     # Jonli kuzatuv (imtihon_en_kuzat.php)

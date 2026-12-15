@@ -384,6 +384,19 @@ class imtihon_en {
 
         try {
             $quiz = $DB->get_record('quiz', ['id' => (int) $created->instance], '*', MUST_EXIST);
+
+            // KECH KIRISH OYNASI: har o'quvchi O'Z kirgan vaqtidan to'liq
+            // timelimit oladi. Buning uchun timeclose = boshlanish + kirish
+            // oynasi + davomiylik (aks holda kech kirgan bola kesilib qolardi).
+            // Kirishning o'zi esa boshla() da timeopen + oyna bilan cheklanadi.
+            $kechmin = max(0, (int) ($d['kech_min'] ?? 30));
+            if ((int) $quiz->timeopen && (int) $quiz->timelimit) {
+                $quiz->timeclose = (int) $quiz->timeopen + $kechmin * 60
+                    + (int) $quiz->timelimit;
+                $DB->set_field('quiz', 'timeclose', $quiz->timeclose,
+                    ['id' => $quiz->id]);
+            }
+
             $modcontext = \context_module::instance($cmid);
             $cat = question_get_default_category($modcontext->id, true);
 
@@ -421,6 +434,7 @@ class imtihon_en {
         $config['sozlama'] = [
             'parol' => trim((string) ($d['parol'] ?? '')),
             'ichki' => $ichkiparol,
+            'kech' => $kechmin,   // kech kirish oynasi (daqiqa)
         ];
         $DB->update_record('local_targetzenit_enexam', (object) [
             'id' => $ex->id,
@@ -604,7 +618,7 @@ class imtihon_en {
 
         $attemptobj = \mod_quiz\quiz_attempt::create((int) $joriy->id);
         $out['attemptid'] = (int) $joriy->id;
-        $out['deadline'] = self::muddat($quiz, (int) $joriy->timestart);
+        $out['deadline'] = self::muddat($quiz, (int) $joriy->timestart, $userid);
         $out['answers'] = self::javoblar_oqi($attemptobj, $ex);
         $out['qulf'] = self::qulfmi($ex, (int) $joriy->id, $userid);
         $out['audiostart'] = (int) $DB->get_field_sql(
@@ -614,12 +628,40 @@ class imtihon_en {
         return $out;
     }
 
-    protected static function muddat(\stdClass $quiz, int $timestart): int {
-        $m = $quiz->timelimit ? $timestart + (int) $quiz->timelimit : 0;
-        if ($quiz->timeclose) {
-            $m = $m ? min($m, (int) $quiz->timeclose) : (int) $quiz->timeclose;
+    /**
+     * O'quvchining shaxsiy muddati. QULF-PAUZA override orqali: qulfda o'tgan
+     * vaqt o'quvchining timelimit/timeclose'iga qo'shilgan bo'ladi (ruxsat_ber).
+     */
+    protected static function muddat(\stdClass $quiz, int $timestart, int $userid = 0): int {
+        $limit = (int) $quiz->timelimit;
+        $close = (int) $quiz->timeclose;
+        if ($userid && ($ov = self::override($quiz, $userid))) {
+            $limit = $ov->timelimit !== null ? (int) $ov->timelimit : $limit;
+            $close = $ov->timeclose !== null ? (int) $ov->timeclose : $close;
+        }
+        $m = $limit ? $timestart + $limit : 0;
+        if ($close) {
+            $m = $m ? min($m, $close) : $close;
         }
         return $m;
+    }
+
+    /** O'quvchining shaxsiy quiz override qatori (qulf-pauza shu yerda yashaydi). */
+    protected static function override(\stdClass $quiz, int $userid): ?\stdClass {
+        global $DB;
+        $r = $DB->get_record('quiz_overrides',
+            ['quiz' => (int) $quiz->id, 'userid' => $userid, 'groupid' => null]);
+        return $r ?: null;
+    }
+
+    /** Ajax uchun: urinishning joriy muddati (override hisobga olingan). */
+    public static function attempt_muddat(\stdClass $ex, int $attemptid, int $userid): int {
+        global $DB;
+        $a = $DB->get_record('quiz_attempts', ['id' => $attemptid]);
+        if (!$a) {
+            return 0;
+        }
+        return self::muddat(self::quizobj($ex)->get_quiz(), (int) $a->timestart, $userid);
     }
 
     /** Saqlangan javoblarni pleyer formatiga o'qiydi: slot -> qiymat. */
@@ -666,36 +708,49 @@ class imtihon_en {
         // soni tekshirilmaydi — imtihondan oldin bemalol sinab ko'radi.
         $teacher = has_capability('mod/quiz:preview', $quizobj->get_context(), $userid);
 
-        if (!$teacher) {
-            if ($quiz->timeopen && $now < $quiz->timeopen) {
-                return ['ok' => false, 'kod' => 'erta', 'timeopen' => (int) $quiz->timeopen];
-            }
-            if ($quiz->timeclose && $now > $quiz->timeclose) {
-                return ['ok' => false, 'kod' => 'kech'];
-            }
-        }
-
         $config = self::config($ex);
-        $kerakparol = (string) ($config['sozlama']['parol'] ?? '');
-        if ($kerakparol !== '' && !$teacher
-                && !hash_equals($kerakparol, trim($parol))) {
-            return ['ok' => false, 'kod' => 'parol'];
-        }
 
         // «Yangidan» (faqat preview): eski sinov urinishlari o'chib, toza boshlanadi.
         if ($teacher && $yangidan) {
             quiz_delete_previews($quiz, $userid);
         }
 
+        // 1) DAVOM ETISH — vaqt/parol tekshiruvisiz: ichkaridagi bola sahifani
+        // yangilasa yoki qulfdan keyin qaytsa, HAR DOIM o'z urinishiga qaytadi
+        // (muddati baribir timestart + timelimit bilan chegaralangan).
         $attempts = quiz_get_user_attempts($quiz->id, $userid, 'all', true);
         foreach ($attempts as $a) {
             if ($a->state === \mod_quiz\quiz_attempt::IN_PROGRESS) {
                 return ['ok' => true, 'attemptid' => (int) $a->id,
-                        'deadline' => self::muddat($quiz, (int) $a->timestart)];
+                        'deadline' => self::muddat($quiz, (int) $a->timestart, $userid)];
             }
             if ($a->state === \mod_quiz\quiz_attempt::FINISHED && !$teacher) {
                 return ['ok' => false, 'kod' => 'topshirilgan'];
             }
+        }
+
+        // 2) YANGI KIRISH — vaqt oynasi va parol tekshiriladi.
+        if (!$teacher) {
+            if ($quiz->timeopen && $now < $quiz->timeopen) {
+                return ['ok' => false, 'kod' => 'erta', 'timeopen' => (int) $quiz->timeopen];
+            }
+            // Kirish faqat «boshlanish + kech kirish oynasi» ichida. Oynada
+            // kirgan har kim TO'LIQ timelimit oladi (timeclose shunga yetarli
+            // uzun qilib qo'yilgan — quiz_qur'ga qarang).
+            $kech = (int) ($config['sozlama']['kech'] ?? 0);
+            if ($quiz->timeopen && $kech
+                    && $now > $quiz->timeopen + $kech * 60) {
+                return ['ok' => false, 'kod' => 'kech'];
+            }
+            if ($quiz->timeclose && $now > $quiz->timeclose) {
+                return ['ok' => false, 'kod' => 'kech'];
+            }
+        }
+
+        $kerakparol = (string) ($config['sozlama']['parol'] ?? '');
+        if ($kerakparol !== '' && !$teacher
+                && !hash_equals($kerakparol, trim($parol))) {
+            return ['ok' => false, 'kod' => 'parol'];
         }
 
         $lastattempt = $attempts ? end($attempts) : false;
@@ -705,7 +760,7 @@ class imtihon_en {
 
         self::log_yoz($ex, (int) $attempt->id, $userid, 'boshladi', '');
         return ['ok' => true, 'attemptid' => (int) $attempt->id,
-                'deadline' => self::muddat($quiz, (int) $attempt->timestart)];
+                'deadline' => self::muddat($quiz, (int) $attempt->timestart, $userid)];
     }
 
     /**
@@ -804,10 +859,72 @@ class imtihon_en {
         return $r && $r->turi !== 'ruxsat';
     }
 
-    /** O'qituvchi qulfni ochadi (monitor tugmasi). */
+    /**
+     * Qulf boshlandi: yadro cron'i qulf paytida urinishni avto-topshirib
+     * yubormasin — timecheckstate o'chiriladi (ruxsatda qayta hisoblanadi).
+     */
+    public static function qulf_boshlandi(int $attemptid): void {
+        global $DB;
+        if ($attemptid) {
+            $DB->set_field_select('quiz_attempts', 'timecheckstate', null,
+                "id = ? AND state = ?",
+                [$attemptid, \mod_quiz\quiz_attempt::IN_PROGRESS]);
+        }
+    }
+
+    /**
+     * O'qituvchi qulfni ochadi (monitor tugmasi) — TAYMER-PAUZA shu yerda:
+     * qulfda o'tgan soniyalar o'quvchining shaxsiy override'iga (timelimit +
+     * timeclose) qo'shiladi, yadro quiz_update_open_attempts bilan urinishning
+     * timecheckstate'i ham yangilanadi (cron yangi muddatni hurmat qiladi).
+     */
     public static function ruxsat_ber(\stdClass $ex, int $attemptid, int $userid,
                                       int $teacherid): void {
-        self::log_yoz($ex, $attemptid, $userid, 'ruxsat', 'teacher:' . $teacherid);
+        global $DB, $CFG;
+        require_once($CFG->dirroot . '/mod/quiz/locallib.php');
+        $quiz = self::quizobj($ex)->get_quiz();
+
+        // Qulf epizodi qancha davom etdi: oxirgi ruxsatdan keyingi BIRINCHI
+        // qoidabuzarlikdan hozirgacha.
+        $lastrux = (int) $DB->get_field_sql(
+            "SELECT MAX(vaqt) FROM {local_targetzenit_enexam_log}
+              WHERE enexamid = ? AND attemptid = ? AND userid = ? AND turi = 'ruxsat'",
+            [$ex->id, $attemptid, $userid]);
+        [$in, $params] = $DB->get_in_or_equal(self::QOIDABUZ);
+        $epstart = (int) $DB->get_field_sql(
+            "SELECT MIN(vaqt) FROM {local_targetzenit_enexam_log}
+              WHERE enexamid = ? AND attemptid = ? AND userid = ? AND vaqt > ?
+                AND turi $in",
+            array_merge([$ex->id, $attemptid, $userid, $lastrux], $params));
+        $davomiy = $epstart ? max(0, time() - $epstart) : 0;
+
+        if ($davomiy > 0) {
+            $ov = self::override($quiz, $userid);
+            $limit = ($ov && $ov->timelimit !== null)
+                ? (int) $ov->timelimit : (int) $quiz->timelimit;
+            $close = ($ov && $ov->timeclose !== null)
+                ? (int) $ov->timeclose : (int) $quiz->timeclose;
+            $yangi = (object) [
+                'quiz' => (int) $quiz->id,
+                'userid' => $userid,
+                'groupid' => null,
+                'timelimit' => $limit ? $limit + $davomiy : null,
+                'timeclose' => $close ? $close + $davomiy : null,
+            ];
+            if ($ov) {
+                $yangi->id = $ov->id;
+                $DB->update_record('quiz_overrides', $yangi);
+            } else {
+                $DB->insert_record('quiz_overrides', $yangi);
+            }
+        }
+
+        self::log_yoz($ex, $attemptid, $userid, 'ruxsat',
+            'teacher:' . $teacherid . ' pauza:' . $davomiy . 's');
+
+        // Urinishning timecheckstate'i yangi muddatga qayta hisoblanadi
+        // (qulf_boshlandi uni NULL qilgan edi).
+        quiz_update_open_attempts(['quizid' => (int) $quiz->id, 'userid' => $userid]);
     }
 
     /** Nazorat jurnali (faqat INSERT — dalil). */
