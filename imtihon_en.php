@@ -73,7 +73,8 @@ foreach (['en_p_start', 'en_p_resume', 'en_p_parol', 'en_p_parol_err', 'en_p_rul
           'en_p_audio_done', 'en_p_audio_once', 'en_p_flag', 'en_p_words',
           'en_p_choose', 'en_p_tfng_i', 'en_p_gap_i', 'en_p_essay_i',
           'en_p_already', 'en_p_err', 'en_p_min', 'en_p_lock_t', 'en_p_lock',
-          'en_p_lock_wait', 'en_p_lock_go', 'en_p_paste', 'en_p_preview'] as $k) {
+          'en_p_lock_wait', 'en_p_lock_go', 'en_p_paste', 'en_p_preview',
+          'en_p_restart'] as $k) {
     $L[$k] = $t($k);
 }
 $bootjson = json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS);
@@ -294,6 +295,7 @@ input,textarea{font:inherit; color:inherit}
     <input class="parol-in" id="s-parol" type="password" autocomplete="off" hidden>
     <div class="err" id="s-err"></div>
     <button class="btn btn-pri big" id="s-btn"></button>
+    <button class="btn big" id="s-btn2" style="margin-top:8px" hidden></button>
   </div>
 </div>
 
@@ -380,7 +382,8 @@ function startScreen() {
             .map(function(r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>';
 
     var davom = BOOT.holat.attemptid > 0;
-    if (BOOT.holat.finished && !davom) {
+    // O'qituvchi (preview): topshirilganlik to'sig'i yo'q — istalgancha sinaydi.
+    if (BOOT.holat.finished && !davom && !PREVIEW) {
         $('s-btn').textContent = L.en_p_already;
         $('s-btn').disabled = true;
         return;
@@ -388,11 +391,23 @@ function startScreen() {
     if (BOOT.parolkerak && !davom) { $('s-parol').hidden = false;
         $('s-parol').placeholder = L.en_p_parol; }
     $('s-btn').textContent = davom ? L.en_p_resume : L.en_p_start;
+    var yangidan = 0;
+    if (PREVIEW && (davom || BOOT.holat.finished)) {
+        // Sinovni noldan boshlash — eski preview urinish o'chadi.
+        var b2 = $('s-btn2');
+        b2.hidden = false;
+        b2.textContent = '↻ ' + L.en_p_restart;
+        b2.addEventListener('click', function() {
+            yangidan = 1;
+            $('s-btn').click();
+        });
+    }
     $('s-btn').addEventListener('click', function() {
         $('s-btn').disabled = true;
         $('s-err').textContent = '';
         reqFullscreen();
-        post('boshla', {parol: $('s-parol').value || ''}, function(err, j) {
+        post('boshla', {parol: $('s-parol').value || '', yangidan: yangidan},
+            function(err, j) {
             $('s-btn').disabled = false;
             if (err || !j) { $('s-err').textContent = L.en_p_err; return; }
             if (!j.ok) {
@@ -725,7 +740,9 @@ function questionEl(p, q, haveLeft) {
 
 /* «g _ _ _ _ g» naqshi: har yo'q harfga BITTA katakcha, chetki harflar tayyor
    (PDF'dagidek). Javob so'z(lar) bo'lib yig'ilib yadroga yuboriladi. */
-var LBRE = /(?<![A-Za-z])([A-Za-z])((?:\s*_){2,})\s*([A-Za-z])(?![A-Za-z])/g;
+// Yopuvchi harfdan keyin yana pastki chiziq kelsa — bu KEYINGI naqshning bosh
+// harfi (s _ _ _ _ _ _ e _ _ _ s xatosi): unday harf yopuvchi bo'lolmaydi.
+var LBRE = /(?<![A-Za-z])([A-Za-z])((?:\s*_){2,})\s*([A-Za-z])(?![A-Za-z])(?!\s*_)/g;
 function letterGroups(text) {
     var g = [], m;
     LBRE.lastIndex = 0;
@@ -790,6 +807,16 @@ function letterBoxes(q, groups) {
 
 function gapText(q) {
     var groups = letterGroups(q.text);
+    // Naqsh chala bo'lsa (guruhdan tashqari yana _ _ _ qolsa) — harf
+    // kataklariga O'TMAYMIZ: oddiy bitta katak (to'liq so'z teriladi),
+    // aks holda javob chala so'z bo'lib yig'ilib baho yo'qolardi.
+    if (groups.length) {
+        var qoldiq = q.text;
+        for (var gi = groups.length - 1; gi >= 0; gi--) {
+            qoldiq = qoldiq.slice(0, groups[gi].start) + qoldiq.slice(groups[gi].end);
+        }
+        if (/_{2,}|_(\s*_){1,}/.test(qoldiq)) { groups = []; }
+    }
     if (groups.length) {
         return letterBoxes(q, groups);
     }

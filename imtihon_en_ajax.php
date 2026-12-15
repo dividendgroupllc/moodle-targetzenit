@@ -54,7 +54,8 @@ try {
                 break;
             }
             echo json_encode(imtihon_en::boshla($ex, $men,
-                (string) optional_param('parol', '', PARAM_RAW_TRIMMED)));
+                (string) optional_param('parol', '', PARAM_RAW_TRIMMED),
+                (bool) optional_param('yangidan', 0, PARAM_INT)));
             break;
 
         case 'holat':

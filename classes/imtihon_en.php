@@ -200,6 +200,29 @@ class imtihon_en {
                     $xatolar[] = [$r, 'gap_javob', $matn];
                     continue;
                 }
+                // Harf-katak naqshi (g _ _ _ g) tekshiruvi: chala/nomos naqsh
+                // yaratishdan OLDIN ogohlantiriladi (savol baribir qo'shiladi —
+                // pleyer bunday holda oddiy katakka tushadi).
+                $re = '/(?<![A-Za-z])([A-Za-z])((?:\s*_){2,})\s*([A-Za-z])(?![A-Za-z])(?!\s*_)/';
+                if (preg_match_all($re, $matn, $mm, PREG_SET_ORDER)) {
+                    $qoldiq = preg_replace($re, '', $matn);
+                    $sozlar = preg_split('/\s+/', (string) $variantlar[0], -1,
+                        PREG_SPLIT_NO_EMPTY);
+                    $mos = !preg_match('/_(\s*_)+/', (string) $qoldiq)
+                        && count($mm) === count($sozlar);
+                    if ($mos) {
+                        foreach ($mm as $i => $g) {
+                            $blank = substr_count($g[2], '_');
+                            if ($blank + 2 !== \core_text::strlen($sozlar[$i])) {
+                                $mos = false;
+                                break;
+                            }
+                        }
+                    }
+                    if (!$mos) {
+                        $xatolar[] = [$r, 'harf', \core_text::substr($matn, 0, 60)];
+                    }
+                }
                 $parts[$part]['questions'][] = ['w' => 'gap', 'text' => $matn,
                     'javob' => $variantlar, 'ball' => $ball];
 
@@ -630,26 +653,38 @@ class imtihon_en {
      * Urinish boshlaydi (yoki davom etayotganini qaytaradi).
      * Tekshiruvlar: oyna ochiq, parol, 1 urinish, modul ko'rinadi.
      */
-    public static function boshla(\stdClass $ex, int $userid, string $parol): array {
+    public static function boshla(\stdClass $ex, int $userid, string $parol,
+                                  bool $yangidan = false): array {
         global $CFG;
         require_once($CFG->dirroot . '/mod/quiz/locallib.php');
 
         $quizobj = self::quizobj($ex);
         $quiz = $quizobj->get_quiz();
         $now = time();
-        if ($quiz->timeopen && $now < $quiz->timeopen) {
-            return ['ok' => false, 'kod' => 'erta', 'timeopen' => (int) $quiz->timeopen];
-        }
-        if ($quiz->timeclose && $now > $quiz->timeclose) {
-            return ['ok' => false, 'kod' => 'kech'];
+
+        // O'QITUVCHI (preview) uchun CHEGARA YO'Q: vaqt oynasi, parol, urinish
+        // soni tekshirilmaydi — imtihondan oldin bemalol sinab ko'radi.
+        $teacher = has_capability('mod/quiz:preview', $quizobj->get_context(), $userid);
+
+        if (!$teacher) {
+            if ($quiz->timeopen && $now < $quiz->timeopen) {
+                return ['ok' => false, 'kod' => 'erta', 'timeopen' => (int) $quiz->timeopen];
+            }
+            if ($quiz->timeclose && $now > $quiz->timeclose) {
+                return ['ok' => false, 'kod' => 'kech'];
+            }
         }
 
         $config = self::config($ex);
         $kerakparol = (string) ($config['sozlama']['parol'] ?? '');
-        $teacher = has_capability('mod/quiz:preview', $quizobj->get_context(), $userid);
         if ($kerakparol !== '' && !$teacher
                 && !hash_equals($kerakparol, trim($parol))) {
             return ['ok' => false, 'kod' => 'parol'];
+        }
+
+        // «Yangidan» (faqat preview): eski sinov urinishlari o'chib, toza boshlanadi.
+        if ($teacher && $yangidan) {
+            quiz_delete_previews($quiz, $userid);
         }
 
         $attempts = quiz_get_user_attempts($quiz->id, $userid, 'all', true);
