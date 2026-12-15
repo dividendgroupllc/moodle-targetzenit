@@ -20,7 +20,11 @@ $cmid = required_param('cmid', PARAM_INT);
 $cm = get_coursemodule_from_id('quiz', $cmid, 0, false, MUST_EXIST);
 require_login($cm->course, false, $cm);
 $modcontext = context_module::instance($cm->id);
-require_capability('mod/quiz:attempt', $modcontext);
+// O'quvchi (attempt) YOKI o'qituvchi (preview — o'zi sinab ko'radi; yadro
+// buni preview-urinish qilib ochadi, natijalarga aralashmaydi).
+if (!has_capability('mod/quiz:preview', $modcontext)) {
+    require_capability('mod/quiz:attempt', $modcontext);
+}
 
 $ex = imtihon_en::by_cmid($cmid);
 if (!$ex || $ex->holat !== 'tayyor') {
@@ -54,6 +58,9 @@ $boot = [
     'config' => $config,
     'holat' => $holat,
     'jamisavol' => $jamisavol,
+    // O'qituvchi (preview): qulf unga qo'llanmaydi — o'zi sinab ko'rayotganda
+    // chiqib-kirib tekshira olsin.
+    'preview' => has_capability('mod/quiz:preview', $modcontext),
 ];
 
 $L = [];
@@ -65,7 +72,8 @@ foreach (['en_p_start', 'en_p_resume', 'en_p_parol', 'en_p_parol_err', 'en_p_rul
           'en_p_fs', 'en_p_timeup', 'en_p_audio_play', 'en_p_audio_resume',
           'en_p_audio_done', 'en_p_audio_once', 'en_p_flag', 'en_p_words',
           'en_p_choose', 'en_p_tfng_i', 'en_p_gap_i', 'en_p_essay_i',
-          'en_p_already', 'en_p_err', 'en_p_min'] as $k) {
+          'en_p_already', 'en_p_err', 'en_p_min', 'en_p_lock_t', 'en_p_lock',
+          'en_p_lock_wait', 'en_p_lock_go', 'en_p_paste', 'en_p_preview'] as $k) {
     $L[$k] = $t($k);
 }
 $bootjson = json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS);
@@ -159,6 +167,14 @@ input,textarea{font:inherit; color:inherit}
 .gap-in{border:none; border-bottom:2px solid var(--acc); background:var(--accsoft);
   border-radius:6px 6px 0 0; padding:3px 10px; min-width:150px; font-size:15px}
 .gap-in:focus{outline:none; background:#dbe6fb}
+/* Matn ichiga joylashgan javob kataklari (IELTS completion ko'rinishi) */
+.tz-sheet{white-space:pre-wrap; font-size:16px; line-height:2.1; padding:20px 24px}
+.gap-wrap{display:inline-flex; align-items:center; gap:0; margin:0 3px;
+  vertical-align:baseline}
+.gap-n{background:var(--acc); color:#fff; font-size:11px; font-weight:700;
+  border-radius:6px 0 0 6px; padding:5px 7px; line-height:1}
+.gap-wrap .gap-in{border-radius:0 6px 0 0; min-width:130px; width:150px}
+.gap-wrap.cur .gap-n{background:#16a34a}
 .essay-ta{width:100%; min-height:46vh; border:1px solid var(--line); border-radius:12px;
   padding:14px 16px; font-size:15px; line-height:1.7; resize:vertical}
 .essay-ta:focus{outline:2px solid var(--accsoft); border-color:var(--acc)}
@@ -219,6 +235,18 @@ input,textarea{font:inherit; color:inherit}
 .big{width:100%; padding:13px; font-size:16px; border-radius:11px}
 .overlay{position:fixed; inset:0; background:rgba(16,22,34,.93); z-index:90;
   display:none; align-items:center; justify-content:center; color:#fff; text-align:center}
+.ov-lock{z-index:95; background:rgba(60,10,10,.96)}
+.lock-ic{font-size:46px; margin-bottom:10px}
+.lk-wait{color:#fca5a5!important; font-weight:600; animation:puls 1.6s infinite}
+/* Harf kataklari: g _ _ _ g — har harfga bitta katak, chetlari tayyor */
+.lb{display:inline-flex; gap:3px; align-items:center; margin:2px 4px;
+  vertical-align:middle}
+.lb-t,.lb-in{width:28px; height:34px; border-radius:7px; font-size:15px;
+  display:inline-flex; align-items:center; justify-content:center}
+.lb-t{background:var(--accsoft); color:var(--acc); font-weight:700}
+.lb-in{border:1.5px solid var(--line); text-align:center; padding:0;
+  text-transform:lowercase}
+.lb-in:focus{outline:none; border-color:var(--acc); background:var(--accsoft)}
 .overlay .in{max-width:420px; padding:24px}
 .overlay h2{margin-bottom:10px}
 .overlay p{color:#aeb8cc; margin-bottom:22px}
@@ -276,6 +304,15 @@ input,textarea{font:inherit; color:inherit}
   </div>
 </div>
 
+<div class="overlay ov-lock" id="lock-overlay">
+  <div class="in">
+    <div class="lock-ic">🔒</div>
+    <h2 id="lk-t"></h2><p id="lk-p"></p>
+    <p class="lk-wait" id="lk-wait"></p>
+    <button class="btn btn-pri big" id="lk-btn" hidden></button>
+  </div>
+</div>
+
 <div class="modal" id="submit-modal">
   <div class="in">
     <h3 id="m-t"></h3><p id="m-p"></p>
@@ -301,6 +338,8 @@ var flags = {};          // slot -> belgilangan (faqat shu brauzerda)
 var attemptid = 0, deadline = 0, skew = 0;   // skew = server - client
 var curPart = 0, finished = false, saveTimer = null, saving = false;
 var audioStart = 0, audioDone = false;
+var PREVIEW = !!BOOT.preview;
+var locked = false, lockPoll = null, lastViol = 0, startQulf = false;
 
 var $ = function(id) { return document.getElementById(id); };
 function el(tag, cls, html) {
@@ -372,6 +411,7 @@ function startScreen() {
                     answers = h.answers || {};
                     audioStart = h.audiostart || 0;
                     skew = h.now - Math.round(Date.now() / 1000);
+                    startQulf = !!h.qulf;   // yangilash qulfni chetlab o'tmasin
                 }
                 examStart();
             });
@@ -387,6 +427,14 @@ function examStart() {
     $('app').hidden = false;
     $('h-name').textContent = BOOT.name;
     $('h-student').textContent = BOOT.student;
+    if (PREVIEW) {
+        // O'qituvchi bilib tursin: qulf UNGA ishlamaydi (o'quvchiga ishlaydi).
+        var pb = el('div', '', esc(L.en_p_preview));
+        pb.style.cssText = 'position:fixed;top:60px;left:50%;transform:translateX(-50%);'
+            + 'background:#fef3c7;color:#92400e;border:1px solid #fcd34d;z-index:40;'
+            + 'padding:5px 14px;border-radius:999px;font-size:12px;font-weight:700';
+        document.body.appendChild(pb);
+    }
     $('btn-submit').textContent = L.en_p_submit;
     $('btn-submit').addEventListener('click', submitAsk);
     buildFooter();
@@ -395,6 +443,45 @@ function examStart() {
     tick();
     saveTimer = setInterval(flush, 4000);
     guards();
+    if (startQulf && !PREVIEW) { lock(); }
+}
+
+/* =================== QULF (qoidabuzarlikda) ===================
+   Chiqish = qulf. Ochish FAQAT o'qituvchi monitoridan («Ruxsat»).
+   Holat serverda — yangilash/qayta kirish chetlab o'tolmaydi. */
+function lock() {
+    if (locked || finished) { return; }
+    locked = true;
+    $('lk-t').textContent = L.en_p_lock_t;
+    $('lk-p').textContent = L.en_p_lock;
+    $('lk-wait').textContent = L.en_p_lock_wait;
+    $('lk-btn').hidden = true;
+    $('lock-overlay').style.display = 'flex';
+    if (lockPoll) { clearInterval(lockPoll); }
+    lockPoll = setInterval(function() {
+        post('qulfmi', {attempt: attemptid}, function(err, j) {
+            if (err || !j || !j.ok || j.qulf) { return; }
+            clearInterval(lockPoll);
+            $('lk-wait').textContent = '';
+            var b = $('lk-btn');
+            b.textContent = L.en_p_lock_go;
+            b.hidden = false;
+        });
+    }, 4000);
+}
+$('lk-btn').addEventListener('click', function() {
+    locked = false;
+    $('lock-overlay').style.display = 'none';
+    reqFullscreen();
+});
+
+function violation(turi) {
+    if (finished) { return; }
+    var now2 = Date.now();
+    if (now2 - lastViol < 1500) { return; }   // fsexit+blur bitta imo-ishora
+    lastViol = now2;
+    post('log', {attempt: attemptid, turi: turi}, function() {});
+    if (!PREVIEW) { lock(); }
 }
 
 function now() { return Math.round(Date.now() / 1000) + skew; }
@@ -418,8 +505,12 @@ function showPart(pi) {
     main.innerHTML = '';
     main.classList.remove('single');
 
+    // Matn ichiga joylashgan kataklar rejimi: passage chapda alohida
+    // ko'rsatilmaydi — u javob kataklari bilan birga asosiy panelda chiziladi.
+    var emb = embMap(p);
+
     var left = null;
-    if (p.type === 'reading' && p.passage) {
+    if (p.type === 'reading' && p.passage && !emb) {
         left = el('div', 'pane pane-l');
         left.appendChild(el('div', 'part-title', esc(p.title)));
         var pg = el('div', 'passage');
@@ -446,7 +537,7 @@ function showPart(pi) {
         main.classList.add('single');
         right.appendChild(el('div', 'part-title', esc(p.title)));
     }
-    renderQuestions(p, right, !!left);
+    renderQuestions(p, right, !!left, emb);
 
     if (left) {
         main.appendChild(left);
@@ -468,15 +559,75 @@ function realQs(p) {
     return p.questions.filter(function(q) { return q.w !== 'info'; });
 }
 
-function renderQuestions(p, box, haveLeft) {
+/* MATN ichidagi (1) ____ belgilari: n-belgi partdagi n-GAP savoliga mos.
+   Topilsa javob kataklari IELTS'dagidek MATNNING O'ZIDA ochiladi —
+   alohida savol kartalari chizilmaydi, bola chalg'imaydi. */
+var GAPRE = /\((\d+)\)\s*_{2,}/g;
+function embMap(p) {
+    if (!p.passage) { return null; }
+    var gaps = p.questions.filter(function(q) { return q.w === 'gap'; });
+    var map = {}, slots = {};
+    var found = false;
+    p.passage.replace(GAPRE, function(m0, n) {
+        var q = gaps[+n - 1];
+        if (q) { map[+n] = q; slots[q.slot] = true; found = true; }
+        return m0;
+    });
+    return found ? {map: map, slots: slots} : null;
+}
+
+/* Oqib boruvchi matn + ichida raqamli javob kataklari (IELTS summary/note
+   completion ko'rinishi). */
+function sheetEl(p, emb) {
+    var card = el('div', 'q tz-sheet');
+    var parts2 = p.passage.split(GAPRE);
+    // split natijasi: [matn, raqam, matn, raqam, ...]
+    for (var i = 0; i < parts2.length; i++) {
+        if (i % 2 === 0) {
+            card.appendChild(document.createTextNode(parts2[i]));
+            continue;
+        }
+        var q = emb.map[+parts2[i]];
+        if (!q) {
+            card.appendChild(document.createTextNode('(' + parts2[i] + ') ____'));
+            continue;
+        }
+        (function(q) {
+            var wrap = el('span', 'gap-wrap');
+            wrap.id = 'q-' + q.slot;
+            wrap.appendChild(el('span', 'gap-n', q.slot));
+            var inp = document.createElement('input');
+            inp.className = 'gap-in';
+            inp.autocomplete = 'off';
+            inp.value = answers[q.slot] || '';
+            inp.addEventListener('input', function() { setAns(q.slot, inp.value); });
+            inp.addEventListener('focus', function() { markCur(q.slot); });
+            wrap.appendChild(inp);
+            card.appendChild(wrap);
+        })(q);
+    }
+    return card;
+}
+
+function renderQuestions(p, box, haveLeft, emb) {
     // INSTR qatorlari bo'lsa — ko'rsatmalarni o'qituvchi yozgan, avtomatik
     // guruh yorlig'i chizilmaydi (ikki banner ustma-ust tushmasin).
     var hasInfo = p.questions.some(function(q) { return q.w === 'info'; });
     var lastw = null;
+    var sheetDone = false;
     p.questions.forEach(function(q) {
         if (q.w === 'info') {
             box.appendChild(el('div', 'grp-i',
                 esc(q.text).replace(/\n/g, '<br>')));
+            return;
+        }
+        // Matnga joylashgan gap: alohida karta chizilmaydi — birinchisida
+        // butun matn-varaq (sheet) qo'yiladi, kataklar uning ichida.
+        if (emb && emb.slots[q.slot]) {
+            if (!sheetDone) {
+                box.appendChild(sheetEl(p, emb));
+                sheetDone = true;
+            }
             return;
         }
         if (!hasInfo && q.w !== lastw) {
@@ -548,6 +699,13 @@ function questionEl(p, q, haveLeft) {
         var ta = el('textarea', 'essay-ta');
         ta.value = answers[q.slot] || '';
         ta.spellcheck = false;   // IELTS'dagidek: imlo tekshiruvi yo'q
+        // Paste YO'Q: oldindan tayyorlab olingan/AI matnini tashlab bo'lmasin.
+        ta.addEventListener('paste', function(e) {
+            e.preventDefault();
+            post('log', {attempt: attemptid, turi: 'paste'}, function() {});
+            $('save-ind').textContent = L.en_p_paste;
+            $('save-ind').className = 'save-ind err';
+        });
         var wc = el('div', 'wc');
         var updWc = function() {
             var n = (ta.value.trim().match(/\S+/g) || []).length;
@@ -565,7 +723,76 @@ function questionEl(p, q, haveLeft) {
     return card;
 }
 
+/* «g _ _ _ _ g» naqshi: har yo'q harfga BITTA katakcha, chetki harflar tayyor
+   (PDF'dagidek). Javob so'z(lar) bo'lib yig'ilib yadroga yuboriladi. */
+var LBRE = /(?<![A-Za-z])([A-Za-z])((?:\s*_){2,})\s*([A-Za-z])(?![A-Za-z])/g;
+function letterGroups(text) {
+    var g = [], m;
+    LBRE.lastIndex = 0;
+    while ((m = LBRE.exec(text))) {
+        g.push({start: m.index, end: LBRE.lastIndex, first: m[1], last: m[3],
+                n: (m[2].match(/_/g) || []).length});
+    }
+    return g;
+}
+
+function letterBoxes(q, groups) {
+    var frag = document.createDocumentFragment();
+    var saved = String(answers[q.slot] || '').split(/\s+/);
+    var allboxes = [];
+    var compose = function() {
+        var bosh = true;
+        var words = groups.map(function(g) {
+            var mid = g.boxes.map(function(b) {
+                if (b.value) { bosh = false; }
+                return b.value ? b.value.toLowerCase() : '_';
+            }).join('');
+            return g.first.toLowerCase() + mid + g.last.toLowerCase();
+        });
+        setAns(q.slot, bosh ? '' : words.join(' '));
+    };
+    var pos = 0;
+    groups.forEach(function(g, gi) {
+        frag.appendChild(document.createTextNode(q.text.slice(pos, g.start)));
+        pos = g.end;
+        var wrap = el('span', 'lb');
+        wrap.appendChild(el('span', 'lb-t', esc(g.first)));
+        g.boxes = [];
+        var word = saved[gi] || '';
+        for (var i = 0; i < g.n; i++) {
+            var inp = document.createElement('input');
+            inp.className = 'lb-in';
+            inp.maxLength = 1;
+            inp.autocomplete = 'off';
+            var ch = word.charAt(i + 1);
+            if (ch && ch !== '_') { inp.value = ch; }
+            g.boxes.push(inp);
+            allboxes.push(inp);
+            wrap.appendChild(inp);
+        }
+        wrap.appendChild(el('span', 'lb-t', esc(g.last)));
+        frag.appendChild(wrap);
+    });
+    frag.appendChild(document.createTextNode(q.text.slice(pos)));
+    allboxes.forEach(function(b, i) {
+        b.addEventListener('input', function() {
+            compose();
+            if (b.value && allboxes[i + 1]) { allboxes[i + 1].focus(); }
+        });
+        b.addEventListener('keydown', function(e) {
+            if (e.key === 'Backspace' && !b.value && allboxes[i - 1]) {
+                allboxes[i - 1].focus();
+            }
+        });
+    });
+    return frag;
+}
+
 function gapText(q) {
+    var groups = letterGroups(q.text);
+    if (groups.length) {
+        return letterBoxes(q, groups);
+    }
     // ___ o'rniga input; topilmasa — matn + oxirida input.
     var frag = document.createDocumentFragment();
     var m = q.text.match(/_{2,}/);
@@ -625,6 +852,7 @@ function flush(cb) {
                 });
                 $('save-ind').textContent = L.en_p_saveerr;
                 $('save-ind').className = 'save-ind err';
+                if (j && j.kod === 'qulf') { lock(); }
             } else {
                 $('save-ind').textContent = Object.keys(dirty).length
                     ? L.en_p_saving : L.en_p_saved;
@@ -821,8 +1049,12 @@ function guards() {
     document.addEventListener('fullscreenchange', function() {
         if (finished) { return; }
         if (!document.fullscreenElement) {
-            $('fs-overlay').style.display = 'flex';
-            post('log', {attempt: attemptid, turi: 'fsexit'}, function() {});
+            if (PREVIEW) {
+                $('fs-overlay').style.display = 'flex';
+                post('log', {attempt: attemptid, turi: 'fsexit'}, function() {});
+            } else {
+                violation('fsexit');
+            }
         } else {
             $('fs-overlay').style.display = 'none';
             post('log', {attempt: attemptid, turi: 'fsenter'}, function() {});
@@ -830,9 +1062,41 @@ function guards() {
     });
     document.addEventListener('visibilitychange', function() {
         if (finished) { return; }
-        post('log', {attempt: attemptid,
-            turi: document.hidden ? 'blur' : 'focus'}, function() {});
+        if (document.hidden) {
+            violation('blur');
+        } else {
+            post('log', {attempt: attemptid, turi: 'focus'}, function() {});
+        }
     });
+    // Oyna fokusi yo'qoldi — tab ko'rinib tursa ham (yonma-yon oyna,
+    // brauzerning AI yon paneli) bu chiqish hisoblanadi.
+    window.addEventListener('blur', function() {
+        if (finished || locked) { return; }
+        violation('blur');
+    });
+    // Kontekst-menyu yopiq («Search with AI / Copilot» yo'llari).
+    document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+    // SAHIFA ICHIGA SUQILUVCHI kengaytma qo'riqchisi: quiz-helper /
+    // tarjimon kabi AI-kengaytmalar fokusni yo'qotmasdan sahifaning O'ZIGA
+    // element qo'shadi. Begona element = QULF (element nomi log'da —
+    // beozor chiqsa o'qituvchi ko'rib «Ruxsat» beradi).
+    var extLog = {};
+    new MutationObserver(function(muts) {
+        if (finished) { return; }
+        muts.forEach(function(m) {
+            Array.prototype.forEach.call(m.addedNodes || [], function(n) {
+                if (n.nodeType !== 1) { return; }
+                var info = (n.tagName || '?')
+                    + (n.id ? '#' + n.id : '')
+                    + ('.' + String(n.className || '').slice(0, 40));
+                if (extLog[info]) { return; }   // bir xil belgini qayta yozmaymiz
+                extLog[info] = 1;
+                post('log', {attempt: attemptid, turi: 'ext', info: info},
+                    function() {});
+                if (!PREVIEW) { lock(); }
+            });
+        });
+    }).observe(document.body, {childList: true});
     window.addEventListener('beforeunload', function() {
         // oxirgi o'zgarishlar yo'qolmasin
         var keys = Object.keys(dirty);

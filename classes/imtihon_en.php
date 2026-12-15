@@ -583,6 +583,7 @@ class imtihon_en {
         $out['attemptid'] = (int) $joriy->id;
         $out['deadline'] = self::muddat($quiz, (int) $joriy->timestart);
         $out['answers'] = self::javoblar_oqi($attemptobj, $ex);
+        $out['qulf'] = self::qulfmi($ex, (int) $joriy->id, $userid);
         $out['audiostart'] = (int) $DB->get_field_sql(
             'SELECT MIN(vaqt) FROM {local_targetzenit_enexam_log}
               WHERE enexamid = ? AND userid = ? AND attemptid = ? AND turi = ?',
@@ -677,13 +678,17 @@ class imtihon_en {
      * gap/essay uchun matn. Yadro question engine'iga simulated postdata bilan.
      */
     public static function saqla(\stdClass $ex, int $attemptid, int $userid,
-                                 array $javoblar): array {
+                                 array $javoblar, bool $qulftekshir = true): array {
         $attemptobj = \mod_quiz\quiz_attempt::create($attemptid);
         if ((int) $attemptobj->get_userid() !== $userid) {
             return ['ok' => false, 'kod' => 'begona'];
         }
         if ($attemptobj->get_state() !== \mod_quiz\quiz_attempt::IN_PROGRESS) {
             return ['ok' => false, 'kod' => 'yopiq'];
+        }
+        // Qulflangan holatda yozish YO'Q — konsol orqali ham (preview bundan ozod).
+        if ($qulftekshir && self::qulfmi($ex, $attemptid, $userid)) {
+            return ['ok' => false, 'kod' => 'qulf'];
         }
 
         // Widget xaritasi (slot -> w) — essay answerformat talab qiladi.
@@ -743,6 +748,33 @@ class imtihon_en {
         return ['ok' => true];
     }
 
+    /** Qoidabuzarlik turlari — bulardan keyin imtihon QULFLANADI.
+     *  ext = sahifaga suqilgan begona element (AI-kengaytma/tarjimon):
+     *  element nomi log'da — beozor bo'lsa o'qituvchi ko'rib ruxsat beradi. */
+    const QOIDABUZ = ['fsexit', 'blur', 'ext'];
+
+    /**
+     * Urinish qulflanganmi: oxirgi hodisa qoidabuzarlik bo'lsa — ha.
+     * O'qituvchi «ruxsat» bergach (ruxsat hodisasi) qulf ochiladi. Holat
+     * SERVERDA — sahifani yangilash/qayta kirish chetlab o'tolmaydi.
+     */
+    public static function qulfmi(\stdClass $ex, int $attemptid, int $userid): bool {
+        global $DB;
+        $oxirgi = $DB->get_records_sql(
+            "SELECT id, turi FROM {local_targetzenit_enexam_log}
+              WHERE enexamid = ? AND attemptid = ? AND userid = ?
+                AND turi IN ('fsexit', 'blur', 'ext', 'ruxsat')
+           ORDER BY id DESC", [$ex->id, $attemptid, $userid], 0, 1);
+        $r = $oxirgi ? reset($oxirgi) : null;
+        return $r && $r->turi !== 'ruxsat';
+    }
+
+    /** O'qituvchi qulfni ochadi (monitor tugmasi). */
+    public static function ruxsat_ber(\stdClass $ex, int $attemptid, int $userid,
+                                      int $teacherid): void {
+        self::log_yoz($ex, $attemptid, $userid, 'ruxsat', 'teacher:' . $teacherid);
+    }
+
     /** Nazorat jurnali (faqat INSERT — dalil). */
     public static function log_yoz(\stdClass $ex, int $attemptid, int $userid,
                                    string $turi, string $info): void {
@@ -793,7 +825,7 @@ class imtihon_en {
         $buz = $DB->get_records_sql(
             "SELECT userid, COUNT(1) AS soni, MAX(vaqt) AS oxirgi
                FROM {local_targetzenit_enexam_log}
-              WHERE enexamid = ? AND turi IN ('blur', 'fsexit')
+              WHERE enexamid = ? AND turi IN ('blur', 'fsexit', 'ext', 'paste')
            GROUP BY userid", [$ex->id]);
 
         $rows = [];
@@ -803,6 +835,8 @@ class imtihon_en {
             $javoblangan = 0;
             $ball = null;
             $timemod = 0;
+            $qulf = false;
+            $attemptid = 0;
             foreach ($attempts as $a) {
                 $timemod = max($timemod, (int) $a->timemodified);
                 if ($a->state === \mod_quiz\quiz_attempt::FINISHED) {
@@ -811,6 +845,8 @@ class imtihon_en {
                 } else if ($a->state === \mod_quiz\quiz_attempt::IN_PROGRESS
                         && $holat !== 'topshirdi') {
                     $holat = 'ishlamoqda';
+                    $attemptid = (int) $a->id;
+                    $qulf = self::qulfmi($ex, (int) $a->id, (int) $u->id);
                     try {
                         $ao = \mod_quiz\quiz_attempt::create((int) $a->id);
                         foreach ($ao->get_slots() as $s) {
@@ -833,6 +869,8 @@ class imtihon_en {
                 'ball' => $ball,
                 'buzilish' => isset($buz[$u->id]) ? (int) $buz[$u->id]->soni : 0,
                 'oxirgi' => max($timemod, isset($buz[$u->id]) ? (int) $buz[$u->id]->oxirgi : 0),
+                'qulf' => $qulf,
+                'attemptid' => $attemptid,
             ];
         }
         return $rows;

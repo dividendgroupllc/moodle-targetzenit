@@ -31,9 +31,11 @@ require_login($cm->course, false, $cm);
 $modcontext = context_module::instance($cm->id);
 $men = (int) $USER->id;
 
-if ($action === 'kuzat') {
+$preview = has_capability('mod/quiz:preview', $modcontext);
+if ($action === 'kuzat' || $action === 'ruxsat') {
     require_capability('mod/quiz:viewreports', $modcontext);
-} else {
+} else if (!$preview) {
+    // O'quvchi (attempt) yoki o'qituvchi (preview) — pleyerdagidek.
     require_capability('mod/quiz:attempt', $modcontext);
 }
 
@@ -68,7 +70,20 @@ try {
                 break;
             }
             echo json_encode(imtihon_en::saqla($ex,
-                required_param('attempt', PARAM_INT), $men, $javoblar));
+                required_param('attempt', PARAM_INT), $men, $javoblar, !$preview));
+            break;
+
+        case 'qulfmi':
+            // Qulf holati — o'quvchi pleyeri so'rab turadi (ochilishni kutish).
+            echo json_encode(['ok' => true, 'qulf' => $preview ? false
+                : imtihon_en::qulfmi($ex, required_param('attempt', PARAM_INT), $men)]);
+            break;
+
+        case 'ruxsat':
+            // O'qituvchi monitordan qulfni ochadi.
+            imtihon_en::ruxsat_ber($ex, required_param('attempt', PARAM_INT),
+                required_param('userid', PARAM_INT), $men);
+            echo json_encode(['ok' => true]);
             break;
 
         case 'topshir':
@@ -85,14 +100,17 @@ try {
             break;
 
         case 'log':
-            // Nazorat hodisasi: blur | focus | fsexit | fsenter — faqat shu
-            // ro'yxat (o'quvchi istalgan narsani yoza olmasin).
+            // Nazorat hodisasi: blur | focus | fsexit | fsenter | paste — faqat
+            // shu ro'yxat (o'quvchi istalgan narsani yoza olmasin). Qoidabuzarlik
+            // (blur/fsexit) imtihonni QULFLAYDI — preview bundan ozod.
             $turi = (string) optional_param('turi', '', PARAM_ALPHA);
-            if (in_array($turi, ['blur', 'focus', 'fsexit', 'fsenter'], true)) {
+            $qulf = false;
+            if (in_array($turi, ['blur', 'focus', 'fsexit', 'fsenter', 'paste', 'ext'], true)) {
                 imtihon_en::log_yoz($ex, optional_param('attempt', 0, PARAM_INT),
                     $men, $turi, (string) optional_param('info', '', PARAM_TEXT));
+                $qulf = !$preview && in_array($turi, imtihon_en::QOIDABUZ, true);
             }
-            echo json_encode(['ok' => true]);
+            echo json_encode(['ok' => true, 'qulf' => $qulf]);
             break;
 
         case 'kuzat':

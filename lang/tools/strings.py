@@ -3791,6 +3791,7 @@ S = {
     'en_w_f_gap': ('gap question, answer = word(s); variants with /', "bo'sh joyli savol, javob = so'z(lar); variantlar / bilan", 'вопрос с пропуском, ответ = слово; варианты через /'),
     'en_w_f_essay': ('writing task; answer column = min words, mark column = points', "writing topshirig'i; javob ustuni = min so'z, ball ustuni = ball", 'задание writing; столбец ответа = мин. слов, столбец баллов = баллы'),
     'en_w_f_note': ('Case does not matter. An empty mark = 1 point. The order of questions is kept exactly as in the file.', "Katta-kichik harf farqi yo'q. Bo'sh ball = 1. Savollar tartibi fayldagidek saqlanadi.", 'Регистр не важен. Пустой балл = 1. Порядок вопросов сохраняется как в файле.'),
+    'en_w_f_marker': ('write (1) ______ inside MATN and the answer box opens right there in the text (IELTS completion); (1) = the 1st GAP row of that part', "MATN ichiga (1) ______ yozsangiz, javob katagi matnning o'sha joyida ochiladi (IELTS completion); (1) = shu partning 1-GAP qatori", 'напишите (1) ______ внутри MATN — поле ответа откроется прямо в тексте (IELTS completion); (1) = 1-я строка GAP этой части'),
     'en_w_err_kurs': ('Choose a group.', 'Guruhni tanlang.', 'Выберите группу.'),
     'en_w_err_fayl': ('Upload the .xlsx file.', '.xlsx faylni yuklang.', 'Загрузите файл .xlsx.'),
     'en_w_err_bosh': ('The file could not be read:', "Fayl o'qilmadi:", 'Файл не прочитан:'),
@@ -3842,6 +3843,8 @@ S = {
     'en_k_ishlamoqda': ('working', 'ishlamoqda', 'работает'),
     'en_k_topshirdi': ('submitted', 'topshirdi', 'сдал'),
     'en_k_yangilandi': ('Updated:', 'Yangilandi:', 'Обновлено:'),
+    'en_k_qulf': ('LOCKED', 'QULFLANGAN', 'ЗАБЛОКИРОВАН'),
+    'en_k_ruxsat': ('Allow to continue', 'Davom etishga ruxsat', 'Разрешить продолжить'),
 
     # O'quvchi pleyeri (imtihon_en.php)
     'en_p_start': ('Start the exam', 'Imtihonni boshlash', 'Начать экзамен'),
@@ -3884,6 +3887,12 @@ S = {
     'en_p_essay_i': ('Write your answer in the box.', 'Javobingizni maydonga yozing.', 'Напишите свой ответ в поле.'),
     'en_p_already': ('You have already submitted this exam.', 'Siz bu imtihonni allaqachon topshirgansiz.', 'Вы уже сдали этот экзамен.'),
     'en_p_err': ('Error. Try again.', 'Xatolik. Qayta urinib ko\'ring.', 'Ошибка. Попробуйте ещё раз.'),
+    'en_p_preview': ('TEACHER PREVIEW — the security lock is off for you; students get locked', "O'QITUVCHI PREVIEW — nazorat qulfi sizga ishlamaydi; o'quvchini qulflaydi", 'ПРЕВЬЮ УЧИТЕЛЯ — блокировка на вас не действует; учеников блокирует'),
+    'en_p_lock_t': ('Exam locked', 'Imtihon qulflandi', 'Экзамен заблокирован'),
+    'en_p_lock': ('You left the exam screen. This has been recorded. Raise your hand — only the invigilator can unlock the exam.', "Imtihon ekranidan chiqdingiz. Bu qayd etildi. Qo'l ko'taring — imtihonni faqat nazoratchi ochadi.", 'Вы покинули экран экзамена. Это зафиксировано. Поднимите руку — разблокировать экзамен может только наблюдатель.'),
+    'en_p_lock_wait': ('Waiting for the invigilator…', 'Nazoratchi kutilmoqda…', 'Ожидание наблюдателя…'),
+    'en_p_lock_go': ('Continue (full screen)', "Davom etish (to'liq ekran)", 'Продолжить (полный экран)'),
+    'en_p_paste': ('Pasting is not allowed here', 'Bu yerga matn tashlash (paste) taqiqlangan', 'Вставка текста здесь запрещена'),
 
     # O'quvchi portali tugmasi
     'en_o_kirish': ('Enter the exam', 'Imtihonga kirish', 'Войти на экзамен'),

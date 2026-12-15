@@ -41,10 +41,16 @@ $rows = [
         'sixteenth / 16th', 1],
 
     ['PART', 'Part 3 · Listening', 'listening', '', '', '', '', ''],
+    ['INSTR', 'Listen and complete the booking form. Write ONE word or a number '
+        . 'in each box.', '', '', '', '', '', ''],
+    // MATN ichidagi (1) ______ belgisi: javob katagi matnning O'SHA joyida
+    // ochiladi (IELTS form-completion). (1) = partdagi 1-GAP qatori.
+    ['MATN', "HOTEL BOOKING FORM\n\nMeeting time: (1) ______ o'clock\n"
+        . "Phone number: (2) ______", '', '', '', '', '', ''],
+    ['GAP', 'Meeting time', '', '', '', '', '9 / nine', 1],
+    ['GAP', 'Phone number', '', '', '', '', '745123', 1],
     ['TEST', 'Where does the conversation take place?', 'at a hotel', 'at a school',
         'at a shop', 'at a station', 'A', 1],
-    ['GAP', 'The meeting starts at ___ o\'clock.', '', '', '', '', '9 / nine', 1],
-    ['GAP', 'Phone number: ___', '', '', '', '', '745123', 1],
 
     ['PART', 'Part 4 · Writing', 'writing', '', '', '', '', ''],
     ['ESSAY', "Write about your best friend.\n\nDescribe their appearance and "

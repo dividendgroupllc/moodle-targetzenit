@@ -307,7 +307,8 @@ echo html_writer::tag('ul',
     . html_writer::tag('li', html_writer::tag('code', 'TEST') . ' — ' . $t('en_w_f_test'))
     . html_writer::tag('li', html_writer::tag('code', 'TFNG') . ' — ' . $t('en_w_f_tfng'))
     . html_writer::tag('li', html_writer::tag('code', 'GAP') . ' — ' . $t('en_w_f_gap'))
-    . html_writer::tag('li', html_writer::tag('code', 'ESSAY') . ' — ' . $t('en_w_f_essay')),
+    . html_writer::tag('li', html_writer::tag('code', 'ESSAY') . ' — ' . $t('en_w_f_essay'))
+    . html_writer::tag('li', html_writer::tag('code', '(1) ______') . ' — ' . $t('en_w_f_marker')),
     ['class' => 'tz-todo', 'style' => 'padding-left:18px']);
 echo html_writer::div($t('en_w_f_note'), 'tzp-note');
 echo html_writer::end_div();

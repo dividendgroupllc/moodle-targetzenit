@@ -107,6 +107,7 @@ $ajaxurl = (new moodle_url('/local/targetzenit/imtihon_en_ajax.php'))->out(false
 $labels = json_encode([
     'kirmagan' => $t('en_k_kirmagan'), 'ishlamoqda' => $t('en_k_ishlamoqda'),
     'topshirdi' => $t('en_k_topshirdi'), 'yangilandi' => $t('en_k_yangilandi'),
+    'qulf' => $t('en_k_qulf'), 'ruxsat' => $t('en_k_ruxsat'),
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_APOS);
 $PAGE->requires->js_amd_inline("
 require([], function() {
@@ -131,9 +132,16 @@ require([], function() {
                     : r.holat === 'ishlamoqda'
                     ? '<span class=\"tz-pill\" style=\"background:#fef3c7\">' + esc(L.ishlamoqda) + '</span>'
                     : '<span class=\"tz-pill\">' + esc(L.kirmagan) + '</span>';
+                if (r.qulf) {
+                    pill = '<span class=\"tz-pill tz-pill-r\">🔒 ' + esc(L.qulf) + '</span> '
+                        + '<button class=\"btn btn-sm btn-danger tz-ruxsat\" data-a=\"'
+                        + r.attemptid + '\" data-u=\"' + r.userid + '\">'
+                        + esc(L.ruxsat) + '</button>';
+                }
                 var buz = r.buzilish > 0
                     ? '<b style=\"color:#b91c1c\">' + r.buzilish + '</b>' : '0';
-                h += '<tr><td>' + esc(r.ism) + '</td><td>' + pill + '</td><td>'
+                h += '<tr' + (r.qulf ? ' style=\"background:#fdecec\"' : '') + '><td>'
+                    + esc(r.ism) + '</td><td>' + pill + '</td><td>'
                     + (r.holat === 'ishlamoqda'
                         ? (r.javoblangan >= 0 ? r.javoblangan + ' / ' + r.jami : '…')
                         : (r.holat === 'topshirdi' ? r.jami + ' / ' + r.jami : '—'))
@@ -144,6 +152,19 @@ require([], function() {
             vaqt.textContent = L.yangilandi + ' ' + new Date().toLocaleTimeString();
         }).catch(function() {});
     }
+    body.addEventListener('click', function(e) {
+        var b = e.target.closest('.tz-ruxsat');
+        if (!b) { return; }
+        b.disabled = true;
+        var fd = new FormData();
+        fd.append('action', 'ruxsat');
+        fd.append('cmid', '" . (int) $cmid . "');
+        fd.append('sesskey', M.cfg.sesskey);
+        fd.append('attempt', b.getAttribute('data-a'));
+        fd.append('userid', b.getAttribute('data-u'));
+        fetch('" . $ajaxurl . "', {method: 'POST', body: fd, credentials: 'same-origin'})
+            .then(function() { yukla(); });
+    });
     yukla();
     setInterval(yukla, 10000);
 });");
