@@ -227,6 +227,37 @@ function local_targetzenit_myprofile_navigation(\core_user\output\myprofile\tree
  */
 function local_targetzenit_pluginfile($course, $cm, $context, $filearea, $args,
                                       $forcedownload, array $options = []) {
+    // INGLIZ TILI IMTIHONI AUDIOSI (listening) — tizim kontekstida, itemid =
+    // enexam.id. Ruxsat: imtihon kursiga yozilgan o'quvchi yoki o'qituvchi.
+    // Pleyer "bir marta" qoidasini JS + audio_start logi bilan yuritadi —
+    // faylni o'zini yashirish imkonsiz (brauzer baribir to'liq yuklab oladi).
+    if ($filearea === \local_targetzenit\imtihon_en::FILEAREA_AUDIO) {
+        if ($context->contextlevel !== CONTEXT_SYSTEM) {
+            return false;
+        }
+        require_login();
+        global $USER;
+        $itemid = (int) array_shift($args);
+        $ex = \local_targetzenit\imtihon_en::get($itemid);
+        if (!$ex) {
+            return false;
+        }
+        $cctx = context_course::instance((int) $ex->courseid, IGNORE_MISSING);
+        if (!$cctx || (!is_enrolled($cctx, (int) $USER->id, '', true)
+                && !\local_targetzenit\imtihon_en::boshqara($ex, (int) $USER->id))) {
+            return false;
+        }
+        $filename = array_pop($args);
+        $fs = get_file_storage();
+        $file = $fs->get_file($context->id, 'local_targetzenit', $filearea,
+            $itemid, '/', $filename);
+        if (!$file || $file->is_directory()) {
+            return false;
+        }
+        send_stored_file($file, 0, 0, false, $options);   // inline (audio element)
+        return true;
+    }
+
     // ICHKI CRM ISH FAYLLARI — TIZIM kontekstida (kursga bog'liq emas).
     // Ruxsat: beruvchi, ijrochi, nazorat (zavuch+), o'quvchi ishida tutor —
     // ish::korish_mumkin bilan AYNAN bir xil qoida.

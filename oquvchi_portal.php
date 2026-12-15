@@ -952,6 +952,40 @@ case 'jadval':
 case 'imt':
     echo html_writer::div($t('oq_nav_imt'), 'tzp-h1');
     echo html_writer::div($t('oq_imt_sub2'), 'tzp-sub');
+
+    // INGLIZ TILI (Excel) IMTIHONLARI — IELTS-uslub pleyer. Nizomga
+    // bog'lanmagan bo'lsa ham ko'rinsin deb alohida blok: faol/yaqin oynali
+    // imtihonlar «Imtihonga kirish» tugmasi bilan (faqat o'quvchining o'ziga).
+    $enexamlar = \local_targetzenit\imtihon_en::oquvchi_royxat($uid);
+    if ($enexamlar) {
+        echo html_writer::start_div('tzp-card');
+        echo html_writer::div('🇬🇧 English', 'tzp-h3');
+        $now = time();
+        foreach ($enexamlar as $ee) {
+            $ochiqmi = (!$ee->timeopen || $now >= (int) $ee->timeopen)
+                && (!$ee->timeclose || $now <= (int) $ee->timeclose);
+            $btn = '';
+            if (!$otami && $ochiqmi) {
+                $btn = html_writer::link(new moodle_url(
+                    '/local/targetzenit/imtihon_en.php', ['cmid' => (int) $ee->cmid]),
+                    $t('en_o_kirish'), ['class' => 'tzp-btn tzp-btn-pri']);
+            }
+            $vaqtlab = $ee->timeopen
+                ? userdate((int) $ee->timeopen, '%d-%b · %H:%M') : '';
+            echo html_writer::div(
+                html_writer::div(html_writer::tag('b', $vaqtlab !== ''
+                    ? userdate((int) $ee->timeopen, '%d-%b')
+                    : '—'), 'tzp-time')
+                . html_writer::div(
+                    html_writer::tag('b', format_string($ee->qname))
+                    . html_writer::div(format_string($ee->coursename)
+                        . ($vaqtlab !== '' ? ' · ' . $vaqtlab : ''), 'tz-dl-topic'),
+                    'tzp-what')
+                . $btn,
+                'tzp-lesson' . ($ochiqmi && !$otami ? ' tzp-now' : ''));
+        }
+        echo html_writer::end_div();
+    }
     // Summativ imtihonlar (BSB/CHSB/LI — onlayn va qog'oz) — yil bo'yicha.
     $imtlar = exam::for_student($uid, $year, '');
     if (!$imtlar) {
@@ -1002,10 +1036,15 @@ case 'imt':
                 $cmlar = get_fast_modinfo((int) $e->sittingcourseid, $uid)->cms;
                 $cm = $cmlar[(int) $e->quizcmid] ?? null;
                 if ($cm && $cm->uservisible) {
-                    $ochiq = html_writer::link(
-                        new moodle_url('/mod/' . $cm->modname . '/view.php',
-                            ['id' => (int) $e->quizcmid]),
-                        $t('oq_imt_topshir'),
+                    // Ingliz tili (Excel) imtihoni — IELTS pleyerga; yadro quiz
+                    // sahifasi ichki parol bilan qulf, u yerdan kirib bo'lmaydi.
+                    $enx = \local_targetzenit\imtihon_en::by_cmid((int) $e->quizcmid);
+                    $url = ($enx && $enx->holat === 'tayyor')
+                        ? new moodle_url('/local/targetzenit/imtihon_en.php',
+                            ['cmid' => (int) $e->quizcmid])
+                        : new moodle_url('/mod/' . $cm->modname . '/view.php',
+                            ['id' => (int) $e->quizcmid]);
+                    $ochiq = html_writer::link($url, $t('oq_imt_topshir'),
                         ['class' => 'tzp-btn tzp-btn-pri']);
                 }
             } catch (\Throwable $ex) {

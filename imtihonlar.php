@@ -33,6 +33,10 @@ $rows = imtihon::royxat((int) $USER->id);
 list($faol, $baho, $buhafta) = imtihon::stat($rows);
 $yaratkurslar = topshiriq::yaratish_kurslari((int) $USER->id);
 
+// Ingliz tili (Excel) imtihonlari — bu quiz'larning amali jonli kuzatuvga boradi.
+$encmids = $rows ? $DB->get_records_list('local_targetzenit_enexam', 'cmid',
+    array_map(fn($r) => (int) $r->cmid, $rows), '', 'cmid, id') : [];
+
 maket::boshla('imtihon');
 echo html_writer::start_div('tz-ishstoli-wrap');
 
@@ -42,8 +46,14 @@ echo html_writer::div(
     html_writer::tag('div', $t('im_nav'), ['class' => 'tzp-h1'])
     . html_writer::tag('div', $t('im_sub'), ['class' => 'tzp-sub']));
 if ($yaratkurslar) {
-    echo html_writer::link(new moodle_url('/local/targetzenit/imtihon_yangi.php'),
-        $t('im_new'), ['class' => 'btn btn-primary btn-sm tz-nowrap']);
+    echo html_writer::div(
+        html_writer::link(new moodle_url('/local/targetzenit/imtihon_en_yangi.php'),
+            '🇬🇧 ' . $t('en_list_btn'),
+            ['class' => 'btn btn-outline-primary btn-sm tz-nowrap me-2'])
+        . ' '
+        . html_writer::link(new moodle_url('/local/targetzenit/imtihon_yangi.php'),
+            $t('im_new'), ['class' => 'btn btn-primary btn-sm tz-nowrap']),
+        'tz-nowrap');
 }
 echo html_writer::end_div();
 
@@ -97,9 +107,17 @@ if (!$rows) {
             ['class' => 'tz-im-pbar']);
 
         list($amallab, $amalurl, $asosiy) = imtihon::amal($r);
+        // Ingliz tili imtihoni: asosiy amal — jonli kuzatuv (IELTS pleyer).
+        $enexammi = isset($encmids[(int) $r->cmid]);
+        if ($enexammi) {
+            $amallab = 'en_k_title';
+            $amalurl = new moodle_url('/local/targetzenit/imtihon_en_kuzat.php',
+                ['cmid' => (int) $r->cmid]);
+            $asosiy = true;
+        }
 
         $hujayra = html_writer::tag('td',
-            html_writer::tag('b', s($r->name)));
+            html_writer::tag('b', ($enexammi ? '🇬🇧 ' : '') . s($r->name)));
         $hujayra .= html_writer::tag('td',
             s($r->guruh) . (!empty($r->fan) ? ' — ' . s($r->fan) : ''));
         $turcell = html_writer::tag('span',

@@ -1963,6 +1963,48 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121170, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026121600) {
+
+        // ====== INGLIZ TILI IMTIHONI (IELTS-uslub pleyer, 2026-12-16).
+        // Excel shablondan 4 partli imtihon: savollar YADRO quiz'ida,
+        // bu jadvalda faqat pleyer konfiguratsiyasi (partlar, reading
+        // matni, vidjet turlari). Log — nazorat dalillari (faqat INSERT).
+        $t = new xmldb_table('local_targetzenit_enexam');
+        $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $t->add_field('cmid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('egauserid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('holat', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'qoralama');
+        $t->add_field('config', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+        $t->add_field('audiomavjud', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $t->add_index('cmid', XMLDB_INDEX_NOTUNIQUE, ['cmid']);
+        $t->add_index('courseid', XMLDB_INDEX_NOTUNIQUE, ['courseid']);
+        $t->add_index('egauserid', XMLDB_INDEX_NOTUNIQUE, ['egauserid']);
+        if (!$dbman->table_exists($t)) {
+            $dbman->create_table($t);
+        }
+
+        $t = new xmldb_table('local_targetzenit_enexam_log');
+        $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $t->add_field('enexamid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('attemptid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('turi', XMLDB_TYPE_CHAR, '24', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('info', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $t->add_field('vaqt', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $t->add_index('enexam_vaqt', XMLDB_INDEX_NOTUNIQUE, ['enexamid', 'vaqt']);
+        $t->add_index('userid', XMLDB_INDEX_NOTUNIQUE, ['userid']);
+        if (!$dbman->table_exists($t)) {
+            $dbman->create_table($t);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121600, 'local', 'targetzenit');
+    }
+
     return true;
 }
 

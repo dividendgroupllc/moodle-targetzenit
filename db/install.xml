@@ -1166,5 +1166,44 @@
         <INDEX NAME="farzanduserid" UNIQUE="false" FIELDS="farzanduserid"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="local_targetzenit_enexam" COMMENT="Ingliz tili imtihoni (IELTS-uslub pleyer): Excel shablondan yig'ilgan 4 partli tuzilma. Savollar YADRO quiz'ida yashaydi, bu yerda faqat pleyer konfiguratsiyasi (partlar, matnlar, vidjet turlari).">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="cmid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="course_modules.id (quiz). 0 = hali yaratilmagan qoralama."/>
+        <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="egauserid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="holat" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="qoralama" SEQUENCE="false" COMMENT="qoralama | tayyor"/>
+        <FIELD NAME="config" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="JSON: parts[] (title, type, passage, questions[] w/text/opts/javob/ball/slot)"/>
+        <FIELD NAME="audiomavjud" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="cmid" UNIQUE="false" FIELDS="cmid"/>
+        <INDEX NAME="courseid" UNIQUE="false" FIELDS="courseid"/>
+        <INDEX NAME="egauserid" UNIQUE="false" FIELDS="egauserid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_targetzenit_enexam_log" COMMENT="Imtihon pleyeri nazorat jurnali: fokus yo'qoldi, fullscreen'dan chiqdi, audio boshlandi va h.k. FAQAT INSERT — bu dalil, o'qituvchi jonli kuzatuvda ko'radi.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="enexamid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="attemptid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="turi" TYPE="char" LENGTH="24" NOTNULL="true" SEQUENCE="false" COMMENT="blur | focus | fsexit | fsenter | audio_start | boshladi | topshirdi"/>
+        <FIELD NAME="info" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="vaqt" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="enexam_vaqt" UNIQUE="false" FIELDS="enexamid, vaqt"/>
+        <INDEX NAME="userid" UNIQUE="false" FIELDS="userid"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

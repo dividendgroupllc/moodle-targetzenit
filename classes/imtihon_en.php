@@ -1,0 +1,879 @@
+<?php
+// INGLIZ TILI IMTIHONI (IELTS-uslub) — Excel shablondan 4 partli imtihon.
+//
+// Tamoyil IMTIHON_ARXITEKTURA.md bilan bir xil: mexanika YADRODA. Savollar
+// haqiqiy quiz savollari (multichoice/shortanswer/essay), urinish, avtosaqlash
+// va baho — yadro question engine'ida. Bu sinf uch ishni qiladi:
+//   1) Excel (.xlsx) shablonni o'qib konfiguratsiyaga aylantiradi (AI YO'Q —
+//      katta test markazlari kabi strukturali shablon, deterministik);
+//   2) konfiguratsiyadan yadro quiz + savollarni quradi;
+//   3) pleyer (imtihon_en.php) uchun urinish amallarini o'raydi — yadroning
+//      attempt API'si ustidan boshla/saqla/topshir.
+//
+// O'quvchi yadro quiz sahifasini ochib pleyer nazoratini chetlab o'tmasin
+// deb quiz'ga ICHKI tasodifiy parol qo'yiladi (hech kimga ko'rsatilmaydi);
+// o'qituvchi qo'ygan imtihon paroli esa config ichida saqlanib, pleyerning
+// kirish ekranida tekshiriladi.
+
+namespace local_targetzenit;
+
+defined('MOODLE_INTERNAL') || die();
+
+class imtihon_en {
+
+    /** Audio fayl joyi (tizim konteksti, itemid = enexam.id). */
+    const FILEAREA_AUDIO = 'enexam_audio';
+
+    /** Oxirgi xato matni (tashxis). */
+    public static $xato = '';
+
+    // ================================================================ CRUD
+
+    public static function get(int $id): ?\stdClass {
+        global $DB;
+        $r = $DB->get_record('local_targetzenit_enexam', ['id' => $id]);
+        return $r ?: null;
+    }
+
+    public static function by_cmid(int $cmid): ?\stdClass {
+        global $DB;
+        if (!$cmid) {
+            return null;
+        }
+        $r = $DB->get_record('local_targetzenit_enexam', ['cmid' => $cmid]);
+        return $r ?: null;
+    }
+
+    /** Config JSON ni massivga ochadi. */
+    public static function config(\stdClass $ex): array {
+        $c = json_decode((string) $ex->config, true);
+        return is_array($c) ? $c : ['parts' => [], 'sozlama' => []];
+    }
+
+    // ========================================================== EXCEL O'QISH
+
+    /**
+     * Shablon .xlsx faylini o'qiydi. AI yo'q — qat'iy, deterministik format.
+     *
+     * Qator turlari (1-ustun, katta-kichik farqsiz):
+     *   PART  | sarlavha (2-ustun) | turi (3-ustun: test|reading|listening|writing)
+     *   MATN  | passage matni (2-ustun; bir nechta MATN qatori birlashtiriladi)
+     *   TEST  | savol | A | B | C | D | JAVOB (harf) | BALL
+     *   TFNG  | gap   |   |   |   |   | T / F / NG   | BALL
+     *   GAP   | savol (___ bo'sh joy) | | | | | to'g'ri so'z(lar, / bilan) | BALL
+     *   ESSAY | topshiriq | | | | | min so'z (ixtiyoriy) | BALL
+     *
+     * @return array ['parts' => [...], 'xatolar' => [[qator, kod, detal], ...]]
+     */
+    public static function excel_oqi(string $filepath): array {
+        $parts = [];
+        $xatolar = [];
+        $part = null;   // joriy part (reference emas — indeks bilan)
+
+        try {
+            $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($filepath);
+            $reader->setReadDataOnly(true);
+            $sheet = $reader->load($filepath)->getSheet(0);
+        } catch (\Throwable $e) {
+            return ['parts' => [], 'xatolar' => [[0, 'fayl', $e->getMessage()]]];
+        }
+
+        $maxrow = $sheet->getHighestDataRow();
+        for ($r = 1; $r <= min($maxrow, 2000); $r++) {
+            $cell = function (int $col) use ($sheet, $r): string {
+                $v = $sheet->getCell([$col, $r])->getValue();
+                if ($v instanceof \PhpOffice\PhpSpreadsheet\RichText\RichText) {
+                    $v = $v->getPlainText();
+                }
+                return trim((string) $v);
+            };
+            $turi = \core_text::strtoupper($cell(1));
+            if ($turi === '' || $turi === 'TURI' || $turi === 'TYPE') {
+                continue;   // bo'sh qator yoki sarlavha qatori
+            }
+
+            // ---- PART
+            if ($turi === 'PART') {
+                $nom = $cell(2);
+                $ptype = \core_text::strtolower($cell(3));
+                $alias = ['test' => 'test', 'choose' => 'test', 'use' => 'test',
+                          'reading' => 'reading', 'oqish' => 'reading', "o'qish" => 'reading',
+                          'listening' => 'listening', 'tinglash' => 'listening',
+                          'writing' => 'writing', 'yozish' => 'writing'];
+                if (!isset($alias[$ptype])) {
+                    // Turi yozilmagan bo'lsa sarlavhadan taxmin qilamiz.
+                    $past = \core_text::strtolower($nom);
+                    foreach (['listening', 'reading', 'writing'] as $k) {
+                        if (strpos($past, $k) !== false) {
+                            $ptype = $k;
+                            break;
+                        }
+                    }
+                }
+                $ptype = $alias[$ptype] ?? ($ptype ?: '');
+                if (!in_array($ptype, ['test', 'reading', 'listening', 'writing'], true)) {
+                    $xatolar[] = [$r, 'parttur', $cell(3)];
+                    $ptype = 'test';
+                }
+                $parts[] = [
+                    'n' => count($parts) + 1,
+                    'type' => $ptype,
+                    'title' => $nom !== '' ? $nom : ('Part ' . (count($parts) + 1)),
+                    'passage' => '',
+                    'questions' => [],
+                ];
+                $part = count($parts) - 1;
+                continue;
+            }
+
+            if ($part === null) {
+                $xatolar[] = [$r, 'partsiz', $turi];
+                continue;
+            }
+
+            // ---- MATN (passage) — bir nechta qator birlashadi
+            if (in_array($turi, ['MATN', 'TEXT', 'PASSAGE'], true)) {
+                $m = $cell(2);
+                if ($m !== '') {
+                    $parts[$part]['passage'] = trim($parts[$part]['passage'] . "\n\n" . $m);
+                }
+                continue;
+            }
+
+            // ---- INSTR (ko'rsatma) — savol emas: keyingi savollar guruhining
+            // sarlavha-banneri (word bank, «birinchi-oxirgi harf berilgan» kabi).
+            if (in_array($turi, ['INSTR', 'IZOH', 'INFO'], true)) {
+                $m = $cell(2);
+                if ($m !== '') {
+                    $parts[$part]['questions'][] = ['w' => 'info', 'text' => $m];
+                }
+                continue;
+            }
+
+            // ---- Savol qatorlari
+            $ball = $cell(8);
+            $ball = ($ball === '' ? 1.0 : (float) str_replace(',', '.', $ball));
+            if ($ball <= 0) {
+                $xatolar[] = [$r, 'ball', $cell(8)];
+                $ball = 1.0;
+            }
+            $javob = $cell(7);
+            $matn = $cell(2);
+
+            if ($turi === 'TEST' || $turi === 'MCQ' || $turi === 'CHOOSE') {
+                $opts = [];
+                for ($c = 3; $c <= 6; $c++) {
+                    $v = $cell($c);
+                    if ($v !== '') {
+                        $opts[] = $v;
+                    }
+                }
+                $harf = \core_text::strtoupper($javob);
+                $idx = array_search($harf, ['A', 'B', 'C', 'D'], true);
+                if ($matn === '' || count($opts) < 2) {
+                    $xatolar[] = [$r, 'test_chala', $matn];
+                    continue;
+                }
+                if ($idx === false || $idx >= count($opts)) {
+                    $xatolar[] = [$r, 'javob_harf', $javob];
+                    continue;
+                }
+                $parts[$part]['questions'][] = ['w' => 'test', 'text' => $matn,
+                    'opts' => $opts, 'javob' => $idx, 'ball' => $ball];
+
+            } else if ($turi === 'TFNG' || $turi === 'TF') {
+                $v = \core_text::strtoupper(str_replace([' ', '-', '_'], '', $javob));
+                $map = ['T' => 0, 'TRUE' => 0, 'F' => 1, 'FALSE' => 1,
+                        'NG' => 2, 'NOTGIVEN' => 2];
+                if ($matn === '' || !isset($map[$v])) {
+                    $xatolar[] = [$r, 'tfng_javob', $javob];
+                    continue;
+                }
+                $parts[$part]['questions'][] = ['w' => 'tfng', 'text' => $matn,
+                    'opts' => ['TRUE', 'FALSE', 'NOT GIVEN'], 'javob' => $map[$v],
+                    'ball' => $ball];
+
+            } else if ($turi === 'GAP' || $turi === 'FILL') {
+                $variantlar = array_values(array_filter(array_map('trim',
+                    explode('/', $javob)), fn($s) => $s !== ''));
+                if ($matn === '' || !$variantlar) {
+                    $xatolar[] = [$r, 'gap_javob', $matn];
+                    continue;
+                }
+                $parts[$part]['questions'][] = ['w' => 'gap', 'text' => $matn,
+                    'javob' => $variantlar, 'ball' => $ball];
+
+            } else if ($turi === 'ESSAY' || $turi === 'WRITING') {
+                if ($matn === '') {
+                    $xatolar[] = [$r, 'essay_chala', ''];
+                    continue;
+                }
+                $parts[$part]['questions'][] = ['w' => 'essay', 'text' => $matn,
+                    'minword' => max(0, (int) $javob), 'ball' => $ball];
+
+            } else {
+                $xatolar[] = [$r, 'notanish', $turi];
+            }
+        }
+
+        // Umumiy tekshiruvlar.
+        $savollar = 0;
+        foreach ($parts as $p) {
+            $savollar += count(array_filter($p['questions'],
+                fn($q) => $q['w'] !== 'info'));
+            if ($p['type'] === 'reading' && trim($p['passage']) === '') {
+                $xatolar[] = [0, 'reading_matnsiz', $p['title']];
+            }
+        }
+        if (!$parts) {
+            $xatolar[] = [0, 'part_yoq', ''];
+        } else if (!$savollar) {
+            $xatolar[] = [0, 'savol_yoq', ''];
+        }
+
+        return ['parts' => $parts, 'xatolar' => $xatolar];
+    }
+
+    // =============================================================== QORALAMA
+
+    /** Qoralama yozadi (quiz hali yo'q). */
+    public static function qoralama_yarat(int $courseid, array $config, int $userid): int {
+        global $DB;
+        $now = time();
+        return $DB->insert_record('local_targetzenit_enexam', (object) [
+            'cmid' => 0,
+            'courseid' => $courseid,
+            'egauserid' => $userid,
+            'holat' => 'qoralama',
+            'config' => json_encode($config, JSON_UNESCAPED_UNICODE),
+            'audiomavjud' => 0,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+    }
+
+    /** Yuklangan audio faylni imtihon joyiga saqlaydi (eskisini almashtiradi). */
+    public static function audio_saqla_path(int $exid, string $tmppath, string $filename): void {
+        global $DB;
+        $fs = get_file_storage();
+        $ctx = \context_system::instance();
+        $fs->delete_area_files($ctx->id, 'local_targetzenit', self::FILEAREA_AUDIO, $exid);
+        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION)) ?: 'mp3';
+        $fs->create_file_from_pathname([
+            'contextid' => $ctx->id,
+            'component' => 'local_targetzenit',
+            'filearea' => self::FILEAREA_AUDIO,
+            'itemid' => $exid,
+            'filepath' => '/',
+            'filename' => 'audio.' . $ext,
+        ], $tmppath);
+        $DB->set_field('local_targetzenit_enexam', 'audiomavjud', 1, ['id' => $exid]);
+    }
+
+    /** Qoralamani (yoki xato imtihonni) o'chiradi; quiz bo'lsa u ham ketadi. */
+    public static function ochir(\stdClass $ex): void {
+        global $DB, $CFG;
+        require_once($CFG->dirroot . '/course/lib.php');
+        if ($ex->cmid) {
+            try {
+                course_delete_module((int) $ex->cmid);
+            } catch (\Throwable $e) {
+                debugging('enexam modul o\'chmadi: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            }
+        }
+        $fs = get_file_storage();
+        $ctx = \context_system::instance();
+        $fs->delete_area_files($ctx->id, 'local_targetzenit', self::FILEAREA_AUDIO, (int) $ex->id);
+        $DB->delete_records('local_targetzenit_enexam_log', ['enexamid' => $ex->id]);
+        $DB->delete_records('local_targetzenit_enexam', ['id' => $ex->id]);
+    }
+
+    public static function audio_fayl(int $exid): ?\stored_file {
+        $fs = get_file_storage();
+        $ctx = \context_system::instance();
+        $files = $fs->get_area_files($ctx->id, 'local_targetzenit',
+            self::FILEAREA_AUDIO, $exid, 'id', false);
+        return $files ? reset($files) : null;
+    }
+
+    public static function audio_url(int $exid): ?string {
+        $f = self::audio_fayl($exid);
+        if (!$f) {
+            return null;
+        }
+        return \moodle_url::make_pluginfile_url($f->get_contextid(), 'local_targetzenit',
+            self::FILEAREA_AUDIO, $exid, '/', $f->get_filename())->out(false);
+    }
+
+    // ============================================================ QUIZ QURISH
+
+    /**
+     * Qoralamadan HAQIQIY imtihon quradi: yadro quiz + savollar.
+     *
+     * @param \stdClass $ex enexam qatori (holat=qoralama)
+     * @param array $d name, timeopen, duration_min, parol (o'qituvchiniki,
+     *        ixtiyoriy), nizom (BSB|CHSB|LI|''), termname
+     * @return int|null cmid yoki null (xato self::$xato da)
+     */
+    public static function quiz_qur(\stdClass $ex, array $d, int $userid): ?int {
+        global $DB, $CFG;
+        require_once($CFG->dirroot . '/mod/quiz/locallib.php');
+
+        $config = self::config($ex);
+        $jamiball = 0.0;
+        $n = 0;
+        foreach ($config['parts'] as $p) {
+            foreach ($p['questions'] as $q) {
+                if ($q['w'] === 'info') {
+                    continue;
+                }
+                $jamiball += (float) $q['ball'];
+                $n++;
+            }
+        }
+        if (!$n) {
+            self::$xato = 'Savol yo\'q';
+            return null;
+        }
+
+        // 1) Quiz qobig'i — mavjud imtihon::yarat orqali (bir xil sozlamalar).
+        // ICHKI parol: o'quvchi yadro quiz sahifasidan kira olmasin — faqat
+        // pleyer orqali (server urinishni parolsiz o'zi ochadi).
+        $ichkiparol = random_string(20);
+        $created = imtihon::yarat([
+            'oila' => 'test',
+            'courseid' => (int) $ex->courseid,
+            'name' => (string) ($d['name'] ?? ''),
+            'timeopen' => (int) ($d['timeopen'] ?? 0),
+            'duration_min' => (int) ($d['duration_min'] ?? 60),
+            'attempts' => 1,
+            'shuffle' => 0,              // tartib Excel'dagidek — partlar buzilmasin
+            'review' => 'closed',
+            'behaviour' => 'deferredfeedback',
+            'password' => $ichkiparol,
+            'grade' => max(1, $jamiball),
+        ]);
+        if (!$created || empty($created->coursemodule)) {
+            self::$xato = imtihon::$xato ?: 'quiz yaratilmadi';
+            return null;
+        }
+        $cmid = (int) $created->coursemodule;
+
+        try {
+            $quiz = $DB->get_record('quiz', ['id' => (int) $created->instance], '*', MUST_EXIST);
+            $modcontext = \context_module::instance($cmid);
+            $cat = question_get_default_category($modcontext->id, true);
+
+            // 2) Savollar — konfiguratsiya tartibida; quiz slot = global raqam.
+            $slot = 0;
+            foreach ($config['parts'] as $pi => $p) {
+                foreach ($p['questions'] as $qi => $q) {
+                    if ($q['w'] === 'info') {
+                        continue;   // ko'rsatma — quiz savoli emas
+                    }
+                    $slot++;
+                    $qid = self::savol_yarat($q, $cat, $slot);
+                    quiz_add_quiz_question($qid, $quiz, 0, (float) $q['ball']);
+                    $config['parts'][$pi]['questions'][$qi]['slot'] = $slot;
+                }
+            }
+
+            // 3) Yakuniy ball: natija = ball bo'lsin (sumgrades = maksimal baho).
+            $quizobj = \mod_quiz\quiz_settings::create($quiz->id);
+            $gc = $quizobj->get_grade_calculator();
+            $gc->recompute_quiz_sumgrades();
+            $gc->update_quiz_maximum_grade(max(1, $jamiball));
+        } catch (\Throwable $e) {
+            // Yarim qurilgan modulni qoldirmaymiz.
+            self::$xato = $e->getMessage();
+            try {
+                course_delete_module($cmid);
+            } catch (\Throwable $e2) {
+                debugging('enexam tozalash xatosi: ' . $e2->getMessage(), DEBUG_DEVELOPER);
+            }
+            return null;
+        }
+
+        // 4) enexam qatorini yakunlaymiz.
+        $config['sozlama'] = [
+            'parol' => trim((string) ($d['parol'] ?? '')),
+            'ichki' => $ichkiparol,
+        ];
+        $DB->update_record('local_targetzenit_enexam', (object) [
+            'id' => $ex->id,
+            'cmid' => $cmid,
+            'holat' => 'tayyor',
+            'config' => json_encode($config, JSON_UNESCAPED_UNICODE),
+            'timemodified' => time(),
+        ]);
+
+        // 5) Nizom bog'lanishi (ixtiyoriy) — mavjud oqim.
+        $nizom = (string) ($d['nizom'] ?? '');
+        $termname = trim((string) ($d['termname'] ?? ''));
+        if (in_array($nizom, ['BSB', 'CHSB', 'LI'], true) && $termname !== '') {
+            imtihon::nizom_yarat($cmid, $nizom, $termname, $userid);
+        }
+
+        return $cmid;
+    }
+
+    /**
+     * Bitta savolni yadro savol bankida yaratadi (generator naqshi:
+     * qtype->save_question + forma-ko'rinishidagi data).
+     */
+    protected static function savol_yarat(array $q, \stdClass $cat, int $slot): int {
+        global $CFG;
+        require_once($CFG->dirroot . '/question/engine/bank.php');
+
+        $w = $q['w'];
+        $qtype = ['test' => 'multichoice', 'tfng' => 'multichoice',
+                  'gap' => 'shortanswer', 'essay' => 'essay'][$w];
+
+        $form = new \stdClass();
+        $form->category = $cat->id . ',' . $cat->contextid;
+        $form->name = 'Q' . $slot . ' · ' . \core_text::substr(strip_tags((string) $q['text']), 0, 60);
+        $form->questiontext = ['text' => self::matn_html((string) $q['text']), 'format' => FORMAT_HTML];
+        $form->generalfeedback = ['text' => '', 'format' => FORMAT_HTML];
+        $form->defaultmark = (float) $q['ball'];
+        $form->penalty = 0;
+        $form->status = \core_question\local\bank\question_version_status::QUESTION_STATUS_READY;
+        $form->versionid = 0;
+        $form->version = 1;
+        $form->questionbankentryid = 0;
+
+        if ($qtype === 'multichoice') {
+            $form->single = '1';
+            $form->shuffleanswers = 0;
+            $form->answernumbering = 'ABCD';
+            $form->showstandardinstruction = 0;
+            $form->shownumcorrect = 0;
+            $form->correctfeedback = ['text' => '', 'format' => FORMAT_HTML];
+            $form->partiallycorrectfeedback = ['text' => '', 'format' => FORMAT_HTML];
+            $form->incorrectfeedback = ['text' => '', 'format' => FORMAT_HTML];
+            $form->noanswers = count($q['opts']);
+            $form->answer = [];
+            $form->fraction = [];
+            $form->feedback = [];
+            foreach ($q['opts'] as $i => $opt) {
+                $form->answer[] = ['text' => s($opt), 'format' => FORMAT_HTML];
+                $form->fraction[] = ($i === (int) $q['javob']) ? '1.0' : '0.0';
+                $form->feedback[] = ['text' => '', 'format' => FORMAT_HTML];
+            }
+            $form->penalty = 0.3333333;   // yadro ruxsat etgan qiymat (1 urinishda ahamiyatsiz)
+        } else if ($qtype === 'shortanswer') {
+            $form->usecase = 0;           // katta-kichik harf farqsiz
+            $form->answer = [];
+            $form->fraction = [];
+            $form->feedback = [];
+            foreach ((array) $q['javob'] as $v) {
+                $form->answer[] = (string) $v;
+                $form->fraction[] = '1.0';
+                $form->feedback[] = ['text' => '', 'format' => FORMAT_HTML];
+            }
+            $form->penalty = 0.3333333;
+        } else {   // essay
+            $form->responseformat = 'plain';
+            $form->responserequired = 1;
+            $form->responsefieldlines = 15;
+            $form->minwordlimit = !empty($q['minword']) ? (int) $q['minword'] : null;
+            $form->maxwordlimit = null;
+            $form->attachments = 0;
+            $form->attachmentsrequired = 0;
+            $form->maxbytes = 0;
+            $form->filetypeslist = '';
+            $form->graderinfo = ['text' => '', 'format' => FORMAT_HTML];
+            $form->responsetemplate = ['text' => '', 'format' => FORMAT_HTML];
+        }
+
+        $question = new \stdClass();
+        $question->category = $cat->id;
+        $question->qtype = $qtype;
+        $question->createdby = 0;
+        $question->idnumber = null;
+        $question->status = \core_question\local\bank\question_version_status::QUESTION_STATUS_READY;
+
+        $saved = \question_bank::get_qtype($qtype)->save_question($question, $form);
+        return (int) $saved->id;
+    }
+
+    /** Oddiy matnni xavfsiz HTMLga: escape + qator = <br>, bo'sh qator = abzats. */
+    public static function matn_html(string $t): string {
+        $t = s(trim($t));
+        $t = preg_replace("/\n{2,}/", '</p><p>', $t);
+        $t = str_replace("\n", '<br>', (string) $t);
+        return '<p>' . $t . '</p>';
+    }
+
+    // ============================================================== PLEYER
+
+    /** O'quvchiga yuboriladigan konfiguratsiya — JAVOBLARSIZ. */
+    public static function player_config(\stdClass $ex): array {
+        $config = self::config($ex);
+        $out = ['parts' => []];
+        foreach ($config['parts'] as $p) {
+            $qs = [];
+            foreach ($p['questions'] as $q) {
+                if ($q['w'] === 'info') {
+                    $qs[] = ['slot' => 0, 'w' => 'info', 'text' => (string) $q['text'],
+                             'opts' => [], 'ball' => 0, 'minword' => 0];
+                    continue;
+                }
+                $qs[] = [
+                    'slot' => (int) ($q['slot'] ?? 0),
+                    'w' => $q['w'],
+                    'text' => (string) $q['text'],
+                    'opts' => $q['w'] === 'test' || $q['w'] === 'tfng' ? array_values($q['opts']) : [],
+                    'ball' => (float) $q['ball'],
+                    'minword' => (int) ($q['minword'] ?? 0),
+                ];
+            }
+            $out['parts'][] = [
+                'n' => (int) $p['n'],
+                'type' => $p['type'],
+                'title' => (string) $p['title'],
+                'passage' => (string) $p['passage'],
+                'questions' => $qs,
+            ];
+        }
+        $out['audio'] = $ex->audiomavjud ? self::audio_url((int) $ex->id) : null;
+        return $out;
+    }
+
+    /** Pleyer kirish huquqi + quiz obyektlari. O'qituvchi = preview. */
+    public static function quizobj(\stdClass $ex): \mod_quiz\quiz_settings {
+        global $CFG;
+        require_once($CFG->dirroot . '/mod/quiz/locallib.php');
+        return \mod_quiz\quiz_settings::create_for_cmid((int) $ex->cmid);
+    }
+
+    /**
+     * Joriy foydalanuvchi holati: mavjud urinish, muddat, saqlangan javoblar.
+     */
+    public static function holat(\stdClass $ex, int $userid): array {
+        global $DB;
+        $quizobj = self::quizobj($ex);
+        $quiz = $quizobj->get_quiz();
+
+        $attempts = quiz_get_user_attempts($quiz->id, $userid, 'all', true);
+        $joriy = null;
+        $tugagan = false;
+        foreach ($attempts as $a) {
+            if ($a->state === \mod_quiz\quiz_attempt::IN_PROGRESS) {
+                $joriy = $a;
+            } else if ($a->state === \mod_quiz\quiz_attempt::FINISHED) {
+                $tugagan = true;
+            }
+        }
+
+        $out = [
+            'now' => time(),
+            'timeopen' => (int) $quiz->timeopen,
+            'timeclose' => (int) $quiz->timeclose,
+            'finished' => $tugagan,
+            'attemptid' => 0,
+            'deadline' => 0,
+            'answers' => new \stdClass(),
+            'audiostart' => 0,
+        ];
+        if (!$joriy) {
+            return $out;
+        }
+
+        $attemptobj = \mod_quiz\quiz_attempt::create((int) $joriy->id);
+        $out['attemptid'] = (int) $joriy->id;
+        $out['deadline'] = self::muddat($quiz, (int) $joriy->timestart);
+        $out['answers'] = self::javoblar_oqi($attemptobj, $ex);
+        $out['audiostart'] = (int) $DB->get_field_sql(
+            'SELECT MIN(vaqt) FROM {local_targetzenit_enexam_log}
+              WHERE enexamid = ? AND userid = ? AND attemptid = ? AND turi = ?',
+            [$ex->id, $userid, $joriy->id, 'audio_start']);
+        return $out;
+    }
+
+    protected static function muddat(\stdClass $quiz, int $timestart): int {
+        $m = $quiz->timelimit ? $timestart + (int) $quiz->timelimit : 0;
+        if ($quiz->timeclose) {
+            $m = $m ? min($m, (int) $quiz->timeclose) : (int) $quiz->timeclose;
+        }
+        return $m;
+    }
+
+    /** Saqlangan javoblarni pleyer formatiga o'qiydi: slot -> qiymat. */
+    protected static function javoblar_oqi(\mod_quiz\quiz_attempt $attemptobj,
+                                           \stdClass $ex): \stdClass {
+        $out = new \stdClass();
+        $config = self::config($ex);
+        foreach ($config['parts'] as $p) {
+            foreach ($p['questions'] as $q) {
+                $slot = (int) ($q['slot'] ?? 0);
+                if (!$slot) {
+                    continue;
+                }
+                try {
+                    $qa = $attemptobj->get_question_attempt($slot);
+                    $data = $qa->get_last_qt_data();
+                } catch (\Throwable $e) {
+                    continue;
+                }
+                if (!isset($data['answer']) || $data['answer'] === '') {
+                    continue;
+                }
+                $out->{$slot} = ($q['w'] === 'test' || $q['w'] === 'tfng')
+                    ? (int) $data['answer'] : (string) $data['answer'];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Urinish boshlaydi (yoki davom etayotganini qaytaradi).
+     * Tekshiruvlar: oyna ochiq, parol, 1 urinish, modul ko'rinadi.
+     */
+    public static function boshla(\stdClass $ex, int $userid, string $parol): array {
+        global $CFG;
+        require_once($CFG->dirroot . '/mod/quiz/locallib.php');
+
+        $quizobj = self::quizobj($ex);
+        $quiz = $quizobj->get_quiz();
+        $now = time();
+        if ($quiz->timeopen && $now < $quiz->timeopen) {
+            return ['ok' => false, 'kod' => 'erta', 'timeopen' => (int) $quiz->timeopen];
+        }
+        if ($quiz->timeclose && $now > $quiz->timeclose) {
+            return ['ok' => false, 'kod' => 'kech'];
+        }
+
+        $config = self::config($ex);
+        $kerakparol = (string) ($config['sozlama']['parol'] ?? '');
+        $teacher = has_capability('mod/quiz:preview', $quizobj->get_context(), $userid);
+        if ($kerakparol !== '' && !$teacher
+                && !hash_equals($kerakparol, trim($parol))) {
+            return ['ok' => false, 'kod' => 'parol'];
+        }
+
+        $attempts = quiz_get_user_attempts($quiz->id, $userid, 'all', true);
+        foreach ($attempts as $a) {
+            if ($a->state === \mod_quiz\quiz_attempt::IN_PROGRESS) {
+                return ['ok' => true, 'attemptid' => (int) $a->id,
+                        'deadline' => self::muddat($quiz, (int) $a->timestart)];
+            }
+            if ($a->state === \mod_quiz\quiz_attempt::FINISHED && !$teacher) {
+                return ['ok' => false, 'kod' => 'topshirilgan'];
+            }
+        }
+
+        $lastattempt = $attempts ? end($attempts) : false;
+        $attemptnumber = $lastattempt ? ((int) $lastattempt->attempt + 1) : 1;
+        $attempt = quiz_prepare_and_start_new_attempt($quizobj, $attemptnumber,
+            $lastattempt ?: null, false, [], [], $userid);
+
+        self::log_yoz($ex, (int) $attempt->id, $userid, 'boshladi', '');
+        return ['ok' => true, 'attemptid' => (int) $attempt->id,
+                'deadline' => self::muddat($quiz, (int) $attempt->timestart)];
+    }
+
+    /**
+     * Javoblarni saqlaydi: [slot => qiymat]. Qiymat: test/tfng uchun indeks,
+     * gap/essay uchun matn. Yadro question engine'iga simulated postdata bilan.
+     */
+    public static function saqla(\stdClass $ex, int $attemptid, int $userid,
+                                 array $javoblar): array {
+        $attemptobj = \mod_quiz\quiz_attempt::create($attemptid);
+        if ((int) $attemptobj->get_userid() !== $userid) {
+            return ['ok' => false, 'kod' => 'begona'];
+        }
+        if ($attemptobj->get_state() !== \mod_quiz\quiz_attempt::IN_PROGRESS) {
+            return ['ok' => false, 'kod' => 'yopiq'];
+        }
+
+        // Widget xaritasi (slot -> w) — essay answerformat talab qiladi.
+        $wmap = [];
+        foreach (self::config($ex)['parts'] as $p) {
+            foreach ($p['questions'] as $q) {
+                if (!empty($q['slot'])) {
+                    $wmap[(int) $q['slot']] = $q['w'];
+                }
+            }
+        }
+
+        $postdata = [];
+        $slots = [];
+        foreach ($javoblar as $slot => $qiymat) {
+            $slot = (int) $slot;
+            if (!isset($wmap[$slot])) {
+                continue;
+            }
+            try {
+                $qa = $attemptobj->get_question_attempt($slot);
+            } catch (\Throwable $e) {
+                continue;
+            }
+            $prefix = $qa->get_field_prefix();
+            $postdata[$prefix . ':sequencecheck'] = (string) $qa->get_sequence_check_count();
+            if ($wmap[$slot] === 'gap') {
+                // Telefon klaviaturasi «aqlli» apostrof yuboradi (don’t) —
+                // kalit esa oddiy apostrof bilan; moslab olamiz.
+                $qiymat = str_replace(['’', '‘', '`'], "'", (string) $qiymat);
+            }
+            $postdata[$prefix . 'answer'] = (string) $qiymat;
+            if ($wmap[$slot] === 'essay') {
+                $postdata[$prefix . 'answerformat'] = (string) FORMAT_PLAIN;
+            }
+            $slots[] = $slot;
+        }
+        if (!$slots) {
+            return ['ok' => true, 'saqlandi' => 0];
+        }
+        $postdata['slots'] = implode(',', $slots);
+
+        $attemptobj->process_submitted_actions(time(), false, $postdata);
+        return ['ok' => true, 'saqlandi' => count($slots)];
+    }
+
+    /** Urinishni yakunlaydi (javoblar avvaldan saqlangan). */
+    public static function topshir(\stdClass $ex, int $attemptid, int $userid): array {
+        $attemptobj = \mod_quiz\quiz_attempt::create($attemptid);
+        if ((int) $attemptobj->get_userid() !== $userid) {
+            return ['ok' => false, 'kod' => 'begona'];
+        }
+        if ($attemptobj->get_state() === \mod_quiz\quiz_attempt::IN_PROGRESS) {
+            $attemptobj->process_finish(time(), false, null, true);
+        }
+        self::log_yoz($ex, $attemptid, $userid, 'topshirdi', '');
+        return ['ok' => true];
+    }
+
+    /** Nazorat jurnali (faqat INSERT — dalil). */
+    public static function log_yoz(\stdClass $ex, int $attemptid, int $userid,
+                                   string $turi, string $info): void {
+        global $DB;
+        $DB->insert_record('local_targetzenit_enexam_log', (object) [
+            'enexamid' => (int) $ex->id,
+            'attemptid' => $attemptid,
+            'userid' => $userid,
+            'turi' => $turi,
+            'info' => \core_text::substr($info, 0, 255),
+            'vaqt' => time(),
+        ], false);
+    }
+
+    /** Audio boshlanish vaqti — bir marta yoziladi, qaytariladi. */
+    public static function audio_boshla(\stdClass $ex, int $attemptid, int $userid): int {
+        global $DB;
+        $bor = (int) $DB->get_field_sql(
+            'SELECT MIN(vaqt) FROM {local_targetzenit_enexam_log}
+              WHERE enexamid = ? AND userid = ? AND attemptid = ? AND turi = ?',
+            [$ex->id, $userid, $attemptid, 'audio_start']);
+        if ($bor) {
+            return $bor;
+        }
+        self::log_yoz($ex, $attemptid, $userid, 'audio_start', '');
+        return time();
+    }
+
+    // ============================================================== KUZATUV
+
+    /** Jonli kuzatuv: har o'quvchi — holat, javoblangan, buzilishlar. */
+    public static function kuzat(\stdClass $ex): array {
+        global $DB;
+        $quizobj = self::quizobj($ex);
+        $quiz = $quizobj->get_quiz();
+        $context = $quizobj->get_context();
+
+        $students = get_enrolled_users($context, 'mod/quiz:attempt', 0,
+            'u.id, u.firstname, u.lastname', 'u.lastname, u.firstname');
+
+        // Savollar soni (config'dan — arzon; info/ko'rsatma sanalmaydi).
+        $jami = 0;
+        foreach (self::config($ex)['parts'] as $p) {
+            $jami += count(array_filter($p['questions'], fn($q) => $q['w'] !== 'info'));
+        }
+
+        // Buzilishlar soni bir so'rovda.
+        $buz = $DB->get_records_sql(
+            "SELECT userid, COUNT(1) AS soni, MAX(vaqt) AS oxirgi
+               FROM {local_targetzenit_enexam_log}
+              WHERE enexamid = ? AND turi IN ('blur', 'fsexit')
+           GROUP BY userid", [$ex->id]);
+
+        $rows = [];
+        foreach ($students as $u) {
+            $attempts = quiz_get_user_attempts($quiz->id, (int) $u->id, 'all', true);
+            $holat = 'kirmagan';
+            $javoblangan = 0;
+            $ball = null;
+            $timemod = 0;
+            foreach ($attempts as $a) {
+                $timemod = max($timemod, (int) $a->timemodified);
+                if ($a->state === \mod_quiz\quiz_attempt::FINISHED) {
+                    $holat = 'topshirdi';
+                    $ball = $a->sumgrades !== null ? round((float) $a->sumgrades, 2) : null;
+                } else if ($a->state === \mod_quiz\quiz_attempt::IN_PROGRESS
+                        && $holat !== 'topshirdi') {
+                    $holat = 'ishlamoqda';
+                    try {
+                        $ao = \mod_quiz\quiz_attempt::create((int) $a->id);
+                        foreach ($ao->get_slots() as $s) {
+                            $d = $ao->get_question_attempt($s)->get_last_qt_data();
+                            if (isset($d['answer']) && $d['answer'] !== '') {
+                                $javoblangan++;
+                            }
+                        }
+                    } catch (\Throwable $e) {
+                        $javoblangan = -1;
+                    }
+                }
+            }
+            $rows[] = [
+                'userid' => (int) $u->id,
+                'ism' => fullname($u),
+                'holat' => $holat,
+                'javoblangan' => $javoblangan,
+                'jami' => $jami,
+                'ball' => $ball,
+                'buzilish' => isset($buz[$u->id]) ? (int) $buz[$u->id]->soni : 0,
+                'oxirgi' => max($timemod, isset($buz[$u->id]) ? (int) $buz[$u->id]->oxirgi : 0),
+            ];
+        }
+        return $rows;
+    }
+
+    /** O'qituvchining shu imtihonni boshqarish huquqi. */
+    public static function boshqara(\stdClass $ex, int $userid): bool {
+        if ((int) $ex->egauserid === $userid) {
+            return true;
+        }
+        $ctx = \context_course::instance((int) $ex->courseid);
+        return has_capability('moodle/course:manageactivities', $ctx, $userid);
+    }
+
+    /** O'qituvchining ko'rinadigan imtihonlari (ro'yxat uchun). */
+    public static function royxat(int $userid, array $courseids): array {
+        global $DB;
+        if (!$courseids) {
+            return [];
+        }
+        [$in, $params] = $DB->get_in_or_equal($courseids);
+        return $DB->get_records_select('local_targetzenit_enexam',
+            "courseid $in", $params, 'timecreated DESC');
+    }
+
+    /** O'quvchi uchun faol (oynasi ochiq yoki yaqin) imtihonlar. */
+    public static function oquvchi_royxat(int $userid): array {
+        global $DB;
+        $now = time();
+        return $DB->get_records_sql(
+            "SELECT ex.*, q.name AS qname, q.timeopen, q.timeclose, c.fullname AS coursename
+               FROM {local_targetzenit_enexam} ex
+               JOIN {course_modules} cm ON cm.id = ex.cmid
+               JOIN {quiz} q ON q.id = cm.instance
+               JOIN {course} c ON c.id = ex.courseid
+               JOIN {enrol} e ON e.courseid = ex.courseid
+               JOIN {user_enrolments} ue ON ue.enrolid = e.id AND ue.userid = ?
+              WHERE ex.holat = 'tayyor' AND cm.visible = 1 AND cm.deletioninprogress = 0
+                AND (q.timeclose = 0 OR q.timeclose > ? - 86400)
+                AND (q.timeopen = 0 OR q.timeopen < ? + 7 * 86400)
+           GROUP BY ex.id, q.name, q.timeopen, q.timeclose, c.fullname
+           ORDER BY q.timeopen ASC", [$userid, $now, $now]);
+    }
+}

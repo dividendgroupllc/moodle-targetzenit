@@ -125,6 +125,7 @@ class imtihon {
         }
         $info->intro = '';
         $info->introformat = FORMAT_HTML;
+        $info->cmidnumber = '';   // modlib notice bermasin (ixtiyoriy idnumber)
         // create_module MAJBURIY talab qiladi (FEATURE_MOD_INTRO): editor massivi.
         $info->introeditor = ['text' => '', 'format' => FORMAT_HTML, 'itemid' => 0];
 

@@ -4078,3 +4078,139 @@ textarea.tzc-in { resize: vertical; margin-top: 8px; }
 .tzc-dets[open] > .tzc-row { border-bottom-left-radius: 0; border-bottom-right-radius: 0;
   border-bottom: 0; }
 .tzc-dets[open] > div > .tzc-blok { border-radius: 0 0 12px 12px; margin-bottom: 6px; }
+
+/* ================================================= TN — TUTORLAR NAZORATI
+   Zavuch kunlik nazorat sahifasi (2026-12-15 qayta dizayn): maktab manzarasi
+   (segmentli chiziq) → tutorlar JADVALI (pill supasi emas) → ochiladigan
+   sinf tafsiloti; o'ngda ota-ona suhbatlari lentasi. tzc tokenlari ustida. */
+.tzc .tn-wrap { display: grid; grid-template-columns: minmax(0,1fr) 340px;
+  gap: 14px; align-items: start; }
+
+/* ---- maktab manzarasi */
+.tzc .tn-hero { background: var(--c-sur); border: 1px solid var(--c-line);
+  border-radius: 14px; padding: 16px 18px; box-shadow: var(--c-shadow);
+  margin-bottom: 14px; }
+.tzc .tn-hero-top { display: flex; align-items: baseline; gap: 12px;
+  flex-wrap: wrap; }
+.tzc .tn-big { font-size: 30px; font-weight: 800; line-height: 1.1;
+  font-variant-numeric: tabular-nums; }
+.tzc .tn-big small { font-size: 15px; font-weight: 700; color: var(--c-mut); }
+.tzc .tn-foiz { margin-left: auto; font-size: 13px; font-weight: 800;
+  color: var(--c-ok); background: var(--c-okbg); border-radius: 999px;
+  padding: 4px 12px; }
+.tzc .tn-bar { display: flex; height: 12px; border-radius: 999px;
+  overflow: hidden; margin: 12px 0 8px; background: var(--c-line2); }
+.tzc .tn-bar i { display: block; height: 100%; }
+.tzc .tn-s-keldi { background: #16a34a; }
+.tzc .tn-s-kechikdi { background: #e0a21d; }
+.tzc .tn-s-sababli { background: #5a9be8; }
+.tzc .tn-s-kelmadi { background: #dc3545; }
+.tzc .tn-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px;
+  color: var(--c-mut); }
+.tzc .tn-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tzc .tn-legend b { color: var(--c-ink); font-variant-numeric: tabular-nums; }
+.tzc .tn-dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+.tzc .tn-meta { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 12px;
+  padding-top: 12px; border-top: 1px solid var(--c-line2); font-size: 13px; }
+.tzc .tn-meta div { display: flex; align-items: center; gap: 8px; }
+.tzc .tn-meta b { font-variant-numeric: tabular-nums; }
+
+/* ---- tutorlar jadvali */
+.tzc .tn-card { background: var(--c-sur); border: 1px solid var(--c-line);
+  border-radius: 14px; box-shadow: var(--c-shadow); overflow: hidden; }
+.tzc .tn-head { display: flex; align-items: center; gap: 10px;
+  padding: 13px 16px; border-bottom: 1px solid var(--c-line2); }
+.tzc .tn-head h3 { margin: 0; font-size: 14.5px; font-weight: 800; }
+.tzc .tn-filtr { margin-left: auto; display: flex; gap: 6px; }
+.tzc .tn-row { display: grid; grid-template-columns: 1fr 108px 92px 92px 64px 26px;
+  align-items: center; gap: 10px; padding: 11px 16px 11px 18px;
+  border-bottom: 1px solid var(--c-line2); position: relative;
+  cursor: pointer; background: none; border-left: 0; width: 100%;
+  text-align: left; font: inherit; color: inherit; }
+.tzc .tn-row::before { content: ''; position: absolute; left: 0; top: 8px;
+  bottom: 8px; width: 4px; border-radius: 0 4px 4px 0; background: transparent; }
+.tzc .tn-row:hover { background: var(--c-sur2); }
+.tzc .tn-r-bad::before { background: var(--c-bad); }
+.tzc .tn-r-warn::before { background: #e0a21d; }
+.tzc .tn-r-ok::before { background: var(--c-ok); }
+.tzc .tn-r-off::before { background: var(--c-line); }
+.tzc .tn-kim { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tzc .tn-kim b { font-size: 13.5px; display: block; }
+.tzc .tn-kim span { font-size: 12px; color: var(--c-mut); }
+.tzc .tn-col { font-size: 13px; font-variant-numeric: tabular-nums; }
+.tzc .tn-col .l { display: block; font-size: 10.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .4px; color: var(--c-mut); }
+.tzc .tn-mini { height: 6px; border-radius: 999px; background: var(--c-line2);
+  overflow: hidden; margin-top: 4px; }
+.tzc .tn-mini i { display: block; height: 100%; background: var(--c-ok); }
+.tzc .tn-mini.part i { background: #e0a21d; }
+.tzc .tn-num-bad { color: var(--c-bad); font-weight: 800; }
+.tzc .tn-num-ok { color: var(--c-ok); font-weight: 800; }
+.tzc .tn-off { color: var(--c-mut); font-size: 12.5px; }
+.tzc .tn-chev { color: var(--c-mut); text-align: center; transition: transform .15s; }
+.tzc details[open] .tn-chev { transform: rotate(90deg); }
+.tzc .tn-row::-webkit-details-marker { display: none; }
+.tzc details.tn-det { border-bottom: 1px solid var(--c-line2); }
+.tzc details.tn-det:last-child, .tzc .tn-row:last-child { border-bottom: 0; }
+
+/* ---- ochilgan sinf tafsiloti */
+.tzc .tn-panel { background: var(--c-sur2); padding: 12px 16px 14px 18px; }
+.tzc .tn-grp { background: var(--c-sur); border: 1px solid var(--c-line2);
+  border-radius: 11px; padding: 11px 13px; margin-bottom: 8px; }
+.tzc .tn-grp:last-child { margin-bottom: 0; }
+.tzc .tn-grp-top { display: flex; align-items: center; gap: 10px;
+  flex-wrap: wrap; margin-bottom: 8px; }
+.tzc .tn-grp-nom { font-weight: 800; font-size: 13.5px; }
+.tzc .tn-qator { display: flex; gap: 8px; align-items: baseline;
+  margin-bottom: 6px; font-size: 12.5px; }
+.tzc .tn-qator > b { flex: 0 0 96px; font-size: 11px; text-transform: uppercase;
+  letter-spacing: .4px; }
+.tzc .tn-q-kelmadi > b { color: var(--c-bad); }
+.tzc .tn-q-kechikdi > b { color: #a8700a; }
+.tzc .tn-q-sababli > b { color: var(--c-info); }
+.tzc .tn-q-yoq > b { color: var(--c-mut); }
+.tzc .tn-ism { display: inline-block; border-radius: 7px; padding: 2px 9px;
+  margin: 0 5px 5px 0; font-weight: 600; font-size: 12.5px; }
+.tzc .tn-i-kelmadi { background: var(--c-badbg); color: var(--c-bad); }
+.tzc .tn-i-kechikdi { background: var(--c-warnbg); color: var(--c-warn); }
+.tzc .tn-i-sababli { background: var(--c-infobg); color: var(--c-info); }
+.tzc .tn-i-yoq { background: var(--c-line2); color: var(--c-mut); }
+.tzc .tn-izoh { font-weight: 500; opacity: .85; }
+.tzc .tn-hamma { color: var(--c-ok); font-weight: 700; font-size: 12.5px;
+  padding: 2px 0 4px; }
+.tzc .tn-hisobot { border-left: 3px solid var(--c-line); padding: 2px 0 2px 10px;
+  margin-top: 8px; font-size: 12.5px; color: var(--c-ink); }
+.tzc .tn-hisobot.yoq { color: var(--c-warn); border-color: var(--c-warn); }
+
+/* ---- ota-ona suhbatlari lentasi */
+.tzc .tn-feed { position: sticky; top: 12px; }
+.tzc .tn-fitem { display: flex; gap: 10px; padding: 10px 0;
+  border-bottom: 1px solid var(--c-line2); }
+.tzc .tn-fitem:last-child { border-bottom: 0; }
+.tzc .tn-vaqt { flex: 0 0 42px; font-size: 11.5px; font-weight: 800;
+  color: var(--c-mut); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.tzc .tn-fbody { min-width: 0; font-size: 12.5px; }
+.tzc .tn-fbody b { display: block; font-size: 13px; }
+.tzc .tn-fbody .kanal { font-size: 11px; font-weight: 700; color: var(--c-act);
+  background: var(--c-actbg); border-radius: 999px; padding: 1px 8px;
+  margin-right: 6px; }
+.tzc .tn-fbody p { margin: 3px 0 0; color: var(--c-mut); }
+
+@media (max-width: 1000px) {
+  .tzc .tn-wrap { grid-template-columns: 1fr; }
+  .tzc .tn-feed { position: static; }
+  .tzc .tn-row { grid-template-columns: 1fr 92px 70px 26px; }
+  .tzc .tn-row .tn-hide { display: none; }
+}
+/* tn sayqal (2026-12-15 skrinshot tekshiruvidan keyin) */
+.tzc .tn-mini { display: block; width: 76px; }
+.tzc .tn-thead { display: grid; grid-template-columns: 1fr 108px 92px 92px 64px 26px;
+  gap: 10px; padding: 8px 16px 8px 18px; border-bottom: 1px solid var(--c-line);
+  background: var(--c-sur2); font-size: 10.5px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: .5px; color: var(--c-mut); }
+@media (min-width: 1001px) {
+  .tzc .tn-col .l { display: none; }       /* sarlavha bir marta — tepada */
+}
+@media (max-width: 1000px) {
+  .tzc .tn-thead { display: none; }        /* telefonda har qatorda yorliq */
+}
