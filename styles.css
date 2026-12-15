@@ -4072,3 +4072,9 @@ textarea.tzc-in { resize: vertical; margin-top: 8px; }
   .tzc-dir .tz-rey-box { grid-template-columns: 1fr; }
   .tzc-dir .tz-rey-cat .cn { flex-basis: 40%; }
 }
+/* ---- tutor nazorati: ochiladigan tutor qatorlari (2026-12-15) */
+.tzc-dets > .tzc-row { margin-bottom: 0; }
+.tzc-dets > .tzc-row::-webkit-details-marker { display: none; }
+.tzc-dets[open] > .tzc-row { border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+  border-bottom: 0; }
+.tzc-dets[open] > div > .tzc-blok { border-radius: 0 0 12px 12px; margin-bottom: 6px; }

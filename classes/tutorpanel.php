@@ -483,4 +483,184 @@ class tutorpanel {
         }
         return $out;
     }
+
+    // ============================================ ZAVUCH NAZORATI (2026-12-15)
+
+    /**
+     * BIR KUNLIK TUTOR HISOBOTI — zavuch/direktor uchun.
+     *
+     * Savollar (foydalanuvchi talabi): qaysi tutor yo'qlama qildi, qaysi
+     * guruhda kim keldi/kelmadi, kunlik hisobot yozildimi, bugun nechta
+     * ota-ona bilan gaplashdi.
+     *
+     * TEZLIK: har guruh uchun alohida so'rov QILINMAYDI (40+ guruh bo'lishi
+     * mumkin) — o'quvchilar bitta so'rovda yig'iladi, yo'qlama/hisobot/suhbat
+     * ham bittadan so'rov. Guruhda bugun dars bo'lmasa, u "kutilmagan"
+     * deb belgilanadi (yolg'on "yo'qlama qilmadi" chiqmasin).
+     *
+     * @return array {kpi, tutorlar[], suhbatlar[]}
+     */
+    public static function zavuch_kun(string $sana, ?string $year = null): array {
+        global $DB;
+        $yil = $year ?: (string) timetable::current_year();
+        $bosh = ['kpi' => [], 'tutorlar' => [], 'suhbatlar' => []];
+        if ($yil === '') {
+            return $bosh;
+        }
+
+        // 1) Tutor xaritasi: groupkey => userid; va tutor ismlari.
+        $xarita = tutor::map($yil);
+        if (!$xarita) {
+            return $bosh;
+        }
+        $ismlar = self::tutorlar($yil);
+
+        // 2) BARCHA guruhlarning faol o'quvchilari — bitta so'rovda.
+        $studentrol = (int) $DB->get_field('role', 'id', ['shortname' => 'student']);
+        $oquvchilar = [];      // groupkey => [userid => "Familiya Ism"]
+        if ($studentrol) {
+            $rows = $DB->get_records_sql("
+                SELECT DISTINCT CONCAT(c.idnumber, '#', u.id) AS kalit,
+                       c.idnumber, u.id AS uid, u.firstname, u.lastname
+                  FROM {course} c
+                  JOIN {context} cx ON cx.instanceid = c.id AND cx.contextlevel = 50
+                  JOIN {role_assignments} ra ON ra.contextid = cx.id AND ra.roleid = :rol
+                  JOIN {enrol} e ON e.courseid = c.id
+                  JOIN {user_enrolments} ue ON ue.enrolid = e.id
+                       AND ue.userid = ra.userid AND ue.status = 0
+                  JOIN {user} u ON u.id = ra.userid AND u.deleted = 0 AND u.suspended = 0
+                 WHERE c.idnumber LIKE :p", ['rol' => $studentrol, 'p' => $yil . '::%']);
+            foreach ($rows as $r) {
+                $q = explode('::', (string) $r->idnumber);
+                $g = $q[1] ?? '';
+                if ($g === '' || !isset($xarita[$g])) {
+                    continue;   // tutorsiz guruh bu hisobotga kirmaydi
+                }
+                $oquvchilar[$g][(int) $r->uid] = trim($r->lastname . ' ' . $r->firstname);
+            }
+        }
+
+        // 3) Shu kungi yo'qlama + kunlik hisobot + ota-ona suhbatlari.
+        $yoq = $DB->get_records('local_targetzenit_tutor_yoq', ['sana' => $sana]);
+        $kun = $DB->get_records('local_targetzenit_tutor_kun', ['sana' => $sana]);
+        $hisobotli = [];
+        foreach ($kun as $k) {
+            $hisobotli[(string) $k->groupkey] = trim((string) $k->matn);
+        }
+        $b = strtotime($sana);
+        $suhbatlar = $DB->get_records_select('local_targetzenit_tutor_suhbat',
+            'sana >= :b AND sana < :o', ['b' => $b, 'o' => $b + DAYSECS], 'sana DESC');
+
+        // 4) Tutorlar bo'yicha yig'ish.
+        $t = [];
+        foreach ($xarita as $g => $uid) {
+            $uid = (int) $uid;
+            if (!$uid) {
+                continue;
+            }
+            if (!isset($t[$uid])) {
+                $t[$uid] = (object) [
+                    'userid' => $uid,
+                    'nom' => $ismlar[$uid] ?? '—',
+                    'guruhlar' => [],
+                    'suhbat' => 0,
+                    'kutilgan' => 0, 'belgilangan' => 0,
+                    'keldi' => 0, 'kelmadi' => 0, 'kechikdi' => 0, 'sababli' => 0,
+                    'hisobot_bor' => 0, 'hisobot_kerak' => 0,
+                ];
+            }
+            $darsbor = majburiyat::guruh_darslari_bormi((string) $g, $sana);
+            $royxat = $oquvchilar[$g] ?? [];
+            $t[$uid]->guruhlar[(string) $g] = (object) [
+                'nom' => (string) $g,
+                'darsbor' => $darsbor,
+                'jami' => count($royxat),
+                'belgilangan' => 0,
+                'keldi' => 0, 'kelmadi' => 0, 'kechikdi' => 0, 'sababli' => 0,
+                'hisobot' => $hisobotli[(string) $g] ?? '',
+                'yoq' => [],      // [ism => holat] — faqat "keldi" EMASlar
+                'belgilanmagan' => [],
+            ];
+            if ($darsbor) {
+                $t[$uid]->kutilgan += count($royxat);
+                $t[$uid]->hisobot_kerak++;
+                if (($hisobotli[(string) $g] ?? '') !== '') {
+                    $t[$uid]->hisobot_bor++;
+                }
+            }
+        }
+
+        // Yo'qlama qatorlarini guruhlarga taqsimlash.
+        foreach ($yoq as $r) {
+            $g = (string) $r->groupkey;
+            $uid = (int) ($xarita[$g] ?? 0);
+            if (!$uid || !isset($t[$uid]->guruhlar[$g])) {
+                continue;
+            }
+            $gr = $t[$uid]->guruhlar[$g];
+            $holat = (string) $r->holat;
+            $gr->belgilangan++;
+            if (isset($gr->{$holat})) {
+                $gr->{$holat}++;
+            }
+            if ($holat !== 'keldi') {
+                $ism = $oquvchilar[$g][(int) $r->studentuserid] ?? '—';
+                $gr->yoq[] = (object) ['ism' => $ism, 'holat' => $holat,
+                    'izoh' => (string) $r->izoh, 'userid' => (int) $r->studentuserid];
+            }
+            if ($gr->darsbor) {
+                $t[$uid]->belgilangan++;
+                if (isset($t[$uid]->{$holat})) {
+                    $t[$uid]->{$holat}++;
+                }
+            }
+        }
+
+        // Belgilanmagan o'quvchilar (kim qolib ketgan) + suhbat sonlari.
+        foreach ($t as $uid => $tt) {
+            foreach ($tt->guruhlar as $g => $gr) {
+                if (!$gr->darsbor || $gr->belgilangan >= $gr->jami) {
+                    continue;
+                }
+                $belgilangan = [];
+                foreach ($yoq as $r) {
+                    if ((string) $r->groupkey === $g) {
+                        $belgilangan[(int) $r->studentuserid] = true;
+                    }
+                }
+                foreach (($oquvchilar[$g] ?? []) as $sid => $ism) {
+                    if (!isset($belgilangan[$sid])) {
+                        $gr->belgilanmagan[] = $ism;
+                    }
+                }
+            }
+        }
+        foreach ($suhbatlar as $sh) {
+            $uid = (int) $sh->tutorid;
+            if (isset($t[$uid])) {
+                $t[$uid]->suhbat++;
+            }
+        }
+
+        uasort($t, fn($a, $b) => [$a->kutilgan ? $a->belgilangan / max(1, $a->kutilgan) : 2,
+            $a->nom] <=> [$b->kutilgan ? $b->belgilangan / max(1, $b->kutilgan) : 2, $b->nom]);
+
+        // 5) Maktab bo'yicha KPI.
+        $kpi = ['tutor' => count($t), 'toliq' => 0, 'kutilgan' => 0, 'belgilangan' => 0,
+                'keldi' => 0, 'kelmadi' => 0, 'kechikdi' => 0, 'sababli' => 0,
+                'suhbat' => count($suhbatlar), 'hisobot' => 0, 'hisobot_kerak' => 0];
+        foreach ($t as $tt) {
+            foreach (['kutilgan', 'belgilangan', 'keldi', 'kelmadi', 'kechikdi', 'sababli'] as $k) {
+                $kpi[$k] += $tt->{$k};
+            }
+            $kpi['hisobot'] += $tt->hisobot_bor;
+            $kpi['hisobot_kerak'] += $tt->hisobot_kerak;
+            if ($tt->kutilgan > 0 && $tt->belgilangan >= $tt->kutilgan) {
+                $kpi['toliq']++;
+            }
+        }
+
+        return ['kpi' => $kpi, 'tutorlar' => array_values($t),
+                'suhbatlar' => array_values($suhbatlar)];
+    }
 }

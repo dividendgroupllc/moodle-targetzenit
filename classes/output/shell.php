@@ -132,6 +132,7 @@ class shell {
             ['ishlarim', $t('ii_nav'), $u('ishlarim.php')],
         ]);
         $boshqaruv = [
+            ['tutornazorat', $t('tn_panel'), $u('tutor_nazorat.php')],
             ['tutorlar', $t('dir_tutors'), $u('tutorlar.php')],
             ['jadval', $t('timetable'), $u('index.php')],
             // Turniket: kun paneli (kim kelgan/ketgan) + tahlil dashbordi.
@@ -226,6 +227,7 @@ class shell {
                 ['ishlarim', $t('ii_nav'), $u('ishlarim.php')],
                 ['xavotirlar', $t('xv_panel'), $u('xavotirlar.php')],
                 ['uchrashuvlar', $t('uchr_panel'), $u('uchrashuvlar.php')],
+                ['tutornazorat', $t('tn_panel'), $u('tutor_nazorat.php')],
                 ['majburiyat', $t('maj_panel'), $u('majburiyatlar.php')],
                 ['jadval', $t('timetable'), $u('index.php')],
             ],

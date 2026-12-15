@@ -50,8 +50,9 @@ $addurl = new moodle_url('/question/bank/editquestion/addquestion.php', [
     'addonpage' => 0, 'appendqnumstring' => 'addquestion',
     'returnurl' => $returnurl->out_as_local_url(false)]);
 $editorurl = new moodle_url('/mod/quiz/edit.php', ['cmid' => $cmid]);
+// Moodle 5.x: import sahifasi courseid emas, cmid (modul) talab qiladi.
 $importurl = new moodle_url('/question/bank/importquestions/import.php',
-    ['courseid' => $cm->course, 'cat' => ($cat ? $cat->id . ',' . $modcontext->id : '')]);
+    ['cmid' => $cmid, 'cat' => ($cat ? $cat->id . ',' . $modcontext->id : '')]);
 
 maket::boshla('imtihon');
 echo html_writer::start_div('tz-ishstoli-wrap');
