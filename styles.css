@@ -4214,3 +4214,74 @@ textarea.tzc-in { resize: vertical; margin-top: 8px; }
 @media (max-width: 1000px) {
   .tzc .tn-thead { display: none; }        /* telefonda har qatorda yorliq */
 }
+
+/* ---- Zavuch nazorati: sinf qatorlari + oylik panjara (2026-12-16) ------- */
+/* Kun ko'rinishidagi SINF qatori — tutor ustuni qo'shilgani uchun o'z
+   panjarasi bor (tn-row dan kengroq: «To'ldirdi» ism-familiya sig'sin). */
+.tzc .tn-row-g, .tzc .tn-thead-g {
+  grid-template-columns: 1fr 104px 76px 168px 76px 26px;
+}
+.tzc .tn-kimcol { font-size: 12.5px; font-variant-numeric: normal;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tzc .tn-amal { display: flex; gap: 8px; align-items: center;
+  margin-top: 10px; flex-wrap: wrap; }
+
+/* O'ng ustundagi ixcham tutor qatorlari (kunlik va oylik suhbatlar). */
+.tzc .tn-trow { display: flex; align-items: center; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--c-line2); }
+.tzc .tn-trow:last-child { border-bottom: 0; }
+.tzc .tn-tnom { flex: 1 1 auto; min-width: 0; }
+.tzc .tn-tnom b { display: block; font-size: 13px; }
+.tzc .tn-tnom span { font-size: 11.5px; color: var(--c-mut); }
+.tzc .tn-tnum { font-size: 12.5px; font-weight: 700;
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---- OYLIK PANJARA: sinf × kun / o'quvchi × kun ------------------------ */
+.tzc .tn-oy-wrap { overflow-x: auto; padding: 0 0 6px; }
+.tzc table.tn-oy { border-collapse: separate; border-spacing: 0;
+  width: 100%; font-size: 12px; }
+.tzc table.tn-oy th { position: sticky; top: 0; background: var(--c-sur);
+  font-size: 10.5px; font-weight: 700; color: var(--c-mut);
+  text-transform: uppercase; letter-spacing: .04em; padding: 8px 2px;
+  text-align: center; border-bottom: 1px solid var(--c-line); }
+.tzc table.tn-oy td { padding: 3px 2px; text-align: center;
+  border-bottom: 1px solid var(--c-line2); }
+.tzc table.tn-oy tr:hover td { background: var(--c-sur2); }
+.tzc .tn-oy-nom { position: sticky; left: 0; z-index: 2; background: var(--c-sur);
+  text-align: left !important; min-width: 148px; padding-left: 16px !important;
+  font-weight: 800; font-size: 13px; }
+.tzc table.tn-oy tr:hover .tn-oy-nom { background: var(--c-sur2); }
+.tzc .tn-oy-nom a { color: var(--c-ink); }
+.tzc .tn-oy-nom a:hover { color: var(--c-act); }
+.tzc .tn-oy-tutor { display: block; font-weight: 500; font-size: 11px;
+  color: var(--c-mut); }
+.tzc .tn-oy-dam { color: var(--c-line); background: var(--c-sur2); }
+.tzc .tn-oy-k { width: 20px; }
+.tzc .tn-oy-k i { display: block; width: 13px; height: 13px; border-radius: 4px;
+  margin: 0 auto; }
+.tzc .tn-oy-jami { min-width: 56px; font-variant-numeric: tabular-nums;
+  padding-right: 10px !important; }
+.tzc .tn-c-ok { background: #16a34a; }
+.tzc .tn-c-part { background: #e0a21d; }
+.tzc .tn-c-bad { background: var(--c-bad); }
+.tzc .tn-c-off { background: var(--c-line2); }
+/* Bitta sinf jurnali: katakda holat harfi. */
+.tzc table.tn-oy-j td.tn-oy-k { font-weight: 800; font-size: 11px;
+  border-radius: 4px; }
+.tzc .tn-h-keldi { color: var(--c-ok); }
+.tzc .tn-h-kechikdi { color: var(--c-warn); background: var(--c-warnbg); }
+.tzc .tn-h-sababli { color: var(--c-info); background: var(--c-infobg); }
+.tzc .tn-h-kelmadi { color: var(--c-bad); background: var(--c-badbg); }
+.tzc .tn-h-yoq { color: var(--c-line); }
+@media (max-width: 1000px) {
+  .tzc .tn-row-g, .tzc .tn-thead-g { grid-template-columns: 1fr 92px 70px 26px; }
+  .tzc .tn-row-g .tn-kimcol { display: none; }
+}
+/* Oy ko'rinishi: bir ustunli — 31 kunlik panjaraga butun kenglik kerak. */
+.tzc .tn-oy-layout { display: flex; flex-direction: column; gap: 14px; }
+.tzc .tn-oy-suhbat { max-width: 560px; }
+.tzc .tn-ava-s { font-size: 11.5px; letter-spacing: -.02em; }
+.tzc .tn-harf { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px;
+  padding: 0 16px 10px; color: var(--c-mut); }
+.tzc .tn-harf span { display: inline-flex; gap: 5px; align-items: center;
+  background: none; }

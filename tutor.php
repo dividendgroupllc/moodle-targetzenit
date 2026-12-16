@@ -36,16 +36,19 @@ $rahbarmi = has_capability('local/targetzenit:viewteachers', $context);
 $guruhlarim = $year ? tutorpanel::guruhlarim((int) $USER->id, $year) : [];
 $tutormi = !empty($guruhlarim);
 
-// Rahbariyat istalgan tutorni tanlab ko'radi (faqat o'qish).
-$tanlangantutor = (int) $USER->id;
-$tutorlar = [];
-if (!$tutormi && $rahbarmi && $year) {
-    $tutorlar = tutorpanel::tutorlar($year);
-    $tanlangantutor = optional_param('tutor', (int) array_key_first($tutorlar ?: [0 => 0]), PARAM_INT);
-    if (isset($tutorlar[$tanlangantutor])) {
-        $guruhlarim = tutorpanel::guruhlarim($tanlangantutor, $year);
+// ZAVUCH/DIREKTOR (2026-12-16): barcha SINFLAR (1 A … 11 B) ochiq — nafaqat
+// ko'radi, balki O'ZI ham yo'qlama qila oladi va suhbat yozadi. Tutor
+// biriktirilmagan sinf ham ro'yxatda turishi shart, aks holda u nazoratdan
+// tushib qoladi. Fan/daraja guruhlari (MATH, ENGLISH …) bu yerga kirmaydi.
+$sinfrejim = false;
+if ($rahbarmi && $year) {
+    $sinflar = tutorpanel::sinf_guruhlari($year);
+    if ($sinflar) {
+        $guruhlarim = $sinflar;        // kalit = to'liq nom, qiymat = «1 A»
+        $sinfrejim = true;
     }
 }
+$tutorxarita = ($rahbarmi && $year) ? \local_targetzenit\tutor::map($year) : [];
 
 if (!$tutormi && !$rahbarmi) {
     $PAGE->set_url(new moodle_url('/local/targetzenit/tutor.php'));
@@ -57,7 +60,8 @@ if (!$tutormi && !$rahbarmi) {
     exit;
 }
 
-$yozamanmi = $tutormi; // faqat o'z guruhining tutori yozadi; rahbariyat o'qiydi.
+// Yozish: o'z guruhining tutori yoki rahbariyat (zavuch yo'qlama qila oladi).
+$yozamanmi = $tutormi || $rahbarmi;
 
 $tz = core_date::get_user_timezone_object($USER);
 $bugun = (new DateTime('now', $tz))->format('Y-m-d');
@@ -79,12 +83,9 @@ if (!isset($guruhlarim[$guruh])) {
     $guruh = (string) array_key_first($guruhlarim ?: ['' => '']);
 }
 
-$selfurl = function (array $p = []) use ($view, $sana, $guruh, $tutormi, $tanlangantutor) {
-    $asos = ['view' => $view, 'sana' => $sana, 'guruh' => $guruh];
-    if (!$tutormi) {
-        $asos['tutor'] = $tanlangantutor;
-    }
-    return new moodle_url('/local/targetzenit/tutor.php', array_merge($asos, $p));
+$selfurl = function (array $p = []) use ($view, $sana, $guruh) {
+    return new moodle_url('/local/targetzenit/tutor.php',
+        array_merge(['view' => $view, 'sana' => $sana, 'guruh' => $guruh], $p));
 };
 
 $PAGE->set_url($selfurl());
@@ -153,21 +154,20 @@ $tabmenu = [['lab' => null, 'items' => [
         new moodle_url('/local/targetzenit/ishlarim.php')],
 ]]];
 
-$sub = $guruhlarim ? implode(' · ', array_map('s', $guruhlarim)) : s($t('tut_guruh_yoq'));
+if ($sinfrejim) {
+    // Zavuch: sarlavha ostida TANLANGAN sinf va uning tutori turadi.
+    $tutorid = (int) ($tutorxarita[$guruh] ?? 0);
+    $ism = $tutorid ? (\local_targetzenit\ish::ismlar([$tutorid])[$tutorid] ?? '') : '';
+    $sub = s(($guruhlarim[$guruh] ?? '') . ' — '
+        . ($ism !== '' ? $t('tut_tutori', $ism) : $t('tut_tutorsiz')));
+} else {
+    $sub = $guruhlarim ? implode(' · ', array_map('s', $guruhlarim)) : s($t('tut_guruh_yoq'));
+}
 
-// Rahbariyat uchun tutor selektori (faqat o'qish) — sarlavha yonidagi vositalar.
+// Zavuch rejimida yozish ochiq — buni sarlavha yonida ochiq aytamiz.
 $tools = '';
-if (!$tutormi && $rahbarmi) {
-    $opts = '';
-    foreach ($tutorlar as $uid => $ism) {
-        $opts .= '<option value="' . $uid . '"' . ($uid === $tanlangantutor ? ' selected' : '')
-            . '>' . s($ism) . '</option>';
-    }
-    $tools = '<form method="get" class="tz-tut-tanlov">'
-        . '<input type="hidden" name="view" value="' . s($view) . '">'
-        . '<select name="tutor" class="form-control form-control-sm" onchange="this.form.submit()">'
-        . $opts . '</select>'
-        . '<span class="tz-dir-chip">' . s($t('tut_oqish_rejimi')) . '</span></form>';
+if ($sinfrejim) {
+    $tools = '<span class="tz-dir-chip tz-dir-good">' . s($t('tut_zavuch_rejimi')) . '</span>';
 }
 
 shell::start_menu($view, $t('tut_panel'), $sub, $tools, $tabmenu);
@@ -182,9 +182,20 @@ if (!$year || !$guruhlarim) {
 }
 
 // ---- boshqaruv qatori: guruh chiplari + sana navigatsiyasi ----
-$boshqaruv = function (bool $sanali) use ($guruhlarim, $guruh, $selfurl, $sana, $bugun, $t, $view, $tanlangantutor, $tutormi) {
+$boshqaruv = function (bool $sanali) use ($guruhlarim, $guruh, $selfurl, $sana, $bugun, $t, $view) {
     echo '<div class="tz-tut-ctl">';
-    if (count($guruhlarim) > 1) {
+    if (count($guruhlarim) > 8) {
+        // 20 ta sinf chip bo'lib sig'maydi — tanlagich (zavuch rejimi).
+        echo '<form method="get" class="tz-tut-tanlov">';
+        echo '<input type="hidden" name="view" value="' . s($view) . '">';
+        echo '<input type="hidden" name="sana" value="' . s($sana) . '">';
+        echo '<select name="guruh" class="form-control form-control-sm" onchange="this.form.submit()">';
+        foreach ($guruhlarim as $gk => $gnom) {
+            echo '<option value="' . s($gk) . '"' . ($gk === $guruh ? ' selected' : '')
+                . '>' . s($gnom) . '</option>';
+        }
+        echo '</select></form>';
+    } else if (count($guruhlarim) > 1) {
         echo '<div class="tz-tut-chips">';
         foreach ($guruhlarim as $gk => $gnom) {
             echo '<a class="tz-tut-chip' . ($gk === $guruh ? ' faol' : '') . '" href="'
@@ -200,9 +211,6 @@ $boshqaruv = function (bool $sanali) use ($guruhlarim, $guruh, $selfurl, $sana, 
         echo '<form method="get">';
         echo '<input type="hidden" name="view" value="' . s($view) . '">';
         echo '<input type="hidden" name="guruh" value="' . s($guruh) . '">';
-        if (!$tutormi) {
-            echo '<input type="hidden" name="tutor" value="' . $tanlangantutor . '">';
-        }
         echo '<input type="date" class="form-control form-control-sm" name="sana" value="'
             . s($sana) . '" max="' . s($bugun) . '" onchange="this.form.submit()">';
         echo '</form>';
