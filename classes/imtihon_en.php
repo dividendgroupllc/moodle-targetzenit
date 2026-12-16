@@ -1005,12 +1005,12 @@ class imtihon_en {
             . "Mark fairly for this level. Consider: task completion (all bullet "
             . "points covered), length, grammar accuracy, vocabulary range. Do not "
             . "expect native-level English. An empty or off-topic answer gets 0-1.\n\n"
-            . "Respond with ONLY this JSON, nothing else:\n"
+            . "Respond with ONLY this JSON, nothing else (both texts in ENGLISH):\n"
             . '{"ball": <number from 0 to ' . $es['ball'] . ', steps of 0.5>, '
             . '"izoh_en": "<1-2 short sentences of friendly feedback to the student '
             . 'in simple English>", '
-            . '"sabab_uz": "<o\'qituvchi uchun bitta jumla izoh o\'zbek tilida: '
-            . 'nima uchun shu ball>"}';
+            . '"sabab_en": "<one sentence for the teacher in English: why this '
+            . 'score (task coverage, grammar, length)>"}';
 
         try {
             $t = ai::matn_sorov($prompt, 'imtihon-essay');
@@ -1020,7 +1020,8 @@ class imtihon_en {
         $ball = max(0.0, min($es['ball'], (float) ($t['ball'] ?? 0)));
         return ['ok' => true, 'ball' => $ball, 'soz' => $soz,
                 'izoh' => \core_text::substr(trim((string) ($t['izoh_en'] ?? '')), 0, 500),
-                'sabab' => \core_text::substr(trim((string) ($t['sabab_uz'] ?? '')), 0, 500)];
+                'sabab' => \core_text::substr(trim((string) ($t['sabab_en']
+                    ?? ($t['sabab_uz'] ?? ''))), 0, 500)];
     }
 
     /**
