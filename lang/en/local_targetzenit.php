@@ -1031,6 +1031,11 @@ $string['im_muddat'] = 'due';
 $string['im_nav'] = 'Exams';
 $string['im_new'] = '+ New exam';
 $string['im_p_confirm_del'] = 'This deletes the exam and all its grades. Continue?';
+$string['im_p_confirm_del2'] = 'DELETE the exam «{$a}»?
+
+ALL student answers, scores and the question set will be deleted PERMANENTLY. This cannot be undone.
+
+Are you really sure?';
 $string['im_p_date'] = 'Date';
 $string['im_p_delete'] = 'Delete';
 $string['im_p_deleted'] = 'Exam and all its grades deleted.';

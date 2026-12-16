@@ -1031,6 +1031,11 @@ $string['im_muddat'] = 'muddat';
 $string['im_nav'] = 'Imtihonlar';
 $string['im_new'] = '+ Yangi imtihon';
 $string['im_p_confirm_del'] = 'Imtihon va barcha baholari o\'chadi. Davom etasizmi?';
+$string['im_p_confirm_del2'] = '«{$a}» imtihonini O\'CHIRASIZMI?
+
+BARCHA o\'quvchi javoblari, ballari va savollar BUTUNLAY o\'chadi. Buni ortga qaytarib bo\'lmaydi.
+
+Rostdan ham ishonchingiz komilmi?';
 $string['im_p_date'] = 'Sana';
 $string['im_p_delete'] = 'O\'chirish';
 $string['im_p_deleted'] = 'Imtihon va barcha baholari o\'chirildi.';

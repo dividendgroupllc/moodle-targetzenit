@@ -4046,6 +4046,7 @@ S = {
     "im_p_deleted": ("Exam and all its grades deleted.", "Imtihon va barcha baholari o'chirildi.", "Экзамен и все оценки удалены."),
     "im_p_updated": ("Exam updated.", "Imtihon o'zgartirildi.", "Экзамен изменён."),
     "im_p_confirm_del": ("This deletes the exam and all its grades. Continue?", "Imtihon va barcha baholari o'chadi. Davom etasizmi?", "Экзамен и все оценки будут удалены. Продолжить?"),
+    "im_p_confirm_del2": ("DELETE the exam «{$a}»?\n\nALL student answers, scores and the question set will be deleted PERMANENTLY. This cannot be undone.\n\nAre you really sure?", "«{$a}» imtihonini O'CHIRASIZMI?\n\nBARCHA o'quvchi javoblari, ballari va savollar BUTUNLAY o'chadi. Buni ortga qaytarib bo'lmaydi.\n\nRostdan ham ishonchingiz komilmi?", "УДАЛИТЬ экзамен «{$a}»?\n\nВСЕ ответы учеников, баллы и вопросы будут удалены БЕЗВОЗВРАТНО. Это нельзя отменить.\n\nВы действительно уверены?"),
     "im_p_editsec": ("Edit exam", "Imtihonni tahrirlash", "Редактировать экзамен"),
     "im_p_name": ("Name", "Nom", "Название"),
     "im_p_turi": ("Nizom type", "Nizom turi", "Тип"),
