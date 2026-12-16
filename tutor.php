@@ -154,21 +154,21 @@ $tabmenu = [['lab' => null, 'items' => [
         new moodle_url('/local/targetzenit/ishlarim.php')],
 ]]];
 
-if ($sinfrejim) {
-    // Zavuch: sarlavha ostida TANLANGAN sinf va uning tutori turadi.
-    $tutorid = (int) ($tutorxarita[$guruh] ?? 0);
-    $ism = $tutorid ? (\local_targetzenit\ish::ismlar([$tutorid])[$tutorid] ?? '') : '';
-    $sub = s(($guruhlarim[$guruh] ?? '') . ' — '
-        . ($ism !== '' ? $t('tut_tutori', $ism) : $t('tut_tutorsiz')));
-} else {
-    $sub = $guruhlarim ? implode(' · ', array_map('s', $guruhlarim)) : s($t('tut_guruh_yoq'));
-}
-
-// Zavuch rejimida yozish ochiq — buni sarlavha yonida ochiq aytamiz.
-$tools = '';
-if ($sinfrejim) {
-    $tools = '<span class="tz-dir-chip tz-dir-good">' . s($t('tut_zavuch_rejimi')) . '</span>';
-}
+// Sarlavha osti: TANLANGAN guruh va uning tutori. Zavuch uchun ham AYNAN
+// SHU ko'rinish — yo'qlama sahifasi tutorda qanday bo'lsa, zavuchda ham
+// shunday bo'lishi kerak (foydalanuvchi talabi 2026-12-16).
+$tutorid = (int) ($tutorxarita[$guruh] ?? 0);
+$ism = $tutorid ? (\local_targetzenit\ish::ismlar([$tutorid])[$tutorid] ?? '') : '';
+$sub = $sinfrejim
+    ? s(($guruhlarim[$guruh] ?? '') . ($ism !== '' ? ' — ' . $t('tut_tutori', $ism) : ''))
+    : ($guruhlarim ? implode(' · ', array_map('s', $guruhlarim)) : s($t('tut_guruh_yoq')));
+// Rahbariyat uchun bitta qaytish havolasi (yo'qlama ko'rinishi o'zgarmaydi,
+// faqat nazorat sahifasiga yo'l ochiq turadi — boshi berk sahifa bo'lmasin).
+$tools = $sinfrejim
+    ? '<a class="tz-dir-chip" href="'
+        . (new moodle_url('/local/targetzenit/tutor_nazorat.php'))->out(false) . '">'
+        . s($t('tn_panel')) . '</a>'
+    : '';
 
 shell::start_menu($view, $t('tut_panel'), $sub, $tools, $tabmenu);
 echo html_writer::start_div('tz-tut');
@@ -184,18 +184,7 @@ if (!$year || !$guruhlarim) {
 // ---- boshqaruv qatori: guruh chiplari + sana navigatsiyasi ----
 $boshqaruv = function (bool $sanali) use ($guruhlarim, $guruh, $selfurl, $sana, $bugun, $t, $view) {
     echo '<div class="tz-tut-ctl">';
-    if (count($guruhlarim) > 8) {
-        // 20 ta sinf chip bo'lib sig'maydi — tanlagich (zavuch rejimi).
-        echo '<form method="get" class="tz-tut-tanlov">';
-        echo '<input type="hidden" name="view" value="' . s($view) . '">';
-        echo '<input type="hidden" name="sana" value="' . s($sana) . '">';
-        echo '<select name="guruh" class="form-control form-control-sm" onchange="this.form.submit()">';
-        foreach ($guruhlarim as $gk => $gnom) {
-            echo '<option value="' . s($gk) . '"' . ($gk === $guruh ? ' selected' : '')
-                . '>' . s($gnom) . '</option>';
-        }
-        echo '</select></form>';
-    } else if (count($guruhlarim) > 1) {
+    if (count($guruhlarim) > 1) {
         echo '<div class="tz-tut-chips">';
         foreach ($guruhlarim as $gk => $gnom) {
             echo '<a class="tz-tut-chip' . ($gk === $guruh ? ' faol' : '') . '" href="'

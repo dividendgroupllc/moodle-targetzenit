@@ -133,6 +133,9 @@ class shell {
         ]);
         $boshqaruv = [
             ['tutornazorat', $t('tn_panel'), $u('tutor_nazorat.php')],
+            // Yo'qlama sahifasining O'ZI — zavuch ham tutor kabi yo'qlama
+            // qiladi (2026-12-16), shuning uchun havola menyuda turadi.
+            ['tutorpanel', $t('tut_panel'), $u('tutor.php')],
             ['tutorlar', $t('dir_tutors'), $u('tutorlar.php')],
             ['jadval', $t('timetable'), $u('index.php')],
             // Turniket: kun paneli (kim kelgan/ketgan) + tahlil dashbordi.
