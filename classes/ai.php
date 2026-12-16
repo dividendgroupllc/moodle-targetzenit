@@ -1127,9 +1127,20 @@ class ai {
             throw new \RuntimeException('AI o\'chirilgan yoki Gemini kaliti yo\'q');
         }
         self::kontekst(null, $maqsad);
-        $javob = self::so_rov($prompt, null, null, true, 'text');
+        // ERKIN JSON: parse() dars-tahlil sxemasini (categories/summary)
+        // talab qilmasin — bu yerda ixtiyoriy tuzilma keladi (2026-12-16
+        // saboqi: to'g'ri essay-JSON ham shu talab tufayli rad etilgan).
+        self::$erkinjson = true;
+        try {
+            $javob = self::so_rov($prompt, null, null, true, 'text');
+        } finally {
+            self::$erkinjson = false;
+        }
         return is_array($javob) ? $javob : [];
     }
+
+    /** matn_sorov vaqtida parse() sxema talabini yumshatadi. */
+    protected static $erkinjson = false;
 
     /** Model ro'yxati bo'yicha so'rov: biri yiqilsa keyingisi sinaladi. */
     protected static function so_rov(string $prompt, ?string $b64 = null,
@@ -2035,7 +2046,8 @@ class ai {
         // DIQQAT: `transcript` TALAB QILINMAYDI — 0.13.0 dan beri transkript
         // alohida bosqichda olinadi va modelga "qaytarma" deyilgan. Avval shu
         // yerda `transcript` talab qilingani uchun TO'G'RI javob ham rad etilardi.
-        if (!is_array($natija) || (!isset($natija['categories']) && !isset($natija['summary']))) {
+        if (!is_array($natija) || (!self::$erkinjson
+                && !isset($natija['categories']) && !isset($natija['summary']))) {
             throw new \RuntimeException('Javobni JSON sifatida o\'qib bo\'lmadi. Model javobi: '
                 . \core_text::substr(trim($matn), 0, 300));
         }
