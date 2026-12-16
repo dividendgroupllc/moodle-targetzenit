@@ -1117,6 +1117,20 @@ class ai {
         return $javob;
     }
 
+    /**
+     * BIR MARTALIK MATN SO'ROVI (JSON javob) — imtihon writing tavsiyasi kabi
+     * kichik vazifalar uchun ochiq eshik. Audio quvuriga tegmaydi; model
+     * zanjiri, sarf jurnali va 402 (kredit) qoidasi so_rov'dagidek.
+     */
+    public static function matn_sorov(string $prompt, string $maqsad = 'umumiy'): array {
+        if (!self::enabled()) {
+            throw new \RuntimeException('AI o\'chirilgan yoki Gemini kaliti yo\'q');
+        }
+        self::kontekst(null, $maqsad);
+        $javob = self::so_rov($prompt, null, null, true, 'text');
+        return is_array($javob) ? $javob : [];
+    }
+
     /** Model ro'yxati bo'yicha so'rov: biri yiqilsa keyingisi sinaladi. */
     protected static function so_rov(string $prompt, ?string $b64 = null,
                                      ?string $mime = null, bool $json = true,

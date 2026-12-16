@@ -965,7 +965,25 @@ case 'imt':
             $ochiqmi = (!$ee->timeopen || $now >= (int) $ee->timeopen)
                 && (!$ee->timeclose || $now <= (int) $ee->timeclose);
             $btn = '';
-            if (!$otami && $ochiqmi) {
+            // Topshirgan bo'lsa — tugma o'rniga BALL (writing baholanmagan
+            // bo'lsa «tekshirilmoqda»). To'g'ri javoblar ko'rsatilmaydi.
+            $natija = \local_targetzenit\imtihon_en::oquvchi_ball((int) $ee->qid, $uid);
+            if ($natija !== null) {
+                // Ball SHKALADA (q.grade, masalan /30); foiz xom nisbatdan.
+                $foiz = ($natija[0] !== null && (float) $ee->qmax > 0)
+                    ? round($natija[0] / (float) $ee->qmax * 100) : null;
+                $shkala = ((float) $ee->qmax > 0 && (float) $ee->qgrade > 0)
+                    ? (float) $ee->qgrade / (float) $ee->qmax : 1.0;
+                $btn = $natija[0] !== null
+                    ? html_writer::tag('span',
+                        $t('en_o_ball') . ': '
+                        . format_float(round($natija[0] * $shkala, 1), 1, true, true)
+                        . ' / ' . format_float((float) $ee->qgrade, 1, true, true)
+                        . ($foiz !== null ? ' · ' . $foiz . '%' : ''),
+                        ['class' => 'tz-pill tz-pill-a'])
+                    : html_writer::tag('span', $t('en_o_tekshirilmoqda'),
+                        ['class' => 'tz-pill']);
+            } else if (!$otami && $ochiqmi) {
                 $btn = html_writer::link(new moodle_url(
                     '/local/targetzenit/imtihon_en.php', ['cmid' => (int) $ee->cmid]),
                     $t('en_o_kirish'), ['class' => 'tzp-btn tzp-btn-pri']);

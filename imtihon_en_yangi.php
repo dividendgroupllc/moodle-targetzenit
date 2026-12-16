@@ -76,6 +76,7 @@ if (optional_param('yarat', 0, PARAM_INT) && confirm_sesskey()) {
             'timeopen' => strtotime((string) optional_param('timeopen', '', PARAM_TEXT)) ?: 0,
             'duration_min' => optional_param('duration', 60, PARAM_INT),
             'kech_min' => optional_param('kech', 30, PARAM_INT),
+            'maxgrade' => optional_param('maxgrade', 0, PARAM_FLOAT),
             'parol' => optional_param('parol', '', PARAM_RAW_TRIMMED),
             'nizom' => optional_param('nizom', '', PARAM_ALPHA),
             'termname' => optional_param('termname', '', PARAM_TEXT),
@@ -223,6 +224,12 @@ if ($preview) {
         . html_writer::empty_tag('input', ['type' => 'number', 'name' => 'kech',
             'class' => 'form-control', 'value' => 30, 'min' => 0]), 'tz-fld');
     echo html_writer::div($t('en_w_kech_note'), 'tzp-note');
+    echo html_writer::div(
+        html_writer::tag('label', $t('en_w_shkala'))
+        . html_writer::empty_tag('input', ['type' => 'number', 'name' => 'maxgrade',
+            'class' => 'form-control', 'min' => 0, 'step' => '1',
+            'placeholder' => $t('en_w_shkala_ph')]), 'tz-fld');
+    echo html_writer::div($t('en_w_shkala_note'), 'tzp-note');
     echo html_writer::div(
         html_writer::tag('label', $t('im_w_password'))
         . html_writer::empty_tag('input', ['type' => 'text', 'name' => 'parol',

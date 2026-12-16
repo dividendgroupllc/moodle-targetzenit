@@ -90,9 +90,17 @@ echo html_writer::end_div();
 echo html_writer::start_div('tzp-card');
 echo html_writer::tag('div', $t('en_k_baho'), ['class' => 'tzp-h3']);
 echo html_writer::div($t('en_k_baho_note'), 'tzp-sub mb-2');
+echo html_writer::link(new moodle_url('/local/targetzenit/imtihon_en_essay.php',
+    ['cmid' => $cmid]),
+    '✨ ' . $t('en_e_title') . ' →', ['class' => 'btn btn-sm btn-primary mb-1']);
+echo ' ';
 echo html_writer::link(new moodle_url('/mod/quiz/report.php',
     ['id' => $cmid, 'mode' => 'grading']),
-    $t('en_k_essay') . ' →', ['class' => 'btn btn-sm btn-primary mb-1']);
+    $t('en_k_essay') . ' →', ['class' => 'btn btn-sm btn-outline-secondary mb-1']);
+echo ' ';
+echo html_writer::link(new moodle_url('/mod/quiz/report.php',
+    ['id' => $cmid, 'mode' => 'overview']),
+    $t('en_k_overview') . ' →', ['class' => 'btn btn-sm btn-outline-secondary mb-1']);
 echo ' ';
 echo html_writer::link(new moodle_url('/local/targetzenit/imtihon_baho.php',
     ['cmid' => $cmid]),
@@ -146,7 +154,10 @@ require([], function() {
                         ? (r.javoblangan >= 0 ? r.javoblangan + ' / ' + r.jami : '…')
                         : (r.holat === 'topshirdi' ? r.jami + ' / ' + r.jami : '—'))
                     + '</td><td>' + buz + '</td><td>'
-                    + (r.ball !== null ? '<b>' + r.ball + '</b>' : '—') + '</td></tr>';
+                    + (r.ball !== null
+                        ? '<b>' + r.ball + '</b> / ' + r.maxball
+                            + ' <span class=\"tz-pill tz-pill-a\">' + r.foiz + '%</span>'
+                        : '—') + '</td></tr>';
             });
             body.innerHTML = h || '<tr><td colspan=\"5\">—</td></tr>';
             vaqt.textContent = L.yangilandi + ' ' + new Date().toLocaleTimeString();

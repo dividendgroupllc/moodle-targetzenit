@@ -34,6 +34,8 @@ $men = (int) $USER->id;
 $preview = has_capability('mod/quiz:preview', $modcontext);
 if ($action === 'kuzat' || $action === 'ruxsat') {
     require_capability('mod/quiz:viewreports', $modcontext);
+} else if ($action === 'aiessay' || $action === 'essaybaho') {
+    require_capability('mod/quiz:grade', $modcontext);
 } else if (!$preview) {
     // O'quvchi (attempt) yoki o'qituvchi (preview) — pleyerdagidek.
     require_capability('mod/quiz:attempt', $modcontext);
@@ -126,6 +128,21 @@ try {
         case 'kuzat':
             echo json_encode(['ok' => true, 'rows' => imtihon_en::kuzat($ex),
                 'now' => time()], JSON_UNESCAPED_UNICODE);
+            break;
+
+        case 'aiessay':
+            // Gemini'dan writing ball TAVSIYASI (yakuniy qaror o'qituvchida).
+            echo json_encode(imtihon_en::ai_essay($ex,
+                required_param('attempt', PARAM_INT)), JSON_UNESCAPED_UNICODE);
+            break;
+
+        case 'essaybaho':
+            // O'qituvchi tasdiqlagan ball + izoh yoziladi.
+            echo json_encode(imtihon_en::essay_bahola($ex,
+                required_param('attempt', PARAM_INT),
+                (float) required_param('mark', PARAM_FLOAT),
+                (string) optional_param('comment', '', PARAM_TEXT)),
+                JSON_UNESCAPED_UNICODE);
             break;
 
         default:

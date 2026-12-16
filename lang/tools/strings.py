@@ -3824,6 +3824,9 @@ S = {
     'en_w_yarat': ('Create the exam', 'Imtihonni yaratish', 'Создать экзамен'),
     'en_w_kech': ('Late entry window (min)', 'Kech kirish oynasi (daqiqa)', 'Окно позднего входа (мин)'),
     'en_w_kech_note': ('A student may enter within this window after the start and still gets the FULL duration from their own start moment. After the window, new entries are closed.', "O'quvchi boshlangandan keyin shu oyna ichida kirsa ham O'Z kirgan vaqtidan TO'LIQ davomiylik oladi. Oyna o'tgach yangi kirish yopiladi.", 'Ученик, вошедший в это окно после начала, получает ПОЛНУЮ длительность от момента своего входа. После окна новый вход закрыт.'),
+    'en_w_shkala': ('Total grade scale (e.g. 30)', 'Umumiy ball shkalasi (masalan 30)', 'Итоговая шкала баллов (напр. 30)'),
+    'en_w_shkala_ph': ('empty = sum of question marks', "bo'sh = savol ballari yig'indisi", 'пусто = сумма баллов вопросов'),
+    'en_w_shkala_note': ('Questions keep their own marks; the final result is scaled to this number (e.g. raw 17/55 shows as 9.3/30). Percent stays the same.', "Savollar o'z balida qoladi; yakuniy natija shu songa keltiriladi (masalan xom 17/55 -> 9.3/30). Foiz o'zgarmaydi.", 'Вопросы сохраняют свои баллы; итог приводится к этому числу (напр. 17/55 -> 9.3/30). Процент не меняется.'),
     'en_w_bekor': ('Cancel, upload another file', 'Bekor qilish, boshqa fayl yuklash', 'Отменить, загрузить другой файл'),
 
     # Jonli kuzatuv (imtihon_en_kuzat.php)
@@ -3842,6 +3845,7 @@ S = {
     'en_k_baho': ('Grading', 'Baholash', 'Оценивание'),
     'en_k_baho_note': ('Test, reading and listening are graded automatically. Writing is graded by hand.', "Test, reading va listening avtomatik baholanadi. Writing qo'lda baholanadi.", 'Test, reading и listening оцениваются автоматически. Writing — вручную.'),
     'en_k_essay': ('Grade writing (essays)', 'Writing\'ni baholash (insholar)', 'Оценить writing (эссе)'),
+    'en_k_overview': ('Results table (question by question)', 'Natijalar jadvali (savolma-savol)', 'Таблица результатов (по вопросам)'),
     'en_k_kirmagan': ('not started', 'kirmagan', 'не начал'),
     'en_k_ishlamoqda': ('working', 'ishlamoqda', 'работает'),
     'en_k_topshirdi': ('submitted', 'topshirdi', 'сдал'),
@@ -3900,6 +3904,24 @@ S = {
 
     # O'quvchi portali tugmasi
     'en_o_kirish': ('Enter the exam', 'Imtihonga kirish', 'Войти на экзамен'),
+    'en_o_ball': ('Your score', 'Ballingiz', 'Ваш балл'),
+
+    # Writing AI baholash (imtihon_en_essay.php)
+    'en_e_title': ('Grade writing with AI help', 'Writing\'ni AI yordamida baholash', 'Оценка writing с помощью ИИ'),
+    'en_e_sub': ('AI only SUGGESTS a score and feedback — you confirm or change it, then press Save. Max score: {$a}.', "AI faqat TAKLIF qiladi (ball + izoh) — siz tasdiqlaysiz yoki o'zgartirasiz, keyin «Saqlash». Maksimal ball: {$a}.", 'ИИ только ПРЕДЛАГАЕТ балл и отзыв — вы подтверждаете или меняете, затем «Сохранить». Макс. балл: {$a}.'),
+    'en_e_yoq': ('This exam has no writing task.', "Bu imtihonda writing topshirig'i yo'q.", 'В этом экзамене нет задания writing.'),
+    'en_e_bosh': ('No submitted attempts yet.', 'Hali topshirilgan ishlar yo\'q.', 'Пока нет сданных работ.'),
+    'en_e_aioff': ('AI is switched off or the Gemini key is missing — grade manually (score + Save still work).', "AI o'chirilgan yoki Gemini kaliti yo'q — qo'lda baholang (ball + Saqlash baribir ishlaydi).", 'ИИ выключен или нет ключа Gemini — оценивайте вручную (балл + Сохранить работают).'),
+    'en_e_hammasi': ('Check all with AI', 'Hammasini AI bilan tekshirish', 'Проверить всех с ИИ'),
+    'en_e_baholangan': ('graded', 'baholangan', 'оценено'),
+    'en_e_javobsiz': ('No answer written.', 'Javob yozilmagan.', 'Ответ не написан.'),
+    'en_e_izoh_ph': ('Feedback to the student (optional, in English)', "O'quvchiga izoh (ixtiyoriy, inglizcha)", 'Отзыв ученику (необязательно, по-английски)'),
+    'en_e_saqla': ('Save', 'Saqlash', 'Сохранить'),
+    'en_e_saqlandi': ('Saved', 'Saqlandi', 'Сохранено'),
+    'en_e_kutish': ('AI is reading the essay…', 'AI inshoni o\'qimoqda…', 'ИИ читает эссе…'),
+    'en_e_xato': ('AI error', 'AI xatosi', 'Ошибка ИИ'),
+    'en_e_tugadi': ('Done — review the scores and press Save on each row.', "Tugadi — ballarni ko'rib chiqib, har qatorda «Saqlash»ni bosing.", 'Готово — просмотрите баллы и нажмите «Сохранить» в каждой строке.'),
+    'en_o_tekshirilmoqda': ('Submitted — being marked', 'Topshirildi — tekshirilmoqda', 'Сдано — проверяется'),
     'en_list_btn': ('English exam (Excel)', 'Ingliz tili imtihoni (Excel)', 'Экзамен по английскому (Excel)'),
     "psix_nav_today": ("Dashboard", "Ish stoli", "Рабочий стол"),
     "psix_nav_meet": ("Meetings", "Uchrashuvlar", "Встречи"),

@@ -414,11 +414,17 @@ class imtihon_en {
                 }
             }
 
-            // 3) Yakuniy ball: natija = ball bo'lsin (sumgrades = maksimal baho).
+            // 3) Yakuniy baho SHKALASI: o'qituvchi xohlagan umumiy ball
+            // (masalan 30). Savollar o'z balida qoladi, natija proporsional
+            // keltiriladi: 17/55 xom ball -> 9.3/30. Bo'sh = savollar yig'indisi.
+            $shkala = (float) ($d['maxgrade'] ?? 0);
+            if ($shkala <= 0) {
+                $shkala = $jamiball;
+            }
             $quizobj = \mod_quiz\quiz_settings::create($quiz->id);
             $gc = $quizobj->get_grade_calculator();
             $gc->recompute_quiz_sumgrades();
-            $gc->update_quiz_maximum_grade(max(1, $jamiball));
+            $gc->update_quiz_maximum_grade(max(1, $shkala));
         } catch (\Throwable $e) {
             // Yarim qurilgan modulni qoldirmaymiz.
             self::$xato = $e->getMessage();
@@ -955,6 +961,102 @@ class imtihon_en {
         return time();
     }
 
+    // ========================================================= WRITING (AI)
+
+    /** Writing (essay) sloti ma'lumoti yoki null. */
+    public static function essay_malumot(\stdClass $ex): ?array {
+        foreach (self::config($ex)['parts'] as $p) {
+            foreach ($p['questions'] as $q) {
+                if ($q['w'] === 'essay' && !empty($q['slot'])) {
+                    return ['slot' => (int) $q['slot'], 'ball' => (float) $q['ball'],
+                            'text' => (string) $q['text'],
+                            'minword' => (int) ($q['minword'] ?? 0)];
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Gemini'dan writing uchun BALL TAVSIYASI. Faqat tavsiya — yakuniy ballni
+     * o'qituvchi tasdiqlaydi (AI adashishi mumkin; kredit tugasa (402) oddiy
+     * qo'lda baholash ishlayveradi).
+     */
+    public static function ai_essay(\stdClass $ex, int $attemptid): array {
+        $es = self::essay_malumot($ex);
+        if (!$es) {
+            return ['ok' => false, 'kod' => 'essaysiz'];
+        }
+        $attemptobj = \mod_quiz\quiz_attempt::create($attemptid);
+        $qa = $attemptobj->get_question_attempt($es['slot']);
+        $javob = trim((string) ($qa->get_last_qt_data()['answer'] ?? ''));
+        if ($javob === '') {
+            return ['ok' => true, 'bosh' => true, 'ball' => 0,
+                    'izoh' => '', 'sabab' => ''];
+        }
+        $soz = count(preg_split('/\s+/', $javob, -1, PREG_SPLIT_NO_EMPTY));
+
+        $prompt = "You are an experienced English teacher marking a school exam "
+            . "writing task (CEFR A2-B1 level, teenagers).\n\n"
+            . "TASK GIVEN TO THE STUDENT:\n" . $es['text'] . "\n\n"
+            . ($es['minword'] ? "Required minimum length: {$es['minword']} words.\n" : '')
+            . "Maximum score: {$es['ball']}.\n\n"
+            . "STUDENT'S ANSWER ({$soz} words):\n---\n{$javob}\n---\n\n"
+            . "Mark fairly for this level. Consider: task completion (all bullet "
+            . "points covered), length, grammar accuracy, vocabulary range. Do not "
+            . "expect native-level English. An empty or off-topic answer gets 0-1.\n\n"
+            . "Respond with ONLY this JSON, nothing else:\n"
+            . '{"ball": <number from 0 to ' . $es['ball'] . ', steps of 0.5>, '
+            . '"izoh_en": "<1-2 short sentences of friendly feedback to the student '
+            . 'in simple English>", '
+            . '"sabab_uz": "<o\'qituvchi uchun bitta jumla izoh o\'zbek tilida: '
+            . 'nima uchun shu ball>"}';
+
+        try {
+            $t = ai::matn_sorov($prompt, 'imtihon-essay');
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'kod' => 'ai', 'xabar' => $e->getMessage()];
+        }
+        $ball = max(0.0, min($es['ball'], (float) ($t['ball'] ?? 0)));
+        return ['ok' => true, 'ball' => $ball, 'soz' => $soz,
+                'izoh' => \core_text::substr(trim((string) ($t['izoh_en'] ?? '')), 0, 500),
+                'sabab' => \core_text::substr(trim((string) ($t['sabab_uz'] ?? '')), 0, 500)];
+    }
+
+    /**
+     * Writing'ga YAKUNIY ball + izoh yozish (yadro manual grading harakati).
+     * O'qituvchi tasdiqlagan qiymat — AI emas. Jami ball (sumgrades) yadro
+     * tomonidan o'zi qayta hisoblanadi.
+     */
+    public static function essay_bahola(\stdClass $ex, int $attemptid,
+                                        float $mark, string $comment): array {
+        $es = self::essay_malumot($ex);
+        if (!$es) {
+            return ['ok' => false, 'kod' => 'essaysiz'];
+        }
+        global $DB;
+        $attemptobj = \mod_quiz\quiz_attempt::create($attemptid);
+        if ($attemptobj->get_state() !== \mod_quiz\quiz_attempt::FINISHED) {
+            return ['ok' => false, 'kod' => 'topshirmagan'];
+        }
+        // Yadroning rasmiy manual_grade API'si (simulated postdata YARAMAYDI:
+        // '-comment' fayl-turi sifatida kutiladi va jim tushib qoladi —
+        // 2026-12-16 saboqi). quba to'g'ridan-to'g'ri yuklanadi.
+        $attrec = $DB->get_record('quiz_attempts', ['id' => $attemptid], '*', MUST_EXIST);
+        $quba = \question_engine::load_questions_usage_by_activity((int) $attrec->uniqueid);
+        $mark = max(0.0, min((float) $quba->get_question_max_mark($es['slot']), $mark));
+        $quba->manual_grade($es['slot'], s($comment), $mark, FORMAT_HTML);
+        \question_engine::save_questions_usage_by_activity($quba);
+
+        // Jami ball va yakuniy baho yangilanadi (yadro hisob-kitobi).
+        $DB->set_field('quiz_attempts', 'sumgrades', $quba->get_total_mark(),
+            ['id' => $attemptid]);
+        $DB->set_field('quiz_attempts', 'timemodified', time(), ['id' => $attemptid]);
+        self::quizobj($ex)->get_grade_calculator()
+            ->recompute_final_grade((int) $attrec->userid);
+        return ['ok' => true, 'mark' => $mark];
+    }
+
     // ============================================================== KUZATUV
 
     /** Jonli kuzatuv: har o'quvchi — holat, javoblangan, buzilishlar. */
@@ -1018,7 +1120,14 @@ class imtihon_en {
                 'holat' => $holat,
                 'javoblangan' => $javoblangan,
                 'jami' => $jami,
-                'ball' => $ball,
+                // Ball SHKALADA ko'rsatiladi (quiz->grade, masalan /30):
+                // xom ball * (shkala / savollar yig'indisi). Foiz o'zgarmas.
+                'ball' => ($ball !== null && (float) $quiz->sumgrades > 0)
+                    ? round($ball * (float) $quiz->grade / (float) $quiz->sumgrades, 1)
+                    : $ball,
+                'foiz' => ($ball !== null && (float) $quiz->sumgrades > 0)
+                    ? round($ball / (float) $quiz->sumgrades * 100) : null,
+                'maxball' => round((float) $quiz->grade, 1),
                 'buzilish' => isset($buz[$u->id]) ? (int) $buz[$u->id]->soni : 0,
                 'oxirgi' => max($timemod, isset($buz[$u->id]) ? (int) $buz[$u->id]->oxirgi : 0),
                 'qulf' => $qulf,
@@ -1053,7 +1162,8 @@ class imtihon_en {
         global $DB;
         $now = time();
         return $DB->get_records_sql(
-            "SELECT ex.*, q.name AS qname, q.timeopen, q.timeclose, c.fullname AS coursename
+            "SELECT ex.*, q.id AS qid, q.sumgrades AS qmax, q.grade AS qgrade,
+                    q.name AS qname, q.timeopen, q.timeclose, c.fullname AS coursename
                FROM {local_targetzenit_enexam} ex
                JOIN {course_modules} cm ON cm.id = ex.cmid
                JOIN {quiz} q ON q.id = cm.instance
@@ -1063,7 +1173,23 @@ class imtihon_en {
               WHERE ex.holat = 'tayyor' AND cm.visible = 1 AND cm.deletioninprogress = 0
                 AND (q.timeclose = 0 OR q.timeclose > ? - 86400)
                 AND (q.timeopen = 0 OR q.timeopen < ? + 7 * 86400)
-           GROUP BY ex.id, q.name, q.timeopen, q.timeclose, c.fullname
+           GROUP BY ex.id, q.id, q.sumgrades, q.grade, q.name, q.timeopen, q.timeclose, c.fullname
            ORDER BY q.timeopen ASC", [$userid, $now, $now]);
+    }
+
+    /**
+     * O'quvchining topshirgan urinishi balli (portal uchun).
+     * @return array|null [ball|null (essay kutilsa null), topshirganmi]
+     */
+    public static function oquvchi_ball(int $quizid, int $userid): ?array {
+        global $DB;
+        $a = $DB->get_records('quiz_attempts', ['quiz' => $quizid,
+            'userid' => $userid, 'state' => 'finished', 'preview' => 0],
+            'id DESC', 'id, sumgrades', 0, 1);
+        if (!$a) {
+            return null;
+        }
+        $a = reset($a);
+        return [$a->sumgrades !== null ? round((float) $a->sumgrades, 1) : null, true];
     }
 }
