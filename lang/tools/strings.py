@@ -5696,20 +5696,23 @@ S = {
     "det_slot": ("Detention session", "Detention darsi",
                  "\u0417\u0430\u043d\u044f\u0442\u0438\u0435 Detention"),
     "det_slot_info": (
-        "taken from the timetable \u2014 time, room and teacher come with it",
-        "jadvaldan olinadi \u2014 vaqt, xona va o'qituvchi o'zi bilan keladi",
+        "an evening lesson from the timetable \u2014 time, room and teacher come with it",
+        "jadvaldagi kechki dars \u2014 vaqt, xona va o'qituvchi o'zi bilan keladi",
         "\u0438\u0437 \u0440\u0430\u0441\u043f\u0438\u0441\u0430\u043d\u0438\u044f \u2014 \u0432\u0440\u0435\u043c\u044f, \u043a\u0430\u0431\u0438\u043d\u0435\u0442 \u0438 \u043f\u0435\u0434\u0430\u0433\u043e\u0433 \u0431\u0435\u0440\u0443\u0442\u0441\u044f \u043e\u0442\u0442\u0443\u0434\u0430",
     ),
     "det_slot_yoq": (
-        "No detention session in the timetable for the next two weeks \u2014 "
+        "No evening lesson in the timetable for the week ahead \u2014 "
         "ask the deputy head to add one.",
-        "Yaqin ikki haftada jadvalda detention darsi yo'q \u2014 zavuchdan "
+        "Yaqin bir haftada jadvalda kechki dars yo'q \u2014 zavuchdan "
         "qo'shishni so'rang.",
         "\u0412 \u0440\u0430\u0441\u043f\u0438\u0441\u0430\u043d\u0438\u0438 \u043d\u0430 \u0431\u043b\u0438\u0436\u0430\u0439\u0448\u0438\u0435 \u0434\u0432\u0435 \u043d\u0435\u0434\u0435\u043b\u0438 \u043d\u0435\u0442 \u0437\u0430\u043d\u044f\u0442\u0438\u044f Detention.",
     ),
+    "det_slot_sinfim": ("This class \u2014 evening lessons",
+                        "Shu sinfning kechki darslari",
+                        "\u042d\u0442\u043e\u0442 \u043a\u043b\u0430\u0441\u0441 \u2014 \u0432\u0435\u0447\u0435\u0440\u043d\u0438\u0435 \u0437\u0430\u043d\u044f\u0442\u0438\u044f"),
     "det_slot_ozfanim": ("My subject", "O'z fanim", "\u041c\u043e\u0439 \u043f\u0440\u0435\u0434\u043c\u0435\u0442"),
-    "det_slot_boshqa": ("Other subjects", "Boshqa fanlar",
-                        "\u0414\u0440\u0443\u0433\u0438\u0435 \u043f\u0440\u0435\u0434\u043c\u0435\u0442\u044b"),
+    "det_slot_boshqa": ("Other evening lessons", "Boshqa kechki darslar",
+                        "\u0414\u0440\u0443\u0433\u0438\u0435 \u0432\u0435\u0447\u0435\u0440\u043d\u0438\u0435 \u0437\u0430\u043d\u044f\u0442\u0438\u044f"),
     "det_club_col": ("Detention session", "Detention darsi",
                      "\u0417\u0430\u043d\u044f\u0442\u0438\u0435"),
     "det_izoh_ph": ("note (the student sees it)", "izoh (o'quvchi ko'radi)",
@@ -5750,19 +5753,14 @@ S = {
     "det_h_bekor": ("Cancelled", "Bekor qilindi", "\u041e\u0442\u043c\u0435\u043d\u0435\u043d\u043e"),
     # sozlamalar
     "det_settings": ("Detention", "Detention", "Detention"),
-    "det_set_subjects": ("Detention subjects in the timetable",
-                         "Jadvaldagi detention fanlari",
-                         "\u041f\u0440\u0435\u0434\u043c\u0435\u0442\u044b Detention \u0432 \u0440\u0430\u0441\u043f\u0438\u0441\u0430\u043d\u0438\u0438"),
-    "det_set_subjects_desc": (
-        "One per line. A timetable lesson whose SUBJECT name contains one of "
-        "these is a detention session (e.g. EXTRA \u2192 \"EXTRA English 5-6\"). "
-        "Do not use \"qo'shma\": ordinary merged lessons (ENGLISH 5A+5B) are "
-        "named that way too.",
-        "Har satrda bittadan. FAN nomida shulardan biri bo'lgan jadval darsi "
-        "detention darsi hisoblanadi (masalan EXTRA \u2192 \u00abEXTRA English 5-6\u00bb). "
-        "\u00abQo'shma\u00bb so'zini yozmang: oddiy birlashtirilgan darslar "
-        "(ENGLISH 5A+5B) ham shunday ataladi.",
-        "\u041f\u043e \u043e\u0434\u043d\u043e\u043c\u0443 \u0432 \u0441\u0442\u0440\u043e\u043a\u0435. \u0423\u0440\u043e\u043a, \u0432 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u0438 \u041f\u0420\u0415\u0414\u041c\u0415\u0422\u0410 \u043a\u043e\u0442\u043e\u0440\u043e\u0433\u043e \u0435\u0441\u0442\u044c \u043e\u0434\u043d\u043e \u0438\u0437 \u044d\u0442\u0438\u0445 \u0441\u043b\u043e\u0432, \u0441\u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044f \u0437\u0430\u043d\u044f\u0442\u0438\u0435\u043c Detention.",
+    "det_set_from": ("Evening block starts at", "Kechki blok boshlanishi",
+                     "\u041d\u0430\u0447\u0430\u043b\u043e \u0432\u0435\u0447\u0435\u0440\u043d\u0435\u0433\u043e \u0431\u043b\u043e\u043a\u0430"),
+    "det_set_from_desc": (
+        "HH:MM. Every timetable lesson starting at or after this time counts "
+        "as a detention session (currently lessons 9\u201310, from 16:10).",
+        "SS:DD. Jadvalda shu vaqtdan keyin boshlanadigan HAR QANDAY dars "
+        "detention o'rni hisoblanadi (hozir 9\u201310-para, 16:10 dan).",
+        "\u0427\u0427:\u041c\u041c. \u041b\u044e\u0431\u043e\u0439 \u0443\u0440\u043e\u043a \u0432 \u0440\u0430\u0441\u043f\u0438\u0441\u0430\u043d\u0438\u0438, \u043d\u0430\u0447\u0438\u043d\u0430\u044e\u0449\u0438\u0439\u0441\u044f \u043f\u043e\u0441\u043b\u0435 \u044d\u0442\u043e\u0433\u043e \u0432\u0440\u0435\u043c\u0435\u043d\u0438, \u0441\u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044f \u0437\u0430\u043d\u044f\u0442\u0438\u0435\u043c Detention.",
     ),
     # bildirishnomalar
     "bn_det_yangi_subject": (

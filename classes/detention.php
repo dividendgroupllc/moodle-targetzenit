@@ -34,14 +34,24 @@ defined('MOODLE_INTERNAL') || die();
 class detention {
 
     /**
-     * Club darsini jadvaldan tanib olish uchun FAN nomi naqshlari — sozlama
-     * (`detentionsubjects`) bo'sh bo'lsa shular ishlatiladi. Har satr =
-     * bitta naqsh, fan nomining ichidan qidiriladi (katta-kichik farqsiz).
+     * KECHKI blok qachon boshlanadi (HH:MM) — sozlama (`detentionfrom`)
+     * bo'sh bo'lsa shu ishlatiladi.
+     *
+     * NEGA VAQT, FAN EMAS (2026-12-17, foydalanuvchi tuzatishi): «jadvaldagi
+     * kechki darslarning HAMMASI detention». Prodda kunduzgi darslar 1–8-para
+     * (09:00–15:40), kechki blok esa 9–10-para: 16:10–16:50 va 16:55–17:35.
+     * Kechki blokda HOMEWORK, EXTRA, MATH CLUB, ENGLISH CLUB, BOOK CLUB,
+     * PHYSICS, RUS … — hammasi uchraydi va hammasi detention o'rni bo'la
+     * oladi, shuning uchun FAN bo'yicha filtr YO'Q.
      */
-    const ZAXIRA_FANLAR = ['EXTRA', 'Club'];
+    const KECHKI_BOSH = '16:00';
 
-    /** Slot ro'yxati necha kun oldinga qaraydi (dars kokpiti tanlagichi). */
-    const OYNA_KUN = 14;
+    /**
+     * Slot ro'yxati necha kun oldinga qaraydi.
+     * 7 kun: kechki blokda 14 kunda ~258 slot bor — tanlagich uzayib ketmasin
+     * (amalda o'qituvchi bugun yoki ertaga qoldiradi).
+     */
+    const OYNA_KUN = 7;
 
     /** Qoldirish sabablari (kalitlar bazada saqlanadi). */
     const SABAB = ['uv', 'xulq', 'kechikish', 'boshqa'];
@@ -60,49 +70,41 @@ class detention {
 
     // ===================================================== SOZLAMA / YORLIQ
 
-    /** Club fan naqshlari (sozlamadan; bo'sh bo'lsa zaxira). */
-    public static function fanlar(): array {
-        $xom = (string) get_config('local_targetzenit', 'detentionsubjects');
-        $satr = preg_split('/[\r\n,]+/', $xom) ?: [];
-        $out = [];
-        foreach ($satr as $v) {
-            $v = trim($v);
-            if ($v !== '') {
-                $out[] = $v;
-            }
-        }
-        return $out ?: self::ZAXIRA_FANLAR;
+    /** Kechki blok boshlanish vaqti (sozlamadan; bo'sh/xato bo'lsa zaxira). */
+    public static function kechki_boshi(): string {
+        $v = trim((string) get_config('local_targetzenit', 'detentionfrom'));
+        return preg_match('/^\d{1,2}:\d{2}$/', $v)
+            ? substr('0' . $v, -5) : self::KECHKI_BOSH;
     }
 
     /**
-     * JADVALDAGI club slotlari — dars kokpitidagi tanlagich uchun.
+     * JADVALDAGI KECHKI darslar — dars kokpitidagi detention tanlagichi.
      *
-     * @param string $fankalit shu darsning fani (kurs idnumber'ining 3-qismi,
-     *        masalan ENGLISH/MATH) — mos kelgan slot `ozfani=1` bo'ladi.
-     *        O'qituvchi AVVAL o'z fanining clubiga qoldiradi; o'z fanidan club
-     *        bo'lmasa boshqa fanga ham qoldira oladi (foydalanuvchi qoidasi),
-     *        shuning uchun ro'yxatdan boshqalari ham chiqmay qolmaydi.
+     * Kechki dars = `starttime` kechki blok boshidan kechroq (standart 16:00,
+     * ya'ni prodda 9–10-para). FAN bo'yicha filtr YO'Q: kechki blokdagi har
+     * qanday dars detention o'rni bo'la oladi (foydalanuvchi, 2026-12-17).
+     *
+     * Ro'yxat UCH guruhga belgilanadi — kokpit shu tartibda chizadi:
+     *   `ozsinfi=1` — shu darsning O'Z guruhi (bola odatda o'sha yerda qoladi)
+     *   `ozfani=1`  — fan o'qituvchinikiga mos (MATH ← «MATH CLUB 5-6»)
+     *   qolganlari  — boshqa kechki darslar (o'z fanida/sinfida o'rin
+     *                 bo'lmasa, boshqasiga ham qoldirish mumkin)
+     *
+     * BOSHQA SINFNING darsi CHIQARIB TASHLANADI: 9B o'quvchisini 10A ning
+     * matematika darsiga qoldirib bo'lmaydi. Ro'yxatda qoladi: shu sinfning
+     * o'z kechki darslari + SINFLARARO guruhlar («MATH CLUB 5-6»,
+     * «MATH High 5», «BOOK CLUB 5A+5B (qo'shma)») — ularga istalgan sinfdan
+     * bola qo'shiladi. Prodda sinf guruhi «9 B(hybrid)» ko'rinishida, ya'ni
+     * «raqam + harf + (» — sinflararo guruhlar bunday atalmaydi.
+     *
+     * @param string $fankalit kurs idnumber'ining 3-qismi (MATH, ENGLISH…)
+     * @param string $guruhkalit kurs idnumber'ining 2-qismi («9 B(hybrid)»)
      * @param string $from shu sanadan boshlab (odatda dars kuni)
      * @return \stdClass[] sana/para bo'yicha tartibda
      */
-    public static function slotlar(string $fankalit, string $from,
-            int $kun = self::OYNA_KUN): array {
+    public static function slotlar(string $fankalit, string $guruhkalit,
+            string $from, int $kun = self::OYNA_KUN): array {
         global $DB;
-
-        $naqshlar = self::fanlar();
-        $shart = [];
-        $p = [
-            'y' => timetable::current_year(),
-            'a' => $from,
-            'b' => date('Y-m-d', strtotime($from . ' +' . $kun . ' days')),
-        ];
-        foreach ($naqshlar as $i => $n) {
-            $shart[] = $DB->sql_like('s.subjectname', ":f$i", false);
-            $p["f$i"] = '%' . $DB->sql_like_escape($n) . '%';
-        }
-        if (!$shart) {
-            return [];
-        }
 
         $rows = $DB->get_records_sql("
             SELECT s.id, s.courseid, s.lessondate, s.dayno, s.lessonno,
@@ -111,36 +113,71 @@ class detention {
               FROM {local_targetzenit_slot} s
              WHERE s.academicyear = :y
                AND s.lessondate >= :a AND s.lessondate <= :b
-               AND (" . implode(' OR ', $shart) . ")
-          ORDER BY s.lessondate, s.lessonno, s.groupname", $p);
+               AND s.starttime IS NOT NULL AND s.starttime <> ''
+               AND s.starttime >= :bosh
+          ORDER BY s.lessondate, s.lessonno, s.groupname", [
+            'y' => timetable::current_year(),
+            'a' => $from,
+            'b' => date('Y-m-d', strtotime($from . ' +' . $kun . ' days')),
+            // 'HH:MM' nol bilan to'ldirilgan — matn solishtiruvi vaqt
+            // solishtiruviga teng ('09:00' < '16:10').
+            'bosh' => self::kechki_boshi(),
+        ]);
 
-        // «O'z fanim»mi: club guruhining nomida shu fan turibdimi
-        // («EXTRA Math 5-6» ← MATH). So'z chegarasi bilan — `IT` boshqa
-        // so'zning ichiga tushib ketmasin.
+        // So'z chegarasi bilan — `IT` boshqa so'zning ichiga tushmasin.
         $fan = trim($fankalit);
+        $guruh = trim($guruhkalit);
+        $out = [];
         foreach ($rows as $r) {
+            $gn = trim((string) $r->groupname);
+            $ozsinfi = ($guruh !== '' && strcasecmp($gn, $guruh) === 0);
+            if (!$ozsinfi && self::sinf_guruhimi($gn)) {
+                continue;   // BOSHQA sinfning o'z darsi — bizga yaramaydi
+            }
+            $r->ozsinfi = $ozsinfi ? 1 : 0;
             $r->ozfani = ($fan !== '' && preg_match(
                 '/\b' . preg_quote($fan, '/') . '\b/iu',
-                (string) $r->groupname . ' ' . (string) $r->subjectname)) ? 1 : 0;
+                $gn . ' ' . (string) $r->subjectname)) ? 1 : 0;
+            $out[] = $r;
         }
-        return array_values($rows);
+        return array_values($out);
     }
 
-    /** Bitta club sloti (saqlashda yozuvga ko'chirish uchun). */
+    /**
+     * Guruh nomi BITTA SINFnikimi («9 B(hybrid)», «5 A(full)»)?
+     * Sinflararo guruhlar («MATH CLUB 5-6», «BOOK CLUB 5A+5B (qo'shma)»)
+     * bu naqshga tushmaydi.
+     */
+    public static function sinf_guruhimi(string $nom): bool {
+        return (bool) preg_match('/^\d{1,2}\s*[A-Za-z]\s*\(/u', trim($nom));
+    }
+
+    /** Bitta kechki slot (saqlashda yozuvga ko'chirish uchun). */
     public static function slot(int $slotid): ?\stdClass {
         global $DB;
         $r = $DB->get_record('local_targetzenit_slot', ['id' => $slotid]);
         return $r ?: null;
     }
 
-    /** Slot yorlig'i: «17.12 (Du) 16:10 · EXTRA Math 5-6 · Matyaqubov». */
+    /**
+     * Slot yorlig'i: «18.12 (Ju) 16:10 · MATH CLUB 5-6 · Anorqul».
+     *
+     * FAN nomi guruh nomida bo'lmasa ALOHIDA qo'shiladi: prodda club sinfning
+     * o'z darsi bo'lib ham turadi («9 A(full)» guruhi, fani «MATH CLUB») —
+     * yorliqda faqat guruh nomi tursa, o'qituvchi qaysi club ekanini
+     * bilmay qolardi (2026-12-17 prod tekshiruvi).
+     */
     public static function slot_label(\stdClass $s): string {
         $kun = userdate(strtotime((string) $s->lessondate), '%d.%m');
         $nom = timetable::kun_nomi((int) $s->dayno);
         $oq = !empty($s->teacheruserid)
             ? (\core_user::get_user((int) $s->teacheruserid) ?: null) : null;
+        $guruh = trim((string) $s->groupname);
+        $fan = trim((string) $s->subjectname);
+        $nomi = ($fan !== '' && stripos($guruh, $fan) === false)
+            ? $fan . ' — ' . $guruh : $guruh;
         return $kun . ' (' . $nom . ') ' . (string) $s->starttime
-            . ' · ' . (string) $s->groupname
+            . ' · ' . $nomi
             . ($oq ? ' · ' . fullname($oq) : '')
             . ($s->room ? ' · ' . (string) $s->room : '');
     }
@@ -189,7 +226,14 @@ class detention {
         $club = [
             'slotid' => (int) $slot->id,
             'clubcourseid' => (int) ($slot->courseid ?: 0),
-            'clubname' => \core_text::substr((string) $slot->groupname, 0, 255),
+            // O'quvchi ko'radigan nom — yorliq bilan BIR XIL mantiq:
+            // «MATH CLUB — 9 A(full)» yoki shunchaki «MATH CLUB 5-6».
+            'clubname' => \core_text::substr(
+                (trim((string) $slot->subjectname) !== ''
+                 && stripos((string) $slot->groupname,
+                            trim((string) $slot->subjectname)) === false)
+                    ? trim((string) $slot->subjectname) . ' — ' . (string) $slot->groupname
+                    : (string) $slot->groupname, 0, 255),
             'sana' => (string) $slot->lessondate,
             'lessonno' => (int) $slot->lessonno,
             'boshvaqt' => (string) ($slot->starttime ?? ''),

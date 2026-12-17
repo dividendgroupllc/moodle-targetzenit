@@ -220,11 +220,12 @@ try {
 } catch (\Throwable $e) {
     $detlar = [];
 }
-// Jadvaldagi club slotlari (shu kundan boshlab) — kokpitdagi tanlagich.
-// O'z fanining clubi birinchi guruhda turadi; o'z fanidan club bo'lmasa
-// boshqa fanga ham qoldirsa bo'ladi (foydalanuvchi qoidasi, 2026-12-17).
+// Jadvaldagi KECHKI darslar (shu kundan boshlab) — kokpitdagi tanlagich.
+// Kechki blokdagi har qanday dars detention o'rni bo'la oladi; ro'yxat
+// «Sinfim → O'z fanim → boshqa» tartibida (foydalanuvchi, 2026-12-17).
 try {
-    $detslotlar = detention::slotlar($fankalit, (string) $dars->lessondate);
+    $detslotlar = detention::slotlar($fankalit, $guruhkalit,
+        (string) $dars->lessondate);
 } catch (\Throwable $e) {
     $detslotlar = [];
 }
@@ -720,21 +721,31 @@ if (!$students) {
             'text-muted small mb-1');
     }
 
-    // DETENTION SLOTI — butun forma uchun bitta tanlov.
-    // Detentionning o'z vaqti yo'q: u JADVALDAGI club darsi (EXTRA English/Math,
-    // 9–10-para). Shuning uchun bu yerda sana emas, SLOT tanlanadi — vaqt, xona
-    // va mas'ul o'qituvchi o'sha slotdan yozuvga ko'chadi.
+    // DETENTION DARSI — butun forma uchun bitta tanlov.
+    // Detentionning o'z vaqti yo'q: u JADVALDAGI KECHKI dars (prodda 9–10-para,
+    // 16:10–17:35). Shuning uchun bu yerda sana emas, SLOT tanlanadi — vaqt,
+    // xona va mas'ul o'qituvchi o'sha slotdan yozuvga ko'chadi.
     if (!$detslotlar) {
-        // Jadvalda yaqin kunlarda club yo'q — ustun baribir chiziladi, lekin
-        // belgilash foydasiz bo'lardi, shuning uchun ogohlantiramiz.
+        // Jadvalda yaqin kunlarda kechki dars yo'q — ustun baribir chiziladi,
+        // lekin belgilash foydasiz bo'lardi, shuning uchun ogohlantiramiz.
         echo html_writer::div(get_string('det_slot_yoq', 'local_targetzenit'),
             'tz-det-bar text-muted small');
     } else {
-        $ozi = array_filter($detslotlar, fn($x) => !empty($x->ozfani));
-        $boshqa = array_filter($detslotlar, fn($x) => empty($x->ozfani));
+        // Uch guruh: o'z sinfining kechki darsi (bola odatda o'sha yerda
+        // qoladi) → o'z fani → qolgan kechki darslar.
+        $guruhlar = [
+            'det_slot_sinfim' => [],
+            'det_slot_ozfanim' => [],
+            'det_slot_boshqa' => [],
+        ];
+        foreach ($detslotlar as $sl) {
+            $kalit = !empty($sl->ozsinfi) ? 'det_slot_sinfim'
+                : (!empty($sl->ozfani) ? 'det_slot_ozfanim' : 'det_slot_boshqa');
+            $guruhlar[$kalit][] = $sl;
+        }
         $sel = html_writer::start_tag('select', ['name' => 'detslot',
             'id' => 'detslot', 'class' => 'form-control form-control-sm tz-det-slot']);
-        foreach ([['det_slot_ozfanim', $ozi], ['det_slot_boshqa', $boshqa]] as [$lab, $list]) {
+        foreach ($guruhlar as $lab => $list) {
             if (!$list) {
                 continue;
             }

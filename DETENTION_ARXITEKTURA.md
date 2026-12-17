@@ -1,12 +1,14 @@
 # DETENTION — arxitektura
 
-**Sana:** 2026-12-16 · **Versiya:** 0.95.1 (2026121710)
+**Sana:** 2026-12-16 · **Versiya:** 0.95.3 (2026121712)
 
 > Tarix: 0.95.0 (2026121700) da nom «Club» edi va detentionning o'z vaqti bor
 > deb o'ylangandi. 2026-12-17: nom «Detention» ga o'zgardi va vaqt JADVALDAN
 > olinadigan bo'ldi — 2026121710 upgrade qadami mavjud jadvalga `slotid`,
 > `clubcourseid`, `clubname`, `lessonno`, `masuluserid` maydonlarini qo'shadi
-> va eski `detentionstart/end/room` sozlamalarini o'chiradi.
+> va eski `detentionstart/end/room` sozlamalarini o'chiradi. 0.95.2 da
+> «faqat ENGLISH/MATH CLUB» deb o'ylangandi — 2026-12-17: YO'Q, kechki
+> blokdagi HAMMA dars detention (0.95.3).
 
 ## 1. Nima bu
 
@@ -14,19 +16,27 @@ Uy vazifani bajarmagan yoki darsda xulqi buzilgan o'quvchi **darsdan keyin
 qoldiriladi**. Chora hamma joyda — interfeys, bildirishnoma, kod — **«Detention»**
 deb ataladi (2026-12-17 qarori; dastlabki nom «Club» edi, u butunlay olib tashlandi).
 
-**Detentionning o'z vaqti/xonasi YO'Q — u JADVALDAGI dars** (2026-12-17 da
-bazada tekshirildi). Kechki clublar jadvalda turadi, qo'shma guruh, 9–10-para,
-o'qituvchisi biriktirilgan:
+**Detentionning o'z vaqti/xonasi YO'Q — u JADVALDAGI KECHKI DARS**
+(2026-12-17 da prod bazasida tekshirildi). Prodda para panjarasi:
 
-| club guruhi | fan | kurs | para / vaqt | o'qituvchi |
-|---|---|---|---|---|
-| EXTRA English 5-6 | EXTRA | 77 | 9 · 16:10–16:50 / 10 · 16:55–17:35 | Djiyenbayeva |
-| EXTRA Math 5-6 | EXTRA | 79 | 9 / 10 | Matyaqubov |
-| EXTRA 5A+5B+6A+6B (qo'shma) | EXTRA | 364 | 9 / 10 | Djiyenbayeva |
+| para | vaqt | izoh |
+|---|---|---|
+| 1–8 | 09:00–15:40 | kunduzgi darslar |
+| **9** | **16:10–16:50** | **kechki blok = detention o'rni** |
+| **10** | **16:55–17:35** | **kechki blok = detention o'rni** |
 
-**TUZOQ — «(qo'shma)» belgi EMAS:** `ENGLISH 5A+5B (qo'shma)`, `P.E - GYM 1A+1B
-(qo'shma)` kabi 20 dan ortiq ODDIY birlashtirilgan dars ham shunday ataladi.
-Club belgisi — **FAN nomi** (`EXTRA`, `Club`), sozlamada ro'yxat qilib turadi.
+Kechki blokda HOMEWORK, EXTRA, MATH CLUB, ENGLISH CLUB, BOOK CLUB, PHYSICS,
+RUS, GER, CHESS … — hamma fan uchraydi va **hammasi detention o'rni bo'la
+oladi**. Shuning uchun FAN bo'yicha filtr YO'Q, faqat VAQT: sozlamadagi
+`detentionfrom` (standart 16:00) dan keyin boshlanadigan har qanday slot.
+
+**Tanlagich qamrovi** (7 kunlik oyna, aks holda 14 kunda ~258 slot chiqadi):
+- **Shu sinfning** kechki darslari — bola odatda o'sha yerda qoladi
+- **Sinflararo** guruhlar: `MATH CLUB 5-6`, `MATH High 5`,
+  `BOOK CLUB 5A+5B (qo'shma)` — ularga istalgan sinfdan bola qo'shiladi
+- **BOSHQA sinfning o'z darsi chiqarib tashlanadi**: 9B o'quvchisini
+  10A ning matematikasiga qoldirib bo'lmaydi (`sinf_guruhimi()` —
+  «raqam + harf + (» naqshi). Shusiz ro'yxat 222 ta bo'lib ketardi.
 
 Bu **intizom chorasi, baho emas** — shuning uchun `local_targetzenit_record`
 (yo'qlama/baho) ichiga qo'shilmadi: detention kuni, o'z davomati va bekor qilinishi
