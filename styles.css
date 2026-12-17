@@ -57,6 +57,32 @@
 .tz-radio:checked + .tz-att-excused { background: #d1ecf1; border-color: #17a2b8; color: #0c5460; font-weight: 600; }
 .tz-radio:focus + .tz-att-label { outline: 2px solid #0d6efd; outline-offset: 1px; }
 
+/* --- DETENTION ustuni (dars kokpiti): tugma + ochiladigan sabab --- */
+.tz-dars .tz-det { width: 190px; }
+.tz-det-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.tz-det-label { white-space: nowrap; }
+.tz-radio:checked + .tz-det-label {
+    background: #ede3fb; border-color: #7950f2; color: #5f3dc4; font-weight: 600;
+}
+/* Sabab/izoh FAQAT belgilangan o'quvchida ko'rinadi (JS yo'q — CSS yetarli). */
+.tz-det-more { flex: 1 1 100%; display: none; }
+.tz-det-chk:checked ~ .tz-det-more { display: block; }
+.tz-det-sel, .tz-det-izoh { width: 100%; margin-top: 4px; }
+.tz-det-bar {
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    margin: 6px 0 10px; padding: 7px 10px; border-radius: 8px;
+    background: #f6f2fe; border: 1px solid #e0d4fb;
+}
+.tz-det-bar .tz-det-sana { width: 170px; }
+.tz-det-sana-lab { margin: 0; font-weight: 600; font-size: .88rem; }
+
+/* O'quvchi portali: detention satri jadvalda va BUGUN kartasida */
+.tzp-lesson.tzp-det { border-color: #7950f2; background: #faf7ff; }
+.tz-det-chip {
+    display: inline-block; border-radius: 12px; padding: 2px 9px;
+    font-size: 12px; font-weight: 800; background: #ede3fb; color: #5f3dc4;
+}
+
 /* Jurnal setkasi */
 .tz-journal td, .tz-journal th { text-align: center; padding: 4px 6px; }
 /* Ism ustuni ixcham (200px edi) — karta torligida yana bitta kun bahosi sig'sin. */

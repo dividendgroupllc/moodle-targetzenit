@@ -2005,6 +2005,41 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121600, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026121700) {
+
+        // ====== DETENTION / «DETENTION» (2026-12-16): o'quvchini kechki detentionga
+        // qoldirish. Intizom chorasi — baho emas, shuning uchun `_record`
+        // ichiga qo'shilmadi: o'z hayoti bor (detention kuni, davomati, bekori)
+        // va o'quvchining jadvalida alohida satr bo'lib ko'rinadi.
+        $t = new xmldb_table('local_targetzenit_detention');
+        $t->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $t->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('lessonid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('sana', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('boshvaqt', XMLDB_TYPE_CHAR, '10', null, null, null, null);
+        $t->add_field('tugashvaqt', XMLDB_TYPE_CHAR, '10', null, null, null, null);
+        $t->add_field('xona', XMLDB_TYPE_CHAR, '100', null, null, null, null);
+        $t->add_field('sabab', XMLDB_TYPE_CHAR, '24', null, XMLDB_NOTNULL, null, 'boshqa');
+        $t->add_field('izoh', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $t->add_field('holat', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'belgilandi');
+        $t->add_field('bergankim', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('belgilagankim', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('belgiladivaqt', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $t->add_index('user_sana', XMLDB_INDEX_NOTUNIQUE, ['userid', 'sana']);
+        $t->add_index('sana_holat', XMLDB_INDEX_NOTUNIQUE, ['sana', 'holat']);
+        $t->add_index('lessonid', XMLDB_INDEX_NOTUNIQUE, ['lessonid']);
+        $t->add_index('courseid', XMLDB_INDEX_NOTUNIQUE, ['courseid']);
+        if (!$dbman->table_exists($t)) {
+            $dbman->create_table($t);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121700, 'local', 'targetzenit');
+    }
+
     return true;
 }
 

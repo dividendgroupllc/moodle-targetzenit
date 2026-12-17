@@ -1205,5 +1205,34 @@
         <INDEX NAME="userid" UNIQUE="false" FIELDS="userid"/>
       </INDEXES>
     </TABLE>
+    <TABLE NAME="local_targetzenit_detention" COMMENT="Detention: o'quvchini darsdan keyin qoldirish. Intizom chorasi — dars kokpitidan belgilanadi, o'quvchi/ota-ona bildirishnoma oladi.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="o'quvchi"/>
+        <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="lessonid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="qaysi darsda qoldirildi"/>
+        <FIELD NAME="sana" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="detention kuni, Y-m-d"/>
+        <FIELD NAME="boshvaqt" TYPE="char" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="tugashvaqt" TYPE="char" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="xona" TYPE="char" LENGTH="100" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="sabab" TYPE="char" LENGTH="24" NOTNULL="true" DEFAULT="boshqa" SEQUENCE="false" COMMENT="uv | xulq | kechikish | boshqa"/>
+        <FIELD NAME="izoh" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="holat" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="belgilandi" SEQUENCE="false" COMMENT="belgilandi | keldi | kelmadi | bekor"/>
+        <FIELD NAME="bergankim" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="qoldirgan o'qituvchi"/>
+        <FIELD NAME="belgilagankim" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="belgiladivaqt" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="user_sana" UNIQUE="false" FIELDS="userid, sana"/>
+        <INDEX NAME="sana_holat" UNIQUE="false" FIELDS="sana, holat"/>
+        <INDEX NAME="lessonid" UNIQUE="false" FIELDS="lessonid"/>
+        <INDEX NAME="courseid" UNIQUE="false" FIELDS="courseid"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

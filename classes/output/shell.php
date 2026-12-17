@@ -137,6 +137,8 @@ class shell {
             // qiladi (2026-12-16), shuning uchun havola menyuda turadi.
             ['tutorpanel', $t('tut_panel'), $u('tutor.php')],
             ['tutorlar', $t('dir_tutors'), $u('tutorlar.php')],
+            // Detention jurnali — darsdan keyin qoldirilganlar.
+            ['detention', $t('det_nav'), $u('detentionlar.php')],
             ['jadval', $t('timetable'), $u('index.php')],
             // Turniket: kun paneli (kim kelgan/ketgan) + tahlil dashbordi.
             // Yuqori menyuda Boost ularni "More" ichiga yashirishi mumkin —

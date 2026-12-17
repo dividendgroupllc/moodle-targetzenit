@@ -108,6 +108,17 @@ $messageproviders = [
             'email' => MESSAGE_PERMITTED,
         ],
     ],
+    'detention' => [   // o'quvchi va ota-onaga: kechki «Detention»ga qoldirildi.
+        // `capability` ATAYLAB YO'Q: oluvchi o'quvchi yoki ota-ona (ularda
+        // hech qanday maxsus ruxsat yo'q — sharh/murojaat bilan bir xil sabab).
+        // Email YOQIQ (baho/turniketdan farqi): detention kunning rejasini
+        // o'zgartiradi, ota-ona uni o'tkazib yuborishi mumkin emas.
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'tzpush' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
     'audio' => [   // o'qituvchiga: dars yozuvi to'xtab qolgan (server qo'riqchisi)
         // tzpush SHART: o'qituvchi aynan shu paytda brauzerni kichraytirib
         // qo'ygan bo'ladi — xabar telefonga borishi kerak.

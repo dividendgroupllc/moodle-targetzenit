@@ -47,6 +47,26 @@ if ($hassiteconfig) {
             (string) $zaxira, PARAM_INT));
     }
 
+    // ---------------- Detention ----------------
+    // Kechki detention vaqti BITTA joyda turadi: dars kokpitidagi tugma shu
+    // vaqtni yozuvga ko'chiradi va o'quvchining jadvalida o'sha ko'rinadi.
+    // Bo'sh qoldirilsa `detention::ZAXIRA_*` ishlatiladi.
+    $settings->add(new admin_setting_heading('local_targetzenit/detentionheading',
+        get_string('det_settings', 'local_targetzenit'), ''));
+
+    $settings->add(new admin_setting_configtext('local_targetzenit/detentionstart',
+        get_string('det_set_start', 'local_targetzenit'),
+        get_string('det_set_start_desc', 'local_targetzenit'),
+        \local_targetzenit\detention::ZAXIRA_VAQT, PARAM_TEXT));
+
+    $settings->add(new admin_setting_configtext('local_targetzenit/detentionend',
+        get_string('det_set_end', 'local_targetzenit'), '',
+        \local_targetzenit\detention::ZAXIRA_TUGASH, PARAM_TEXT));
+
+    $settings->add(new admin_setting_configtext('local_targetzenit/detentionroom',
+        get_string('det_set_room', 'local_targetzenit'),
+        get_string('det_set_room_desc', 'local_targetzenit'), '', PARAM_TEXT));
+
     // ---------------- AI tahlili ----------------
     $settings->add(new admin_setting_heading('local_targetzenit/aiheading',
         get_string('ai_settings', 'local_targetzenit'), ''));

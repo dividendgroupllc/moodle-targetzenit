@@ -185,6 +185,42 @@ class bildirishnoma {
         self::yubor('turniket', $to, 'bn_tyoq', $a, $url->out_as_local_url(false));
     }
 
+    /**
+     * DETENTION («Detention»ga qoldirildi) → o'quvchining O'ZIGA va OTA-ONASIGA.
+     *
+     * NEGA OTA-ONAGA HAM: bu intizom chorasi — bola kechqurun maktabda
+     * qoladi, ota-ona buni bilishi SHART (baho bildirishnomasidan farqi shu:
+     * baho faqat o'quvchi akkauntiga ketadi, chunki ota-ona o'sha akkaunt
+     * bilan ham kiradi; detention esa kunning rejasini o'zgartiradi).
+     * Qoldirgan o'qituvchining o'ziga yuborilmaydi.
+     */
+    public static function detention(\stdClass $d): void {
+        global $DB;
+        $kurs = $d->courseid
+            ? ($DB->get_field('course', 'fullname', ['id' => $d->courseid]) ?: '') : '';
+        $oquvchi = \core_user::get_user((int) $d->userid);
+        $a = (object) [
+            'fan' => format_string($kurs),
+            'sana' => userdate(strtotime((string) $d->sana),
+                get_string('strftimedatefullshort', 'langconfig')),
+            'vaqt' => (string) ($d->boshvaqt ?? ''),
+            'xona' => (string) ($d->xona ?? ''),
+            'sabab' => detention::sabab_label((string) $d->sabab),
+            'izoh' => (string) ($d->izoh ?? ''),
+            'oquvchi' => $oquvchi ? fullname($oquvchi) : '',
+        ];
+        $url = '/local/targetzenit/oquvchi_portal.php?view=jadval';
+
+        if ((int) $d->userid !== (int) $d->bergankim) {
+            self::yubor('detention', (int) $d->userid, 'bn_det_yangi', $a, $url);
+        }
+        foreach (self::ota_onalari((int) $d->userid) as $uid) {
+            if ($uid !== (int) $d->bergankim) {
+                self::yubor('detention', $uid, 'bn_det_ota', $a, $url);
+            }
+        }
+    }
+
     // ============================================================ YORDAMCHI
 
     public static function is_xodim(string $idnumber): bool {
@@ -194,6 +230,25 @@ class bildirishnoma {
             }
         }
         return false;
+    }
+
+    /**
+     * O'quvchining ota-ona akkauntlari (Guardian — `_ota` jadvali).
+     * Jadval hali yaratilmagan saytda bo'sh qaytadi (deploy tartibi).
+     */
+    public static function ota_onalari(int $studentid): array {
+        global $DB;
+        try {
+            $ids = $DB->get_fieldset_sql("
+                SELECT DISTINCT o.otauserid
+                  FROM {local_targetzenit_ota} o
+                  JOIN {user} u ON u.id = o.otauserid
+                 WHERE o.farzanduserid = :s AND u.deleted = 0 AND u.suspended = 0",
+                ['s' => $studentid]);
+        } catch (\Throwable $e) {
+            return [];
+        }
+        return array_map('intval', $ids);
     }
 
     /** Tizim rolidagi faol foydalanuvchilar (id lar). */

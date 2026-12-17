@@ -5,6 +5,7 @@
 require(__DIR__ . '/../../config.php');
 
 use local_targetzenit\lesson;
+use local_targetzenit\detention;
 use local_targetzenit\mavzu;
 use local_targetzenit\timetable;
 
@@ -155,6 +156,37 @@ if (optional_param('saqla', 0, PARAM_INT) && confirm_sesskey()) {
             $hwgrades[$s->id] ?? null
         );
     }
+
+    // ------------------------------------------------ DETENTIONGA QOLDIRISH
+    // Faqat O'QUVCHILAR formasi yuborilganda (`detform`) ko'riladi: mavzu
+    // formasi saqlanganda belgilangan detentionlar bekor bo'lib ketmasin.
+    //
+    // Belgisi olingan (checkbox bo'sh) o'quvchining faol detentioni BEKOR qilinadi —
+    // bu ataylab: o'qituvchi xato bosganini o'sha yerdan qaytara olishi kerak.
+    if (optional_param('detform', 0, PARAM_INT)) {
+      try {
+        $det = optional_param_array('det', [], PARAM_INT);
+        $detsabab = optional_param_array('detsabab', [], PARAM_ALPHA);
+        $detizoh = optional_param_array('detizoh', [], PARAM_TEXT);
+        $detsana = optional_param('detsana', (string) $dars->lessondate, PARAM_TEXT);
+        $faol = detention::for_lesson((int) $dars->id);
+        foreach ($students as $s) {
+            $bor = $faol[$s->id] ?? null;
+            if (!empty($det[$s->id])) {
+                detention::qoldir((int) $dars->id, (int) $s->id,
+                    $detsabab[$s->id] ?? 'boshqa', $detizoh[$s->id] ?? '',
+                    $detsana, (int) $USER->id);
+            } else if ($bor) {
+                detention::bekor((int) $bor->id, (int) $USER->id);
+            }
+        }
+      } catch (\Throwable $e) {
+        // Detention jadvali hali yaratilmagan bo'lsa (deploy cron'idan oldin)
+        // o'qituvchining yo'qlama/bahosi SAQLANGAN bo'lib qolaveradi.
+        debugging('detention saqlash: ' . $e->getMessage(), DEBUG_DEVELOPER);
+      }
+    }
+
     // Gradebook'da ko'rinishi uchun kurs yakuniy baholarini qayta hisoblash.
     try {
         \local_targetzenit\gradebook::regrade((int) $courseid);
@@ -179,6 +211,16 @@ if (\local_targetzenit\output\fidbek::handle()) {
 }
 
 $yozuvlar = lesson::records((int) $dars->id);
+
+// Shu darsda detentionga qoldirilganlar (faol yozuvlar) — «Detention» ustuni
+// ular bilan to'ldiriladi. try/catch: jadval hali yaratilmagan saytda (deploy
+// cron'idan oldin) kokpit yiqilmasin.
+try {
+    $detlar = detention::for_lesson((int) $dars->id);
+} catch (\Throwable $e) {
+    $detlar = [];
+}
+$detvaqt = detention::vaqt();
 
 // Sarlavha uchun jadval qatori (vaqt · xona) va yozuv tugmasi holati —
 // maketda ikkisi ham yuqori chiziqda turadi.
@@ -627,6 +669,10 @@ $PAGE->requires->js_amd_inline("
 echo html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false)]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'saqla', 'value' => 1]);
+// `detform` — bu forma detentionlarni ham olib keladi degan belgi (mavzu formasi
+// saqlanganda belgilangan detentionlar bekor bo'lib ketmasligi uchun, dars.php
+// yuqorisidagi DETENTION blokiga qarang).
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'detform', 'value' => 1]);
 
 // ------------------------------------------------- O'QUVCHILAR: YO'QLAMA+BAHO
 // UV TEKSHIRUVI O'TGAN DARS HAQIDA: bugun tekshiriladigan uy vazifa OLDINGI
@@ -667,6 +713,22 @@ if (!$students) {
             'text-muted small mb-1');
     }
 
+    // Detention KUNI — butun forma uchun bitta (har qatorga sana qo'yish setkani
+    // shishirardi; amalda o'qituvchi hammani BIR kunga qoldiradi).
+    echo html_writer::div(
+        html_writer::tag('label', get_string('det_sana', 'local_targetzenit'),
+            ['for' => 'detsana', 'class' => 'tz-det-sana-lab'])
+        . html_writer::empty_tag('input', [
+            'type' => 'date', 'name' => 'detsana', 'id' => 'detsana',
+            'value' => (string) $dars->lessondate,
+            'class' => 'form-control form-control-sm tz-det-sana'])
+        . html_writer::tag('span',
+            get_string('det_vaqt_info', 'local_targetzenit', (object) [
+                'bosh' => $detvaqt->bosh, 'oxir' => $detvaqt->oxir,
+                'xona' => $detvaqt->xona !== '' ? $detvaqt->xona : '—',
+            ]), ['class' => 'text-muted small']),
+        'tz-det-bar');
+
     $t = new html_table();
     $t->head = ['#', get_string('student', 'local_targetzenit'),
         get_string('attendance', 'local_targetzenit'),
@@ -674,10 +736,11 @@ if (!$students) {
         get_string('ck_hwcol', 'local_targetzenit'),
         get_string('ck_hwgrade', 'local_targetzenit'),
         get_string('ck_hwfile', 'local_targetzenit'),
+        get_string('det_col', 'local_targetzenit'),
         get_string('comment', 'local_targetzenit')];
     $t->attributes['class'] = 'generaltable tz-dars';
     $t->colclasses = ['tz-n', 'tz-ism', 'tz-att', 'tz-baho',
-        'tz-hw', 'tz-hwbaho', 'tz-hwfayl', 'tz-izoh'];
+        'tz-hw', 'tz-hwbaho', 'tz-hwfayl', 'tz-det', 'tz-izoh'];
 
     // «Bola maktabdami?» — turniket (kirdi / chiqib ketgan / kelmagan) +
     // tutor yo'qlamasi + sabab belgisi, shu DARS SANASI uchun. O'qituvchi
@@ -722,6 +785,59 @@ if (!$students) {
                  'title' => get_string('tut_sabab_frappe', 'local_targetzenit')]);
         }
         return html_writer::div(implode(' ', $c), 'tz-mk');
+    };
+
+    // ------------------------------------------------------ DETENTION KATAGI
+    // Tugma = checkbox + yorliq (yo'qlama tugmalari bilan bir xil naqsh:
+    // `tz-radio` + `tz-att-label`). Belgilansa — ostida SABAB tanlagichi
+    // ochiladi (CSS, JS siz). Sana butun forma uchun bitta — setka tepasida.
+    //
+    // Allaqachon qoldirilgan bo'lsa: checkbox belgilangan turadi va yonida
+    // detention kuni/holati chipi chiqadi. Belgini olib saqlash = bekor qilish.
+    $detkatak = function (\stdClass $s) use ($detlar): string {
+        $bor = $detlar[$s->id] ?? null;
+        $id = "det-{$s->id}";
+        $chk = html_writer::empty_tag('input', [
+                'type' => 'checkbox', 'name' => "det[{$s->id}]", 'value' => 1,
+                'id' => $id, 'class' => 'tz-radio tz-det-chk',
+            ] + ($bor ? ['checked' => 'checked'] : []));
+        $lbl = html_writer::tag('label',
+            get_string('det_btn', 'local_targetzenit'),
+            ['for' => $id, 'class' => 'tz-att-label tz-det-label',
+             'title' => get_string('det_btn_help', 'local_targetzenit')]);
+
+        $sabab = html_writer::start_tag('select', [
+            'name' => "detsabab[{$s->id}]",
+            'class' => 'form-control form-control-sm tz-det-sel']);
+        foreach (\local_targetzenit\detention::SABAB as $k) {
+            $sabab .= html_writer::tag('option',
+                \local_targetzenit\detention::sabab_label($k),
+                ['value' => $k]
+                + (($bor && $bor->sabab === $k) ? ['selected' => 'selected'] : []));
+        }
+        $sabab .= html_writer::end_tag('select');
+        $sabab .= html_writer::empty_tag('input', [
+            'type' => 'text', 'name' => "detizoh[{$s->id}]",
+            'value' => $bor->izoh ?? '', 'maxlength' => 255,
+            'class' => 'form-control form-control-sm tz-det-izoh',
+            'placeholder' => get_string('det_izoh_ph', 'local_targetzenit')]);
+
+        // Holat chipi — detention o'tib bo'lgan bo'lsa (keldi/kelmadi) ko'rinadi.
+        $chip = '';
+        if ($bor && $bor->holat !== 'belgilandi') {
+            $chip = html_writer::tag('span',
+                \local_targetzenit\detention::holat_label((string) $bor->holat),
+                ['class' => 'tz-dir-chip '
+                    . ($bor->holat === 'keldi' ? 'tz-dir-good' : 'tz-dir-critical')]);
+        } else if ($bor) {
+            $chip = html_writer::tag('span',
+                userdate(strtotime((string) $bor->sana), '%d.%m')
+                    . ' ' . s((string) $bor->boshvaqt),
+                ['class' => 'tz-dir-chip']);
+        }
+
+        return html_writer::div($chk . $lbl . $chip
+            . html_writer::div($sabab, 'tz-det-more'), 'tz-det-cell');
     };
 
     $n = 0;
@@ -794,6 +910,7 @@ if (!$students) {
                 'class' => 'form-control tz-grade-input',
             ]),
             $faylmatn,
+            $detkatak($s),
             html_writer::empty_tag('input', [
                 'type' => 'text', 'name' => "comment[{$s->id}]",
                 'value' => $y->comment ?? '', 'class' => 'form-control',

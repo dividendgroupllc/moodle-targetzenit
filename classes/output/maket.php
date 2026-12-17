@@ -52,9 +52,16 @@ class maket {
             $fid = \local_targetzenit\ota::joriy((int) $USER->id);
             $vazson = $fid ? \local_targetzenit\student_view::vazifa_soni($fid,
                 \local_targetzenit\timetable::current_year()) : 0;
+            // Kutilayotgan detention soni — jadval tabida qizil
+            // belgi: ota-ona buni birinchi ko'rishi kerak.
+            try {
+                $detson = $fid ? \local_targetzenit\detention::badge($fid) : 0;
+            } catch (\Throwable $e) {
+                $detson = 0;
+            }
             return [
                 'bugun' => ['oq_nav_bugun', $ou('bugun')],
-                'jadval' => ['timetable', $ou('jadval')],
+                'jadval' => ['timetable', $ou('jadval'), $detson],
                 'baho' => ['oq_nav_baho', $ou('baho')],
                 'davomat' => ['oq_nav_davomat', $ou('davomat')],
                 'tolov' => ['oq_tolov_nav', $ou('tolov')],
@@ -82,9 +89,14 @@ class maket {
             } catch (\Throwable $e) {
                 $ishson = 0;
             }
+            try {
+                $detson = \local_targetzenit\detention::badge((int) $USER->id);
+            } catch (\Throwable $e) {
+                $detson = 0;
+            }
             return [
                 'bugun' => ['oq_nav_bugun', $ou('bugun')],
-                'jadval' => ['timetable', $ou('jadval')],
+                'jadval' => ['timetable', $ou('jadval'), $detson],
                 'baho' => ['oq_nav_baho', $ou('baho')],
                 'davomat' => ['oq_nav_davomat', $ou('davomat')],
                 // To'lovlar — Frappe'dan kelgan rasmiy hisobot (ota-ona uchun).
@@ -147,6 +159,8 @@ class maket {
         if ($darsli) {
             $t['jurnal'] = ['jurnal_link', '/local/targetzenit/jurnal.php'];
             $t['s360'] = ['s360_title', '/local/targetzenit/oquvchi360.php'];
+            // Detention jurnali — darsdan keyin qoldirilganlar.
+            $t['detention'] = ['det_nav', '/local/targetzenit/detentionlar.php'];
         }
         $t['elon'] = ['elon_nav', '/local/targetzenit/elon.php'];
         $t['muloqot'] = ['chat_nav', '/local/targetzenit/muloqot.php'];
@@ -353,6 +367,8 @@ class maket {
             'hisobot' => '<path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5M9 13h6M9 17h6"/>',
             'oqituvchi' => '<path d="M4 19V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h13"/>',
             'topshiriq' => $check,
+            // Detention — soat ichidagi mil: darsdan keyingi vaqt.
+            'detention' => '<circle cx="12" cy="13" r="8"/><path d="M12 9.5v3.5l2.5 1.5M9 2h6"/>',
             'tutorlar' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 4-5 6.5-5s5.5 1.5 6.5 5"/>'
                 . '<circle cx="17" cy="9" r="3"/><path d="M21.5 20c-.7-2.6-2.4-4-4.5-4.5"/>',
             'tkun' => '<path d="M10 17l5-5-5-5M15 12H3M19 3v18"/>',

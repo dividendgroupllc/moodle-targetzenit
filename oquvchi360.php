@@ -331,6 +331,27 @@ if ($uvjami > 0) {
     echo html_writer::div(get_string('s360_hw_none', 'local_targetzenit'), 'text-muted');
 }
 echo html_writer::end_div();   // UV karti
+
+// ============================================= DETENTION (DETENTION) INTIZOMI
+// Intizom chorasi tarixi: nechta marta qoldirilgan, nechtasiga kelmagan.
+// «Kelmadi» — alohida signal: chora ishlamagan, tutor keyingi qadamni
+// o'zi tanlaydi (xavotir/majburiyat moduli).
+if ($term) {
+    $det = \local_targetzenit\detention::stat((int) $userid,
+        $term->startdate, $term->enddate);
+    if ($det['jami'] > 0) {
+        echo html_writer::start_div('tzp-card');
+        echo html_writer::tag('h5', get_string('det_card', 'local_targetzenit'));
+        echo $kv(get_string('s360_att_inlessons', 'local_targetzenit'),
+            (string) $det['jami']);
+        echo $kv(get_string('det_h_keldi', 'local_targetzenit'),
+            (string) $det['keldi']);
+        echo $kv(get_string('det_h_kelmadi', 'local_targetzenit'),
+            (string) $det['kelmadi'],
+            $det['kelmadi'] ? 'tz-pill tz-pill-r' : '');
+        echo html_writer::end_div();
+    }
+}
 } catch (\Throwable $e) {
     $ln = $e->getLine();
     foreach ($e->getTrace() as $tr) { if (!empty($tr['file']) && strpos($tr['file'], 'oquvchi360') !== false) { $ln = $tr['line']; break; } }

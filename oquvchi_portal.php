@@ -18,6 +18,7 @@ use local_targetzenit\journal;
 use local_targetzenit\elon;
 use local_targetzenit\exam;
 use local_targetzenit\turniket;
+use local_targetzenit\detention;
 
 require_login();
 $ctx = context_system::instance();
@@ -168,6 +169,49 @@ default:
         }
     }
     echo html_writer::end_div();   // card
+
+    // --------- DETENTION — bugun va yaqin kunlardagi qoldirishlar.
+    // Darslar ro'yxatidan KEYIN: kun rejasining davomi («darsdan keyin
+    // qolasan»). Karta faqat qoldirilgan bo'lsa chiziladi — bo'sh karta
+    // har kuni turmasin. try/catch: jadval hali yaratilmagan saytda portal
+    // yiqilmasin (deploy cron'idan oldin).
+    try {
+        $detentionlar = detention::oquvchi($uid, date('Y-m-d'),
+            date('Y-m-d', strtotime('+14 days')));
+    } catch (\Throwable $e) {
+        $detentionlar = [];
+    }
+    if ($detentionlar) {
+        echo html_writer::start_div('tzp-card');
+        echo html_writer::div($t('det_card') . ' '
+            . html_writer::tag('span', count($detentionlar), ['class' => 'tzp-cnt']),
+            'tzp-h3');
+        echo html_writer::div($t('det_oq_izoh'), 'tzp-note');
+        foreach ($detentionlar as $c) {
+            $bugunmi = ((string) $c->sana === date('Y-m-d'));
+            echo html_writer::div(
+                html_writer::div(
+                    html_writer::tag('b', s((string) $c->boshvaqt))
+                    . html_writer::tag('small',
+                        userdate(strtotime((string) $c->sana), '%d-%B')),
+                    'tzp-time')
+                . html_writer::div(
+                    html_writer::tag('b', $t('det_label'))
+                    . ($c->xona ? ' · ' . html_writer::tag('span', s((string) $c->xona),
+                        ['class' => 'tzp-sub']) : '')
+                    . html_writer::div(
+                        detention::sabab_label((string) $c->sabab)
+                        . ($c->coursename ? ' · ' . format_string($c->coursename) : '')
+                        . ($c->izoh ? ' — ' . s((string) $c->izoh) : ''),
+                        'tz-dl-topic'),
+                    'tzp-what')
+                . html_writer::tag('span',
+                    $bugunmi ? $t('det_bugun') : detention::holat_label((string) $c->holat),
+                    ['class' => 'tz-det-chip']),
+                'tzp-lesson tzp-det');
+        }
+        echo html_writer::end_div();
+    }
     echo html_writer::end_div();   // left
 
     // =================== O'NG USTUN: turniket / vazifa / baho / e'lon / o'zlashtirish
@@ -854,8 +898,48 @@ case 'jadval':
     $monday = date('Y-m-d', strtotime('-' . ($dow - 1) . ' days'));
     $saturday = date('Y-m-d', strtotime('+' . (6 - $dow) . ' days'));
     $hafta = student_view::hafta($uid, $year, $monday, $saturday);
+
+    // DETENTION — jadvalning pastki satri. Kun bo'yicha guruhlanadi:
+    // detention darsga bog'lanmagan (dars raqami yo'q), shuning uchun setkada
+    // alohida «Detention» qatori bo'lib turadi. try/catch: jadval hali
+    // yaratilmagan saytda sahifa yiqilmasin.
+    try {
+        $detentionlar = detention::oquvchi($uid, $monday, $saturday);
+    } catch (\Throwable $e) {
+        $detentionlar = [];
+    }
+    $detkun = [];
+    foreach ($detentionlar as $c) {
+        $detkun[(int) date('N', strtotime((string) $c->sana))][] = $c;
+    }
+    $detsatr = function (array $list): string {
+        $out = '';
+        foreach ($list as $c) {
+            $out .= html_writer::div(
+                html_writer::tag('span', s((string) $c->boshvaqt),
+                    ['class' => 'tz-det-chip'])
+                . ' ' . detention::sabab_label((string) $c->sabab)
+                . ($c->xona ? ' · ' . s((string) $c->xona) : ''),
+                'tz-dl-topic',
+                ['title' => trim(($c->coursename ? format_string($c->coursename) : '')
+                    . ' ' . (string) $c->izoh)]);
+        }
+        return $out;
+    };
+
     if (!$hafta) {
         echo html_writer::div($t('oq_no_jadval'), 'tz-dir-none');
+        if ($detentionlar) {
+            echo html_writer::start_div('tzp-card');
+            echo html_writer::div($t('det_card'), 'tzp-h3');
+            foreach ($detentionlar as $c) {
+                echo html_writer::div(
+                    userdate(strtotime((string) $c->sana), '%d-%B') . ' · '
+                    . s((string) $c->boshvaqt) . ' · '
+                    . detention::sabab_label((string) $c->sabab), 'tz-kv');
+            }
+            echo html_writer::end_div();
+        }
         break;
     }
     $bugundno = (int) date('N');
@@ -895,6 +979,17 @@ case 'jadval':
             $tr .= html_writer::tag('td', $cell !== '' ? $cell : '·', $bug($d));
         }
         $body .= html_writer::tag('tr', $tr);
+    }
+    // --- «Detention» qatori (faqat shu haftada qoldirilgan bo'lsa).
+    if ($detkun) {
+        $tr = html_writer::tag('td',
+            html_writer::tag('b', $t('det_label'))
+            . html_writer::tag('small', ' ' . $t('det_kechki')));
+        foreach ($days as $d => $dn) {
+            $tr .= html_writer::tag('td',
+                isset($detkun[$d]) ? $detsatr($detkun[$d]) : '·', $bug($d));
+        }
+        $body .= html_writer::tag('tr', $tr, ['class' => 'tz-det-row']);
     }
     echo html_writer::div(html_writer::tag('table',
         html_writer::tag('thead', html_writer::tag('tr', $head))
@@ -939,6 +1034,22 @@ case 'jadval':
                             ['class' => 'tzp-sub']) : ''), 'tzp-what'),
                     'tzp-lesson' . ($d === $bugundno ? '' : ' tzp-past'));
             }
+        }
+        foreach ($detkun[$d] ?? [] as $c) {
+            $bormi = true;
+            echo html_writer::div(
+                html_writer::div(
+                    html_writer::tag('b', s((string) $c->boshvaqt))
+                    . html_writer::tag('small', $t('det_kechki')), 'tzp-time')
+                . html_writer::div(
+                    html_writer::tag('b', $t('det_label'))
+                    . ($c->xona ? ' · ' . html_writer::tag('span', s((string) $c->xona),
+                        ['class' => 'tzp-sub']) : '')
+                    . html_writer::div(detention::sabab_label((string) $c->sabab)
+                        . ($c->izoh ? ' — ' . s((string) $c->izoh) : ''),
+                        'tz-dl-topic'),
+                    'tzp-what'),
+                'tzp-lesson tzp-det');
         }
         if (!$bormi) {
             echo html_writer::div($t('oq_no_lessons'), 'tzp-sub');
