@@ -168,14 +168,14 @@ if (optional_param('saqla', 0, PARAM_INT) && confirm_sesskey()) {
         $det = optional_param_array('det', [], PARAM_INT);
         $detsabab = optional_param_array('detsabab', [], PARAM_ALPHA);
         $detizoh = optional_param_array('detizoh', [], PARAM_TEXT);
-        $detsana = optional_param('detsana', (string) $dars->lessondate, PARAM_TEXT);
+        $detslot = optional_param('detslot', 0, PARAM_INT);
         $faol = detention::for_lesson((int) $dars->id);
         foreach ($students as $s) {
             $bor = $faol[$s->id] ?? null;
             if (!empty($det[$s->id])) {
                 detention::qoldir((int) $dars->id, (int) $s->id,
                     $detsabab[$s->id] ?? 'boshqa', $detizoh[$s->id] ?? '',
-                    $detsana, (int) $USER->id);
+                    $detslot, (int) $USER->id);
             } else if ($bor) {
                 detention::bekor((int) $bor->id, (int) $USER->id);
             }
@@ -220,7 +220,14 @@ try {
 } catch (\Throwable $e) {
     $detlar = [];
 }
-$detvaqt = detention::vaqt();
+// Jadvaldagi club slotlari (shu kundan boshlab) — kokpitdagi tanlagich.
+// O'z fanining clubi birinchi guruhda turadi; o'z fanidan club bo'lmasa
+// boshqa fanga ham qoldirsa bo'ladi (foydalanuvchi qoidasi, 2026-12-17).
+try {
+    $detslotlar = detention::slotlar($fankalit, (string) $dars->lessondate);
+} catch (\Throwable $e) {
+    $detslotlar = [];
+}
 
 // Sarlavha uchun jadval qatori (vaqt · xona) va yozuv tugmasi holati —
 // maketda ikkisi ham yuqori chiziqda turadi.
@@ -713,21 +720,42 @@ if (!$students) {
             'text-muted small mb-1');
     }
 
-    // Detention KUNI — butun forma uchun bitta (har qatorga sana qo'yish setkani
-    // shishirardi; amalda o'qituvchi hammani BIR kunga qoldiradi).
-    echo html_writer::div(
-        html_writer::tag('label', get_string('det_sana', 'local_targetzenit'),
-            ['for' => 'detsana', 'class' => 'tz-det-sana-lab'])
-        . html_writer::empty_tag('input', [
-            'type' => 'date', 'name' => 'detsana', 'id' => 'detsana',
-            'value' => (string) $dars->lessondate,
-            'class' => 'form-control form-control-sm tz-det-sana'])
-        . html_writer::tag('span',
-            get_string('det_vaqt_info', 'local_targetzenit', (object) [
-                'bosh' => $detvaqt->bosh, 'oxir' => $detvaqt->oxir,
-                'xona' => $detvaqt->xona !== '' ? $detvaqt->xona : '—',
-            ]), ['class' => 'text-muted small']),
-        'tz-det-bar');
+    // DETENTION SLOTI — butun forma uchun bitta tanlov.
+    // Detentionning o'z vaqti yo'q: u JADVALDAGI club darsi (EXTRA English/Math,
+    // 9–10-para). Shuning uchun bu yerda sana emas, SLOT tanlanadi — vaqt, xona
+    // va mas'ul o'qituvchi o'sha slotdan yozuvga ko'chadi.
+    if (!$detslotlar) {
+        // Jadvalda yaqin kunlarda club yo'q — ustun baribir chiziladi, lekin
+        // belgilash foydasiz bo'lardi, shuning uchun ogohlantiramiz.
+        echo html_writer::div(get_string('det_slot_yoq', 'local_targetzenit'),
+            'tz-det-bar text-muted small');
+    } else {
+        $ozi = array_filter($detslotlar, fn($x) => !empty($x->ozfani));
+        $boshqa = array_filter($detslotlar, fn($x) => empty($x->ozfani));
+        $sel = html_writer::start_tag('select', ['name' => 'detslot',
+            'id' => 'detslot', 'class' => 'form-control form-control-sm tz-det-slot']);
+        foreach ([['det_slot_ozfanim', $ozi], ['det_slot_boshqa', $boshqa]] as [$lab, $list]) {
+            if (!$list) {
+                continue;
+            }
+            $sel .= html_writer::start_tag('optgroup',
+                ['label' => get_string($lab, 'local_targetzenit')]);
+            foreach ($list as $sl) {
+                $sel .= html_writer::tag('option', detention::slot_label($sl),
+                    ['value' => (int) $sl->id]);
+            }
+            $sel .= html_writer::end_tag('optgroup');
+        }
+        $sel .= html_writer::end_tag('select');
+
+        echo html_writer::div(
+            html_writer::tag('label', get_string('det_slot', 'local_targetzenit'),
+                ['for' => 'detslot', 'class' => 'tz-det-sana-lab'])
+            . $sel
+            . html_writer::tag('span', get_string('det_slot_info', 'local_targetzenit'),
+                ['class' => 'text-muted small']),
+            'tz-det-bar');
+    }
 
     $t = new html_table();
     $t->head = ['#', get_string('student', 'local_targetzenit'),
@@ -790,10 +818,11 @@ if (!$students) {
     // ------------------------------------------------------ DETENTION KATAGI
     // Tugma = checkbox + yorliq (yo'qlama tugmalari bilan bir xil naqsh:
     // `tz-radio` + `tz-att-label`). Belgilansa — ostida SABAB tanlagichi
-    // ochiladi (CSS, JS siz). Sana butun forma uchun bitta — setka tepasida.
+    // ochiladi (CSS, JS siz). Club sloti butun forma uchun bitta — setka tepasida.
     //
     // Allaqachon qoldirilgan bo'lsa: checkbox belgilangan turadi va yonida
-    // detention kuni/holati chipi chiqadi. Belgini olib saqlash = bekor qilish.
+    // club nomi + kuni (yoki davomat holati) chipi chiqadi. Belgini olib
+    // saqlash = bekor qilish.
     $detkatak = function (\stdClass $s) use ($detlar): string {
         $bor = $detlar[$s->id] ?? null;
         $id = "det-{$s->id}";
@@ -832,8 +861,10 @@ if (!$students) {
         } else if ($bor) {
             $chip = html_writer::tag('span',
                 userdate(strtotime((string) $bor->sana), '%d.%m')
-                    . ' ' . s((string) $bor->boshvaqt),
-                ['class' => 'tz-dir-chip']);
+                    . ' ' . s((string) $bor->boshvaqt)
+                    . ($bor->clubname ? ' · ' . s((string) $bor->clubname) : ''),
+                ['class' => 'tz-dir-chip',
+                 'title' => s((string) ($bor->clubname ?? ''))]);
         }
 
         return html_writer::div($chk . $lbl . $chip

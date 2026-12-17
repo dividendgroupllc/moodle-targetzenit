@@ -2007,7 +2007,7 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
 
     if ($oldversion < 2026121700) {
 
-        // ====== DETENTION / «DETENTION» (2026-12-16): o'quvchini kechki detentionga
+        // ====== DETENTION (2026-12-16): o'quvchini darsdan keyin
         // qoldirish. Intizom chorasi — baho emas, shuning uchun `_record`
         // ichiga qo'shilmadi: o'z hayoti bor (detention kuni, davomati, bekori)
         // va o'quvchining jadvalida alohida satr bo'lib ko'rinadi.
@@ -2016,7 +2016,12 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         $t->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
         $t->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
         $t->add_field('lessonid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('slotid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('clubcourseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('clubname', XMLDB_TYPE_CHAR, '255', null, null, null, null);
         $t->add_field('sana', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, null);
+        $t->add_field('lessonno', XMLDB_TYPE_INTEGER, '3', null, XMLDB_NOTNULL, null, '0');
+        $t->add_field('masuluserid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
         $t->add_field('boshvaqt', XMLDB_TYPE_CHAR, '10', null, null, null, null);
         $t->add_field('tugashvaqt', XMLDB_TYPE_CHAR, '10', null, null, null, null);
         $t->add_field('xona', XMLDB_TYPE_CHAR, '100', null, null, null, null);
@@ -2033,11 +2038,58 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         $t->add_index('sana_holat', XMLDB_INDEX_NOTUNIQUE, ['sana', 'holat']);
         $t->add_index('lessonid', XMLDB_INDEX_NOTUNIQUE, ['lessonid']);
         $t->add_index('courseid', XMLDB_INDEX_NOTUNIQUE, ['courseid']);
+        $t->add_index('masul_sana', XMLDB_INDEX_NOTUNIQUE, ['masuluserid', 'sana']);
         if (!$dbman->table_exists($t)) {
             $dbman->create_table($t);
         }
 
         upgrade_plugin_savepoint(true, 2026121700, 'local', 'targetzenit');
+    }
+
+    if ($oldversion < 2026121710) {
+
+        // ====== DETENTION = JADVALDAGI CLUB DARSI (2026-12-17 tuzatish).
+        //
+        // 2026121700 da detentionning O'Z vaqti/xonasi bor deb o'ylangan edi
+        // (sozlamada 16:00–17:00). Bazani tekshirganda aniqlandi: kechki
+        // clublar JADVALDA turadi — «EXTRA English 5-6», «EXTRA Math 5-6»
+        // (9–10-para, o'qituvchisi biriktirilgan). Endi o'qituvchi SLOT
+        // tanlaydi, vaqt/xona/mas'ul o'sha slotdan yozuvga ko'chadi.
+        //
+        // Jadval 2026121700 da yaratilgan bo'lishi mumkin (prodda shunday) —
+        // shuning uchun maydonlar BITTALAB, mavjud bo'lmasa qo'shiladi.
+        $t = new xmldb_table('local_targetzenit_detention');
+        if ($dbman->table_exists($t)) {
+            $yangi = [
+                new xmldb_field('slotid', XMLDB_TYPE_INTEGER, '10', null,
+                    XMLDB_NOTNULL, null, '0', 'lessonid'),
+                new xmldb_field('clubcourseid', XMLDB_TYPE_INTEGER, '10', null,
+                    XMLDB_NOTNULL, null, '0', 'slotid'),
+                new xmldb_field('clubname', XMLDB_TYPE_CHAR, '255', null,
+                    null, null, null, 'clubcourseid'),
+                new xmldb_field('lessonno', XMLDB_TYPE_INTEGER, '3', null,
+                    XMLDB_NOTNULL, null, '0', 'sana'),
+                new xmldb_field('masuluserid', XMLDB_TYPE_INTEGER, '10', null,
+                    XMLDB_NOTNULL, null, '0', 'lessonno'),
+            ];
+            foreach ($yangi as $f) {
+                if (!$dbman->field_exists($t, $f)) {
+                    $dbman->add_field($t, $f);
+                }
+            }
+            $idx = new xmldb_index('masul_sana', XMLDB_INDEX_NOTUNIQUE,
+                ['masuluserid', 'sana']);
+            if (!$dbman->index_exists($t, $idx)) {
+                $dbman->add_index($t, $idx);
+            }
+        }
+
+        // Endi keraksiz sozlamalar: vaqt/xona jadvaldan olinadi.
+        unset_config('detentionstart', 'local_targetzenit');
+        unset_config('detentionend', 'local_targetzenit');
+        unset_config('detentionroom', 'local_targetzenit');
+
+        upgrade_plugin_savepoint(true, 2026121710, 'local', 'targetzenit');
     }
 
     return true;

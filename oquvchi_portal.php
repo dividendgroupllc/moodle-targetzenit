@@ -196,7 +196,8 @@ default:
                         userdate(strtotime((string) $c->sana), '%d-%B')),
                     'tzp-time')
                 . html_writer::div(
-                    html_writer::tag('b', $t('det_label'))
+                    html_writer::tag('b', $t('det_label')
+                        . ($c->clubname ? ' · ' . s((string) $c->clubname) : ''))
                     . ($c->xona ? ' · ' . html_writer::tag('span', s((string) $c->xona),
                         ['class' => 'tzp-sub']) : '')
                     . html_writer::div(
@@ -918,10 +919,12 @@ case 'jadval':
             $out .= html_writer::div(
                 html_writer::tag('span', s((string) $c->boshvaqt),
                     ['class' => 'tz-det-chip'])
-                . ' ' . detention::sabab_label((string) $c->sabab)
+                . ' ' . ($c->clubname ? s((string) $c->clubname)
+                    : detention::sabab_label((string) $c->sabab))
                 . ($c->xona ? ' · ' . s((string) $c->xona) : ''),
                 'tz-dl-topic',
-                ['title' => trim(($c->coursename ? format_string($c->coursename) : '')
+                ['title' => trim(detention::sabab_label((string) $c->sabab) . ' · '
+                    . ($c->coursename ? format_string($c->coursename) : '')
                     . ' ' . (string) $c->izoh)]);
         }
         return $out;
@@ -1042,7 +1045,8 @@ case 'jadval':
                     html_writer::tag('b', s((string) $c->boshvaqt))
                     . html_writer::tag('small', $t('det_kechki')), 'tzp-time')
                 . html_writer::div(
-                    html_writer::tag('b', $t('det_label'))
+                    html_writer::tag('b', $t('det_label')
+                        . ($c->clubname ? ' · ' . s((string) $c->clubname) : ''))
                     . ($c->xona ? ' · ' . html_writer::tag('span', s((string) $c->xona),
                         ['class' => 'tzp-sub']) : '')
                     . html_writer::div(detention::sabab_label((string) $c->sabab)

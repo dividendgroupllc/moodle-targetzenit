@@ -5693,12 +5693,25 @@ S = {
         "O'quvchini darsdan keyin detentionga qoldirish",
         "\u041e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0443\u0447\u0435\u043d\u0438\u043a\u0430 \u043d\u0430 Detention \u043f\u043e\u0441\u043b\u0435 \u0443\u0440\u043e\u043a\u043e\u0432",
     ),
-    "det_sana": ("Detention day", "Detention kuni", "\u0414\u0435\u043d\u044c Detention"),
-    "det_vaqt_info": (
-        "Detention time: {$a->bosh}\u2013{$a->oxir} \u00b7 room: {$a->xona}",
-        "Detention vaqti: {$a->bosh}\u2013{$a->oxir} \u00b7 xona: {$a->xona}",
-        "\u0412\u0440\u0435\u043c\u044f Detention: {$a->bosh}\u2013{$a->oxir} \u00b7 \u043a\u0430\u0431\u0438\u043d\u0435\u0442: {$a->xona}",
+    "det_slot": ("Detention session", "Detention darsi",
+                 "\u0417\u0430\u043d\u044f\u0442\u0438\u0435 Detention"),
+    "det_slot_info": (
+        "taken from the timetable \u2014 time, room and teacher come with it",
+        "jadvaldan olinadi \u2014 vaqt, xona va o'qituvchi o'zi bilan keladi",
+        "\u0438\u0437 \u0440\u0430\u0441\u043f\u0438\u0441\u0430\u043d\u0438\u044f \u2014 \u0432\u0440\u0435\u043c\u044f, \u043a\u0430\u0431\u0438\u043d\u0435\u0442 \u0438 \u043f\u0435\u0434\u0430\u0433\u043e\u0433 \u0431\u0435\u0440\u0443\u0442\u0441\u044f \u043e\u0442\u0442\u0443\u0434\u0430",
     ),
+    "det_slot_yoq": (
+        "No detention session in the timetable for the next two weeks \u2014 "
+        "ask the deputy head to add one.",
+        "Yaqin ikki haftada jadvalda detention darsi yo'q \u2014 zavuchdan "
+        "qo'shishni so'rang.",
+        "\u0412 \u0440\u0430\u0441\u043f\u0438\u0441\u0430\u043d\u0438\u0438 \u043d\u0430 \u0431\u043b\u0438\u0436\u0430\u0439\u0448\u0438\u0435 \u0434\u0432\u0435 \u043d\u0435\u0434\u0435\u043b\u0438 \u043d\u0435\u0442 \u0437\u0430\u043d\u044f\u0442\u0438\u044f Detention.",
+    ),
+    "det_slot_ozfanim": ("My subject", "O'z fanim", "\u041c\u043e\u0439 \u043f\u0440\u0435\u0434\u043c\u0435\u0442"),
+    "det_slot_boshqa": ("Other subjects", "Boshqa fanlar",
+                        "\u0414\u0440\u0443\u0433\u0438\u0435 \u043f\u0440\u0435\u0434\u043c\u0435\u0442\u044b"),
+    "det_club_col": ("Detention session", "Detention darsi",
+                     "\u0417\u0430\u043d\u044f\u0442\u0438\u0435"),
     "det_izoh_ph": ("note (the student sees it)", "izoh (o'quvchi ko'radi)",
                     "\u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0439 (\u0443\u0447\u0435\u043d\u0438\u043a \u0432\u0438\u0434\u0438\u0442)"),
     "det_col_sabab": ("Reason", "Sabab", "\u041f\u0440\u0438\u0447\u0438\u043d\u0430"),
@@ -5737,21 +5750,19 @@ S = {
     "det_h_bekor": ("Cancelled", "Bekor qilindi", "\u041e\u0442\u043c\u0435\u043d\u0435\u043d\u043e"),
     # sozlamalar
     "det_settings": ("Detention", "Detention", "Detention"),
-    "det_set_start": ("Detention start time", "Detention boshlanish vaqti",
-                      "\u041d\u0430\u0447\u0430\u043b\u043e Detention"),
-    "det_set_start_desc": (
-        "HH:MM. Written into every new detention record and shown to the student.",
-        "SS:DD. Har yangi detention yozuviga ko'chiriladi va o'quvchiga ko'rinadi.",
-        "\u0427\u0427:\u041c\u041c. \u0417\u0430\u043f\u0438\u0441\u044b\u0432\u0430\u0435\u0442\u0441\u044f \u0432 \u043a\u0430\u0436\u0434\u0443\u044e \u043d\u043e\u0432\u0443\u044e \u0437\u0430\u043f\u0438\u0441\u044c Detention.",
-    ),
-    "det_set_end": ("Detention end time", "Detention tugash vaqti",
-                    "\u041e\u043a\u043e\u043d\u0447\u0430\u043d\u0438\u0435 Detention"),
-    "det_set_room": ("Detention room", "Detention xonasi",
-                     "\u041a\u0430\u0431\u0438\u043d\u0435\u0442 Detention"),
-    "det_set_room_desc": (
-        "Optional. Leave empty if the room changes every day.",
-        "Ixtiyoriy. Xona har kuni o'zgarsa bo'sh qoldiring.",
-        "\u041d\u0435\u043e\u0431\u044f\u0437\u0430\u0442\u0435\u043b\u044c\u043d\u043e.",
+    "det_set_subjects": ("Detention subjects in the timetable",
+                         "Jadvaldagi detention fanlari",
+                         "\u041f\u0440\u0435\u0434\u043c\u0435\u0442\u044b Detention \u0432 \u0440\u0430\u0441\u043f\u0438\u0441\u0430\u043d\u0438\u0438"),
+    "det_set_subjects_desc": (
+        "One per line. A timetable lesson whose SUBJECT name contains one of "
+        "these is a detention session (e.g. EXTRA \u2192 \"EXTRA English 5-6\"). "
+        "Do not use \"qo'shma\": ordinary merged lessons (ENGLISH 5A+5B) are "
+        "named that way too.",
+        "Har satrda bittadan. FAN nomida shulardan biri bo'lgan jadval darsi "
+        "detention darsi hisoblanadi (masalan EXTRA \u2192 \u00abEXTRA English 5-6\u00bb). "
+        "\u00abQo'shma\u00bb so'zini yozmang: oddiy birlashtirilgan darslar "
+        "(ENGLISH 5A+5B) ham shunday ataladi.",
+        "\u041f\u043e \u043e\u0434\u043d\u043e\u043c\u0443 \u0432 \u0441\u0442\u0440\u043e\u043a\u0435. \u0423\u0440\u043e\u043a, \u0432 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u0438 \u041f\u0420\u0415\u0414\u041c\u0415\u0422\u0410 \u043a\u043e\u0442\u043e\u0440\u043e\u0433\u043e \u0435\u0441\u0442\u044c \u043e\u0434\u043d\u043e \u0438\u0437 \u044d\u0442\u0438\u0445 \u0441\u043b\u043e\u0432, \u0441\u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044f \u0437\u0430\u043d\u044f\u0442\u0438\u0435\u043c Detention.",
     ),
     # bildirishnomalar
     "bn_det_yangi_subject": (
@@ -5760,12 +5771,12 @@ S = {
         "Detention: {$a->sana}",
     ),
     "bn_det_yangi_body": (
-        "You have been kept in detention on {$a->sana} at {$a->vaqt} ({$a->fan}). "
-        "Reason: {$a->sabab}. {$a->izoh}",
-        "Siz {$a->sana} kuni soat {$a->vaqt} da detentionga qoldirildingiz ({$a->fan}). "
-        "Sabab: {$a->sabab}. {$a->izoh}",
-        "\u0412\u044b \u043e\u0441\u0442\u0430\u0432\u043b\u0435\u043d\u044b \u043d\u0430 Detention {$a->sana} \u0432 {$a->vaqt} ({$a->fan}). "
-        "\u041f\u0440\u0438\u0447\u0438\u043d\u0430: {$a->sabab}. {$a->izoh}",
+        "You have been kept in detention: {$a->sana} at {$a->vaqt}, {$a->club} "
+        "({$a->fan}). Reason: {$a->sabab}. {$a->izoh}",
+        "Siz detentionga qoldirildingiz: {$a->sana} kuni soat {$a->vaqt}, {$a->club} "
+        "({$a->fan}). Sabab: {$a->sabab}. {$a->izoh}",
+        "\u0412\u044b \u043e\u0441\u0442\u0430\u0432\u043b\u0435\u043d\u044b \u043d\u0430 Detention: {$a->sana} \u0432 {$a->vaqt}, {$a->club} "
+        "({$a->fan}). \u041f\u0440\u0438\u0447\u0438\u043d\u0430: {$a->sabab}. {$a->izoh}",
     ),
     "bn_det_ota_subject": (
         "Detention: {$a->oquvchi} \u2014 {$a->sana}",
@@ -5773,12 +5784,12 @@ S = {
         "Detention: {$a->oquvchi} \u2014 {$a->sana}",
     ),
     "bn_det_ota_body": (
-        "{$a->oquvchi} has been kept in detention on {$a->sana} at {$a->vaqt} ({$a->fan}). "
-        "Reason: {$a->sabab}. {$a->izoh}",
-        "{$a->oquvchi} {$a->sana} kuni soat {$a->vaqt} da detentionga qoldirildi ({$a->fan}). "
-        "Sabab: {$a->sabab}. {$a->izoh}",
-        "{$a->oquvchi} \u043e\u0441\u0442\u0430\u0432\u043b\u0435\u043d(\u0430) \u043d\u0430 Detention {$a->sana} \u0432 {$a->vaqt} ({$a->fan}). "
-        "\u041f\u0440\u0438\u0447\u0438\u043d\u0430: {$a->sabab}. {$a->izoh}",
+        "{$a->oquvchi} has been kept in detention: {$a->sana} at {$a->vaqt}, "
+        "{$a->club} ({$a->fan}). Reason: {$a->sabab}. {$a->izoh}",
+        "{$a->oquvchi} detentionga qoldirildi: {$a->sana} kuni soat {$a->vaqt}, "
+        "{$a->club} ({$a->fan}). Sabab: {$a->sabab}. {$a->izoh}",
+        "{$a->oquvchi} \u043e\u0441\u0442\u0430\u0432\u043b\u0435\u043d(\u0430) \u043d\u0430 Detention: {$a->sana} \u0432 {$a->vaqt}, "
+        "{$a->club} ({$a->fan}). \u041f\u0440\u0438\u0447\u0438\u043d\u0430: {$a->sabab}. {$a->izoh}",
     ),
     "messageprovider:detention": (
         "Detention assigned", "Detentionga qoldirildi",

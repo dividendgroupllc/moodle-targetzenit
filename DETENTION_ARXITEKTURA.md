@@ -1,12 +1,32 @@
 # DETENTION — arxitektura
 
-**Sana:** 2026-12-16 (nom 2026-12-17 da «Detention» ga o'zgardi) · **Versiya:** 0.95.0 (2026121700)
+**Sana:** 2026-12-16 · **Versiya:** 0.95.1 (2026121710)
+
+> Tarix: 0.95.0 (2026121700) da nom «Club» edi va detentionning o'z vaqti bor
+> deb o'ylangandi. 2026-12-17: nom «Detention» ga o'zgardi va vaqt JADVALDAN
+> olinadigan bo'ldi — 2026121710 upgrade qadami mavjud jadvalga `slotid`,
+> `clubcourseid`, `clubname`, `lessonno`, `masuluserid` maydonlarini qo'shadi
+> va eski `detentionstart/end/room` sozlamalarini o'chiradi.
 
 ## 1. Nima bu
 
 Uy vazifani bajarmagan yoki darsda xulqi buzilgan o'quvchi **darsdan keyin
 qoldiriladi**. Chora hamma joyda — interfeys, bildirishnoma, kod — **«Detention»**
 deb ataladi (2026-12-17 qarori; dastlabki nom «Club» edi, u butunlay olib tashlandi).
+
+**Detentionning o'z vaqti/xonasi YO'Q — u JADVALDAGI dars** (2026-12-17 da
+bazada tekshirildi). Kechki clublar jadvalda turadi, qo'shma guruh, 9–10-para,
+o'qituvchisi biriktirilgan:
+
+| club guruhi | fan | kurs | para / vaqt | o'qituvchi |
+|---|---|---|---|---|
+| EXTRA English 5-6 | EXTRA | 77 | 9 · 16:10–16:50 / 10 · 16:55–17:35 | Djiyenbayeva |
+| EXTRA Math 5-6 | EXTRA | 79 | 9 / 10 | Matyaqubov |
+| EXTRA 5A+5B+6A+6B (qo'shma) | EXTRA | 364 | 9 / 10 | Djiyenbayeva |
+
+**TUZOQ — «(qo'shma)» belgi EMAS:** `ENGLISH 5A+5B (qo'shma)`, `P.E - GYM 1A+1B
+(qo'shma)` kabi 20 dan ortiq ODDIY birlashtirilgan dars ham shunday ataladi.
+Club belgisi — **FAN nomi** (`EXTRA`, `Club`), sozlamada ro'yxat qilib turadi.
 
 Bu **intizom chorasi, baho emas** — shuning uchun `local_targetzenit_record`
 (yo'qlama/baho) ichiga qo'shilmadi: detention kuni, o'z davomati va bekor qilinishi
@@ -31,7 +51,8 @@ dars.php (kokpit)            detentionlar.php (navbatchi)     oquvchi_portal.php
 | maydon | ma'no |
 |---|---|
 | `userid`, `courseid`, `lessonid` | kim, qaysi fan, qaysi darsda qoldirildi |
-| `sana`, `boshvaqt`, `tugashvaqt`, `xona` | detention qachon va qayerda (sozlamadan ko'chiriladi) |
+| `slotid`, `clubcourseid`, `clubname` | jadvaldagi qaysi club darsi (`_slot`) |
+| `sana`, `lessonno`, `boshvaqt`, `tugashvaqt`, `xona`, `masuluserid` | **slotdan NUSXA** — jadval keyin o'zgarsa, aytilgan vaqt o'zgarmaydi |
 | `sabab` | `uv` \| `xulq` \| `kechikish` \| `boshqa` |
 | `izoh` | erkin matn — **o'quvchi ham ko'radi** |
 | `holat` | `belgilandi` \| `keldi` \| `kelmadi` \| `bekor` |
@@ -51,9 +72,13 @@ Setkada **«Detention» ustuni** — izoh ustunidan OLDIN (foydalanuvchi talabi)
 checkbox-tugma, belgilansa ostida **sabab tanlagichi + izoh** ochiladi (CSS,
 JS yo'q — `.tz-det-chk:checked ~ .tz-det-more`).
 
-- **Detention kuni** butun forma uchun bitta, setka tepasidagi `tz-det-bar` da
-  (amalda o'qituvchi hammani bir kunga qoldiradi; har qatorga sana qo'yish
-  setkani shishirardi).
+- **Detention darsi** (slot) butun forma uchun bitta, setka tepasidagi
+  `tz-det-bar` da: «18.12 (Ju) 16:10 · EXTRA Math 5-6 · Matyaqubov». Ro'yxat
+  ikki guruhga bo'lingan — **«O'z fanim»** (club guruhi nomida shu fan bor)
+  va **«Boshqa fanlar»**: o'qituvchi avval o'z fanining clubiga qoldiradi,
+  o'z fanidan club bo'lmasa boshqasiga ham qoldira oladi.
+- Jadvalda yaqin 14 kunda club bo'lmasa — ogohlantirish chiqadi (zavuch
+  jadvalga qo'shishi kerak).
 - Belgisi **olinib** saqlansa — faol yozuv **bekor** bo'ladi (xato bosilganini
   o'sha yerdan qaytarish mumkin).
 - `detform=1` yashirin maydoni: mavzu formasi saqlanganda detentionlar bekor bo'lib
@@ -83,9 +108,10 @@ forma nomlari va bekor havolasi xato id ga ishlardi.
 
 ## 7. Sozlamalar
 
-Site administration → Plugins → Local plugins → Target Zenit → **Detention**:
-`detentionstart`, `detentionend`, `detentionroom`. Vaqt yozuv yaratilganda **ko'chiriladi** —
-sozlama keyin o'zgarsa eski yozuvlar o'z vaqtini saqlaydi.
+Site administration → Plugins → Local plugins → Target Zenit → **Detention** →
+`detentionsubjects`: jadvalda qaysi FAN nomi club hisoblanishi (har satrda
+bittadan; standart `EXTRA` va `Club`). Yangi club ochilsa shu ro'yxatga
+qo'shiladi — kodga tegilmaydi.
 
 ## 8. Keyingi bosqich (hali yo'q)
 

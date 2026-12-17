@@ -191,7 +191,8 @@ class bildirishnoma {
      * NEGA OTA-ONAGA HAM: bu intizom chorasi — bola kechqurun maktabda
      * qoladi, ota-ona buni bilishi SHART (baho bildirishnomasidan farqi shu:
      * baho faqat o'quvchi akkauntiga ketadi, chunki ota-ona o'sha akkaunt
-     * bilan ham kiradi; detention esa kunning rejasini o'zgartiradi).
+     * bilan ham kiradi; detention esa kunning rejasini o'zgartiradi —
+     * bola kechqurun maktabda qoladi).
      * Qoldirgan o'qituvchining o'ziga yuborilmaydi.
      */
     public static function detention(\stdClass $d): void {
@@ -205,6 +206,7 @@ class bildirishnoma {
                 get_string('strftimedatefullshort', 'langconfig')),
             'vaqt' => (string) ($d->boshvaqt ?? ''),
             'xona' => (string) ($d->xona ?? ''),
+            'club' => (string) ($d->clubname ?? ''),
             'sabab' => detention::sabab_label((string) $d->sabab),
             'izoh' => (string) ($d->izoh ?? ''),
             'oquvchi' => $oquvchi ? fullname($oquvchi) : '',

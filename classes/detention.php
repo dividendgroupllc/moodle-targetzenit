@@ -1,6 +1,18 @@
 <?php
 // DETENTION — o'quvchini darsdan keyin qoldirish (intizom chorasi).
 //
+// DETENTION = JADVALDAGI «CLUB» DARSI (2026-12-17 aniqlandi, foydalanuvchi):
+// maktabda kechki clublar JADVALDA turadi — qo'shma guruh, 9–10-para
+// (16:10–16:50 / 16:55–17:35), o'qituvchisi biriktirilgan:
+//     EXTRA English 5-6  (kurs 77)   · EXTRA Math 5-6 (kurs 79)
+//     EXTRA 5A+5B+6A+6B (qo'shma)    · IT Club …
+// Shuning uchun detentionning o'z vaqti/xonasi YO'Q: o'qituvchi JADVALDAN
+// club slotini tanlaydi, vaqt/xona/mas'ul o'qituvchi o'sha slotdan ko'chadi.
+//
+// DIQQAT — «(qo'shma)» o'zi belgi EMAS: ENGLISH 5A+5B, P.E - GYM 1A+1B kabi
+// ODDIY birlashtirilgan darslar ham shunday ataladi. Club belgisi — FAN nomi
+// (`EXTRA`, `Club`), sozlamada ro'yxat qilib turadi.
+//
 // NIMA UCHUN: uy vazifani bajarmagan yoki darsda xulqi buzilgan o'quvchi
 // kechki detentionga qoldiriladi — bu intizom chorasi, baho emas. O'qituvchi uni
 // DARS KOKPITIDAN (dars.php) bitta tugma bilan belgilaydi; o'quvchi va
@@ -21,9 +33,15 @@ defined('MOODLE_INTERNAL') || die();
 
 class detention {
 
-    /** Detention vaqti — sozlamada bo'sh bo'lsa shu zaxira ishlatiladi. */
-    const ZAXIRA_VAQT = '16:00';
-    const ZAXIRA_TUGASH = '17:00';
+    /**
+     * Club darsini jadvaldan tanib olish uchun FAN nomi naqshlari — sozlama
+     * (`detentionsubjects`) bo'sh bo'lsa shular ishlatiladi. Har satr =
+     * bitta naqsh, fan nomining ichidan qidiriladi (katta-kichik farqsiz).
+     */
+    const ZAXIRA_FANLAR = ['EXTRA', 'Club'];
+
+    /** Slot ro'yxati necha kun oldinga qaraydi (dars kokpiti tanlagichi). */
+    const OYNA_KUN = 14;
 
     /** Qoldirish sabablari (kalitlar bazada saqlanadi). */
     const SABAB = ['uv', 'xulq', 'kechikish', 'boshqa'];
@@ -42,16 +60,89 @@ class detention {
 
     // ===================================================== SOZLAMA / YORLIQ
 
-    /** Detention boshlanish–tugash vaqti va xonasi (sozlamadan). */
-    public static function vaqt(): \stdClass {
-        $bosh = trim((string) get_config('local_targetzenit', 'detentionstart'));
-        $oxir = trim((string) get_config('local_targetzenit', 'detentionend'));
-        $xona = trim((string) get_config('local_targetzenit', 'detentionroom'));
-        return (object) [
-            'bosh' => $bosh !== '' ? $bosh : self::ZAXIRA_VAQT,
-            'oxir' => $oxir !== '' ? $oxir : self::ZAXIRA_TUGASH,
-            'xona' => $xona,
+    /** Club fan naqshlari (sozlamadan; bo'sh bo'lsa zaxira). */
+    public static function fanlar(): array {
+        $xom = (string) get_config('local_targetzenit', 'detentionsubjects');
+        $satr = preg_split('/[\r\n,]+/', $xom) ?: [];
+        $out = [];
+        foreach ($satr as $v) {
+            $v = trim($v);
+            if ($v !== '') {
+                $out[] = $v;
+            }
+        }
+        return $out ?: self::ZAXIRA_FANLAR;
+    }
+
+    /**
+     * JADVALDAGI club slotlari — dars kokpitidagi tanlagich uchun.
+     *
+     * @param string $fankalit shu darsning fani (kurs idnumber'ining 3-qismi,
+     *        masalan ENGLISH/MATH) — mos kelgan slot `ozfani=1` bo'ladi.
+     *        O'qituvchi AVVAL o'z fanining clubiga qoldiradi; o'z fanidan club
+     *        bo'lmasa boshqa fanga ham qoldira oladi (foydalanuvchi qoidasi),
+     *        shuning uchun ro'yxatdan boshqalari ham chiqmay qolmaydi.
+     * @param string $from shu sanadan boshlab (odatda dars kuni)
+     * @return \stdClass[] sana/para bo'yicha tartibda
+     */
+    public static function slotlar(string $fankalit, string $from,
+            int $kun = self::OYNA_KUN): array {
+        global $DB;
+
+        $naqshlar = self::fanlar();
+        $shart = [];
+        $p = [
+            'y' => timetable::current_year(),
+            'a' => $from,
+            'b' => date('Y-m-d', strtotime($from . ' +' . $kun . ' days')),
         ];
+        foreach ($naqshlar as $i => $n) {
+            $shart[] = $DB->sql_like('s.subjectname', ":f$i", false);
+            $p["f$i"] = '%' . $DB->sql_like_escape($n) . '%';
+        }
+        if (!$shart) {
+            return [];
+        }
+
+        $rows = $DB->get_records_sql("
+            SELECT s.id, s.courseid, s.lessondate, s.dayno, s.lessonno,
+                   s.subjectname, s.groupname, s.room, s.starttime, s.endtime,
+                   s.teacheruserid
+              FROM {local_targetzenit_slot} s
+             WHERE s.academicyear = :y
+               AND s.lessondate >= :a AND s.lessondate <= :b
+               AND (" . implode(' OR ', $shart) . ")
+          ORDER BY s.lessondate, s.lessonno, s.groupname", $p);
+
+        // «O'z fanim»mi: club guruhining nomida shu fan turibdimi
+        // («EXTRA Math 5-6» ← MATH). So'z chegarasi bilan — `IT` boshqa
+        // so'zning ichiga tushib ketmasin.
+        $fan = trim($fankalit);
+        foreach ($rows as $r) {
+            $r->ozfani = ($fan !== '' && preg_match(
+                '/\b' . preg_quote($fan, '/') . '\b/iu',
+                (string) $r->groupname . ' ' . (string) $r->subjectname)) ? 1 : 0;
+        }
+        return array_values($rows);
+    }
+
+    /** Bitta club sloti (saqlashda yozuvga ko'chirish uchun). */
+    public static function slot(int $slotid): ?\stdClass {
+        global $DB;
+        $r = $DB->get_record('local_targetzenit_slot', ['id' => $slotid]);
+        return $r ?: null;
+    }
+
+    /** Slot yorlig'i: «17.12 (Du) 16:10 · EXTRA Math 5-6 · Matyaqubov». */
+    public static function slot_label(\stdClass $s): string {
+        $kun = userdate(strtotime((string) $s->lessondate), '%d.%m');
+        $nom = timetable::kun_nomi((int) $s->dayno);
+        $oq = !empty($s->teacheruserid)
+            ? (\core_user::get_user((int) $s->teacheruserid) ?: null) : null;
+        return $kun . ' (' . $nom . ') ' . (string) $s->starttime
+            . ' · ' . (string) $s->groupname
+            . ($oq ? ' · ' . fullname($oq) : '')
+            . ($s->room ? ' · ' . (string) $s->room : '');
     }
 
     /** Sabab yorlig'i — oluvchi tilida. */
@@ -71,32 +162,41 @@ class detention {
     // ============================================================= YOZISH
 
     /**
-     * O'quvchini detentionga qoldiradi (yoki mavjud faol yozuvni yangilaydi).
+     * O'quvchini JADVALDAGI club slotiga qoldiradi (yoki faol yozuvni
+     * yangilaydi).
      *
-     * @param int $lessonid dars yozuvi (local_targetzenit_lesson.id)
-     * @param int $userid o'quvchi
-     * @param string $sabab SABAB kaliti
-     * @param string $izoh erkin izoh (o'quvchi ham ko'radi)
-     * @param string $sana detention kuni (Y-m-d); bo'sh bo'lsa dars kuni
-     * @param int $bergankim o'qituvchi userid
-     * @return int yozuv id (0 = saqlanmadi)
+     * Vaqt/xona/mas'ul o'qituvchi SLOTDAN NUSXA olinadi, havola emas: jadval
+     * keyin qayta qurilsa yoki o'zgarsa, o'quvchiga aytilgan vaqt o'zgarib
+     * ketmasligi kerak (bildirishnoma allaqachon ketgan).
+     *
+     * @param int $slotid `_slot.id` — club darsi
+     * @return int yozuv id (0 = saqlanmadi: dars yoki slot topilmadi)
      */
     public static function qoldir(int $lessonid, int $userid, string $sabab,
-            string $izoh, string $sana, int $bergankim): int {
+            string $izoh, int $slotid, int $bergankim): int {
         global $DB;
 
         $dars = $DB->get_record('local_targetzenit_lesson', ['id' => $lessonid]);
-        if (!$dars || !$userid) {
+        $slot = self::slot($slotid);
+        if (!$dars || !$userid || !$slot) {
             return 0;
         }
         if (!in_array($sabab, self::SABAB, true)) {
             $sabab = 'boshqa';
         }
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $sana)) {
-            $sana = (string) $dars->lessondate;
-        }
         $izoh = \core_text::substr(trim($izoh), 0, 255);
-        $vaqt = self::vaqt();
+
+        $club = [
+            'slotid' => (int) $slot->id,
+            'clubcourseid' => (int) ($slot->courseid ?: 0),
+            'clubname' => \core_text::substr((string) $slot->groupname, 0, 255),
+            'sana' => (string) $slot->lessondate,
+            'lessonno' => (int) $slot->lessonno,
+            'boshvaqt' => (string) ($slot->starttime ?? ''),
+            'tugashvaqt' => (string) ($slot->endtime ?? ''),
+            'xona' => \core_text::substr((string) ($slot->room ?? ''), 0, 100),
+            'masuluserid' => (int) ($slot->teacheruserid ?: 0),
+        ];
 
         // Faol yozuv bor bo'lsa — YANGILAYMIZ (ikkinchi yozuv ochilmaydi).
         list($in, $p) = $DB->get_in_or_equal(self::FAOL, SQL_PARAMS_NAMED);
@@ -106,22 +206,20 @@ class detention {
             "lessonid = :l AND userid = :u AND holat $in", $p, '*', IGNORE_MULTIPLE);
 
         if ($bor) {
+            foreach ($club as $k => $v) {
+                $bor->$k = $v;
+            }
             $bor->sabab = $sabab;
             $bor->izoh = $izoh;
-            $bor->sana = $sana;
             $bor->timemodified = time();
             $DB->update_record('local_targetzenit_detention', $bor);
             return (int) $bor->id;
         }
 
-        $rec = (object) [
+        $rec = (object) ($club + [
             'userid' => $userid,
             'courseid' => (int) $dars->courseid,
             'lessonid' => $lessonid,
-            'sana' => $sana,
-            'boshvaqt' => $vaqt->bosh,
-            'tugashvaqt' => $vaqt->oxir,
-            'xona' => $vaqt->xona,
             'sabab' => $sabab,
             'izoh' => $izoh,
             'holat' => 'belgilandi',
@@ -130,7 +228,7 @@ class detention {
             'belgiladivaqt' => 0,
             'timecreated' => time(),
             'timemodified' => time(),
-        ];
+        ]);
         $rec->id = $DB->insert_record('local_targetzenit_detention', $rec);
 
         // Bildirishnoma — o'quvchiga va ota-onasiga. Yiqilsa yozuv qolaveradi.
@@ -203,13 +301,12 @@ class detention {
         $p['a'] = $start;
         $p['b'] = $end;
         return array_values($DB->get_records_sql("
-            SELECT d.*, c.fullname AS coursename, l.lessonno
+            SELECT d.*, c.fullname AS coursename
               FROM {local_targetzenit_detention} d
          LEFT JOIN {course} c ON c.id = d.courseid
-         LEFT JOIN {local_targetzenit_lesson} l ON l.id = d.lessonid
              WHERE d.userid = :u AND d.sana >= :a AND d.sana <= :b
                AND d.holat $in
-          ORDER BY d.sana, d.boshvaqt", $p));
+          ORDER BY d.sana, d.boshvaqt, d.lessonno", $p));
     }
 
     /**
@@ -229,15 +326,17 @@ class detention {
         return array_values($DB->get_records_sql("
             SELECT d.id AS detid, d.sana, d.boshvaqt, d.tugashvaqt, d.xona,
                    d.sabab, d.izoh, d.holat, d.bergankim, d.courseid, d.lessonid,
-                   {$rasm}, c.fullname AS coursename, l.lessonno,
-                   t.firstname AS tfirst, t.lastname AS tlast
+                   d.slotid, d.clubcourseid, d.clubname, d.lessonno, d.masuluserid,
+                   {$rasm}, c.fullname AS coursename,
+                   t.firstname AS tfirst, t.lastname AS tlast,
+                   m.firstname AS mfirst, m.lastname AS mlast
               FROM {local_targetzenit_detention} d
               JOIN {user} u ON u.id = d.userid AND u.deleted = 0
          LEFT JOIN {course} c ON c.id = d.courseid
-         LEFT JOIN {local_targetzenit_lesson} l ON l.id = d.lessonid
          LEFT JOIN {user} t ON t.id = d.bergankim
+         LEFT JOIN {user} m ON m.id = d.masuluserid
              WHERE d.sana = :d AND d.holat $in
-          ORDER BY u.lastname, u.firstname", $p));
+          ORDER BY d.clubname, d.lessonno, u.lastname, u.firstname", $p));
     }
 
     /**

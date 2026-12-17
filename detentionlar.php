@@ -95,8 +95,8 @@ echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'belgila',
     'value' => 1]);
 
 $tbl = new html_table();
-$tbl->head = ['#', $t('student'), $t('det_col_sabab'), $t('det_col_bergan'),
-    $t('attendance'), ''];
+$tbl->head = ['#', $t('student'), $t('det_club_col'), $t('det_col_sabab'),
+    $t('det_col_bergan'), $t('attendance'), ''];
 $tbl->attributes['class'] = 'generaltable tz-dars';
 $n = 0;
 foreach ($rows as $r) {
@@ -117,6 +117,12 @@ foreach ($rows as $r) {
         $OUTPUT->user_picture($r, ['size' => 28, 'link' => false]) . ' '
             . html_writer::link(new moodle_url('/local/targetzenit/oquvchi360.php',
                 ['userid' => $r->id]), fullname($r)),
+        html_writer::tag('b', s((string) ($r->clubname ?: '—')))
+            . html_writer::tag('small',
+                ' · ' . (string) $r->boshvaqt . '–' . (string) $r->tugashvaqt
+                . ($r->xona ? ' · ' . s((string) $r->xona) : '')
+                . (trim(($r->mfirst ?? '') . ($r->mlast ?? '')) !== ''
+                    ? ' · ' . s(trim(($r->mfirst ?? '') . ' ' . ($r->mlast ?? ''))) : '')),
         detention::sabab_label((string) $r->sabab)
             . ($r->coursename ? html_writer::tag('small',
                 ' · ' . format_string($r->coursename)) : '')
