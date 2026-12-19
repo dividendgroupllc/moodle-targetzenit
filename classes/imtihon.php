@@ -523,6 +523,24 @@ class imtihon {
         return $ctx && has_capability('local/targetzenit:teach', $ctx, $userid);
     }
 
+    /** Imtihonni topshirgan o'quvchilar soni (quiz: finished; assign: submitted). */
+    public static function topshirganlar_soni(\stdClass $cm): int {
+        global $DB;
+        if ($cm->modname === 'quiz') {
+            return (int) $DB->count_records_sql(
+                "SELECT COUNT(DISTINCT userid) FROM {quiz_attempts}
+                  WHERE quiz = ? AND state = 'finished' AND preview = 0",
+                [(int) $cm->instance]);
+        }
+        if ($cm->modname === 'assign') {
+            return (int) $DB->count_records_sql(
+                "SELECT COUNT(DISTINCT userid) FROM {assign_submission}
+                  WHERE assignment = ? AND status = 'submitted' AND latest = 1",
+                [(int) $cm->instance]);
+        }
+        return 0;
+    }
+
     /**
      * Moodle modul imtihonini O'CHIRADI: nizom bog'lanishini (agar bor bo'lsa)
      * tozalaydi + chorak balini qayta hisoblaydi, so'ng `course_delete_module`
@@ -538,6 +556,14 @@ class imtihon {
         }
         if (!self::modul_boshqara((int) $cm->course, $userid)) {
             self::$xato = 'noperm';
+            return false;
+        }
+        // 3 TADAN KO'P o'quvchi topshirgan imtihonni FAQAT SAYT ADMINI o'chira
+        // oladi (foydalanuvchi qoidasi, 2026-12-19): o'qituvchi/koordinator
+        // natijalarni bilmasdan yo'q qilib yubormasin. Bu SERVER-tomon tekshiruv —
+        // tugmani aylanib o'tib ham bo'lmaydi.
+        if (!is_siteadmin($userid) && self::topshirganlar_soni($cm) > 3) {
+            self::$xato = 'qulf';
             return false;
         }
         // Nizom bog'lanishi — tozalash + ta'sirlangan o'quvchilar chorak qayta hisob.

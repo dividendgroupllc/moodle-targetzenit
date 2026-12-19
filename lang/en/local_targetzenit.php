@@ -1076,6 +1076,7 @@ ALL student answers, scores and the question set will be deleted PERMANENTLY. Th
 
 Are you really sure?';
 $string['im_p_date'] = 'Date';
+$string['im_p_del_qulf'] = 'More than 3 students have already submitted this exam — to protect their results, only the SITE ADMINISTRATOR can delete it. You can still edit the exam.';
 $string['im_p_delete'] = 'Delete';
 $string['im_p_deleted'] = 'Exam and all its grades deleted.';
 $string['im_p_edit'] = 'Edit';

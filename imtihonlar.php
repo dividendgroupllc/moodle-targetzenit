@@ -23,10 +23,16 @@ $PAGE->set_title($t('im_nav'));
 $PAGE->requires->css('/local/targetzenit/styles.css');
 
 // Moodle modul imtihonini o'chirish (admin/koordinator yoki o'qituvchi o'ziniki).
+// 3+ topshirgan bo'lsa — faqat sayt admini (modul_ochir ichida tekshiriladi).
 if (optional_param('ochir', 0, PARAM_INT) && confirm_sesskey()) {
-    imtihon::modul_ochir(required_param('cmid', PARAM_INT), (int) $USER->id);
+    $bordi = imtihon::modul_ochir(required_param('cmid', PARAM_INT), (int) $USER->id);
+    if ($bordi) {
+        redirect(new moodle_url('/local/targetzenit/imtihonlar.php'),
+            $t('im_p_deleted'), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
     redirect(new moodle_url('/local/targetzenit/imtihonlar.php'),
-        $t('im_p_deleted'), null, \core\output\notification::NOTIFY_SUCCESS);
+        imtihon::$xato === 'qulf' ? $t('im_p_del_qulf') : $t('im_w_err'),
+        null, \core\output\notification::NOTIFY_ERROR);
 }
 
 $rows = imtihon::royxat((int) $USER->id);
@@ -139,19 +145,28 @@ if (!$rows) {
             $amal .= ' ' . html_writer::link(new moodle_url('/course/modedit.php',
                 ['update' => (int) $r->cmid, 'return' => 0]),
                 $t('im_p_edit'), ['class' => 'btn btn-sm btn-outline-secondary']);
-            // Qat'iy tasdiqlash: imtihon NOMI + «qaytarib bo'lmaydi» ogohlantirishi
-            // (o'qituvchining interfeys tilida — uz/en/ru).
-            $df = html_writer::start_tag('form', ['method' => 'post',
-                'action' => $PAGE->url->out(false), 'style' => 'display:inline',
-                'onsubmit' => 'return confirm('
-                    . json_encode($t('im_p_confirm_del2', format_string($r->name))) . ')']);
-            $df .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-            $df .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'ochir', 'value' => 1]);
-            $df .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'cmid', 'value' => (int) $r->cmid]);
-            $df .= html_writer::tag('button', '🗑', ['type' => 'submit',
-                'class' => 'btn btn-sm btn-outline-danger', 'title' => $t('im_p_delete')]);
-            $df .= html_writer::end_tag('form');
-            $amal .= ' ' . $df;
+            // 3+ o'quvchi topshirgan imtihonda o'chirish FAQAT ADMINGA —
+            // o'qituvchi/koordinatorga 🗑 o'rniga 🔒 ko'rinadi (server-tomon
+            // tekshiruv modul_ochir'da baribir bor).
+            if ((int) $r->topshirgan > 3 && !is_siteadmin()) {
+                $amal .= ' ' . html_writer::tag('span', '🔒',
+                    ['class' => 'btn btn-sm btn-outline-secondary disabled',
+                     'title' => $t('im_p_del_qulf')]);
+            } else {
+                // Qat'iy tasdiqlash: imtihon NOMI + «qaytarib bo'lmaydi»
+                // ogohlantirishi (o'qituvchining interfeys tilida — uz/en/ru).
+                $df = html_writer::start_tag('form', ['method' => 'post',
+                    'action' => $PAGE->url->out(false), 'style' => 'display:inline',
+                    'onsubmit' => 'return confirm('
+                        . json_encode($t('im_p_confirm_del2', format_string($r->name))) . ')']);
+                $df .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+                $df .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'ochir', 'value' => 1]);
+                $df .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'cmid', 'value' => (int) $r->cmid]);
+                $df .= html_writer::tag('button', '🗑', ['type' => 'submit',
+                    'class' => 'btn btn-sm btn-outline-danger', 'title' => $t('im_p_delete')]);
+                $df .= html_writer::end_tag('form');
+                $amal .= ' ' . $df;
+            }
         }
         $hujayra .= html_writer::tag('td', $amal, ['class' => 'tz-nowrap']);
 

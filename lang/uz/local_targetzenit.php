@@ -1076,6 +1076,7 @@ BARCHA o\'quvchi javoblari, ballari va savollar BUTUNLAY o\'chadi. Buni ortga qa
 
 Rostdan ham ishonchingiz komilmi?';
 $string['im_p_date'] = 'Sana';
+$string['im_p_del_qulf'] = 'Bu imtihonni 3 tadan ortiq o\'quvchi topshirib bo\'lgan — natijalari himoyasi uchun uni faqat SAYT ADMINISTRATORI o\'chira oladi. Tahrirlash imkoni sizda qoladi.';
 $string['im_p_delete'] = 'O\'chirish';
 $string['im_p_deleted'] = 'Imtihon va barcha baholari o\'chirildi.';
 $string['im_p_edit'] = 'Tahrirlash';

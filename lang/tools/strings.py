@@ -4046,6 +4046,7 @@ S = {
     "im_p_deleted": ("Exam and all its grades deleted.", "Imtihon va barcha baholari o'chirildi.", "Экзамен и все оценки удалены."),
     "im_p_updated": ("Exam updated.", "Imtihon o'zgartirildi.", "Экзамен изменён."),
     "im_p_confirm_del": ("This deletes the exam and all its grades. Continue?", "Imtihon va barcha baholari o'chadi. Davom etasizmi?", "Экзамен и все оценки будут удалены. Продолжить?"),
+    "im_p_del_qulf": ("More than 3 students have already submitted this exam — to protect their results, only the SITE ADMINISTRATOR can delete it. You can still edit the exam.", "Bu imtihonni 3 tadan ortiq o'quvchi topshirib bo'lgan — natijalari himoyasi uchun uni faqat SAYT ADMINISTRATORI o'chira oladi. Tahrirlash imkoni sizda qoladi.", "Этот экзамен сдали более 3 учеников — для защиты их результатов удалить его может только АДМИНИСТРАТОР САЙТА. Редактирование вам по-прежнему доступно."),
     "im_p_confirm_del2": ("DELETE the exam «{$a}»?\n\nALL student answers, scores and the question set will be deleted PERMANENTLY. This cannot be undone.\n\nAre you really sure?", "«{$a}» imtihonini O'CHIRASIZMI?\n\nBARCHA o'quvchi javoblari, ballari va savollar BUTUNLAY o'chadi. Buni ortga qaytarib bo'lmaydi.\n\nRostdan ham ishonchingiz komilmi?", "УДАЛИТЬ экзамен «{$a}»?\n\nВСЕ ответы учеников, баллы и вопросы будут удалены БЕЗВОЗВРАТНО. Это нельзя отменить.\n\nВы действительно уверены?"),
     "im_p_editsec": ("Edit exam", "Imtihonni tahrirlash", "Редактировать экзамен"),
     "im_p_name": ("Name", "Nom", "Название"),
