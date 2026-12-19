@@ -1652,6 +1652,27 @@ body.tz-shell {
    bu kunlar uchun xodim javobgar emas, shuning uchun rang "ogohlantirmaydi" */
 .tz-cal-dam, .tz-cal-dot.tz-cal-dam { background: var(--tz-bg, #eef1f4);
     border: 1px solid var(--tz-line); color: var(--tz-ink-2); }
+/* Bayram — dam olish kunining O'ZI: rangi ham kulrang, chunki xodim uchun
+   mazmuni bir xil (ishlash majburiy emas, qizil hech qachon emas). Farqi
+   faqat ★ belgisida — "bu kun shunchaki yakshanba emas, bayram". */
+.tz-cal-bayram {
+    background: var(--tz-bg, #eef1f4); border: 1px solid var(--tz-line);
+    color: var(--tz-ink-2); }
+.tz-cal-belgi { font-size: .6rem; line-height: 1; margin-top: 1px;
+    color: var(--tz-ink-2); }
+
+/* Afsonadagi katakcha ham xuddi kalendardagidek: kulrang + yulduzcha */
+.tz-cal-dot.tz-cal-bayram { position: relative; }
+.tz-cal-dot.tz-cal-bayram::after { content: "\2605"; position: absolute;
+    inset: 0; font-size: 7px; line-height: 10px; text-align: center;
+    color: var(--tz-ink-2); }
+
+/* Bayramlar ro'yxati kalendar tagida — belgining izohi */
+.tz-cal-bayramlar { display: flex; flex-wrap: wrap; gap: .25rem .9rem;
+    margin-top: .7rem; font-size: .82rem; color: var(--tz-ink-2); }
+.tz-cal-bayramlab { font-weight: 600; }
+.tz-cal-bayramq::before { content: "\2605\00a0"; }
+
 /* Hali kelmagan kun — faqat punktir konturi: "hali hech narsa aniq emas" */
 .tz-cal-kelajak, .tz-cal-dot.tz-cal-kelajak { border: 1px dashed var(--tz-line);
     color: var(--tz-ink-2); background: none; }

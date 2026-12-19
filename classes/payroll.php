@@ -75,11 +75,35 @@ class payroll {
     }
 
     /**
+     * O'zbekistonning QAT'IY SANALI umumxalq bayramlari: 'MM-DD' => til kaliti.
+     *
+     * NEGA KODDA: bu kunlarda ishlanmaydi, lekin o'quv kalendari
+     * (`local_targetzenit_calendar`) Frappe'dan bayramsiz kelgan — natijada
+     * 1-oktabr va 8-dekabr xodimga "kelmagan" (qizil) bo'lib ko'rinardi.
+     * Sanalar yildan yilga o'zgarmaydi, shuning uchun zaxira ro'yxat xavfsiz.
+     *
+     * RO'YXATDA YO'Q: Ro'za hayit va Qurbon hayit — hijriy taqvim bo'yicha
+     * har yili suriladi va hukumat qarori bilan tasdiqlanadi. Ularni (va dam
+     * olish kuni ko'chirilgan kunlarni) o'quv kalendariga `holiday` yozuvi
+     * qilib yuborish kerak — kalendar yozuvi shu ro'yxatdan USTUN turadi.
+     */
+    private const MILLIY_BAYRAM = [
+        '01-01' => 'pr_hol_newyear',        // Yangi yil
+        '03-08' => 'pr_hol_women',          // Xotin-qizlar kuni
+        '03-21' => 'pr_hol_navruz',         // Navro'z
+        '05-09' => 'pr_hol_memory',         // Xotira va qadrlash kuni
+        '09-01' => 'pr_hol_independence',   // Mustaqillik kuni
+        '10-01' => 'pr_hol_teachers',       // O'qituvchi va murabbiylar kuni
+        '12-08' => 'pr_hol_constitution',   // Konstitutsiya kuni
+    ];
+
+    /**
      * Shu oyga tushadigan bayram kunlari: 'YYYY-MM-DD' => bayram nomi.
      *
-     * O'quv kalendari (`local_targetzenit_calendar`) dan olinadi va o'quv
-     * yiliga QARALMAYDI: oylik tabeli kalendar oyi bo'yicha chiziladi,
-     * sentabr-avgust chegarasi bu yerda ahamiyatsiz.
+     * Ikki manba: qat'iy sanali milliy bayramlar (zaxira) va o'quv kalendari
+     * (`local_targetzenit_calendar`). Kalendar yozuvi USTUN — maktab o'z
+     * ta'tilini yoki ko'chirilgan dam kunini qo'sha olsin. O'quv yiliga
+     * QARALMAYDI: tabel kalendar oyi bo'yicha chiziladi.
      */
     public static function holidays(int $yil, int $oy): array {
         global $DB;
@@ -87,11 +111,17 @@ class payroll {
         $oxiri = sprintf('%04d-%02d-%02d', $yil, $oy,
             (int) date('t', mktime(0, 0, 0, $oy, 1, $yil)));
 
+        $out = [];
+        foreach (self::MILLIY_BAYRAM as $kunoy => $kalit) {
+            if (substr($kunoy, 0, 2) === sprintf('%02d', $oy)) {
+                $out[$yil . '-' . $kunoy] = get_string($kalit, 'local_targetzenit');
+            }
+        }
+
         $rows = $DB->get_records_select('local_targetzenit_calendar',
             'entrytype = :t AND startdate <> :bosh AND startdate <= :oxiri',
             ['t' => 'holiday', 'bosh' => '', 'oxiri' => $oxiri]);
 
-        $out = [];
         foreach ($rows as $r) {
             // Bayram bir necha kun davom etishi mumkin (`enddate`). Bo'sh
             // bo'lsa — bir kunlik.
@@ -115,7 +145,8 @@ class payroll {
     /** Kalendar katagi holatlari. */
     public const K_ISH = 'ish';          // ishlagan
     public const K_YOQ = 'yoq';          // kelmagan
-    public const K_DAM = 'dam';          // dam olish / bayram
+    public const K_DAM = 'dam';          // dam olish (yakshanba, shanba)
+    public const K_BAYRAM = 'bayram';    // umumxalq bayrami — ishlanmaydi
     public const K_KELAJAK = 'kelajak';  // hali kelmagan kun
 
     /**
@@ -151,7 +182,7 @@ class payroll {
             }
         }
         if (!$malumot) {
-            return ['haftalar' => [], 'sanoq' => []];
+            return ['haftalar' => [], 'sanoq' => [], 'bayramlar' => []];
         }
 
         // Shu oyda qaysi hafta kunlarida ishlagan — grafikni tiklash uchun.
@@ -166,8 +197,8 @@ class payroll {
 
         $bugun = date('Y-m-d');
         $haftalar = [];
-        $sanoq = [self::K_ISH => 0, self::K_YOQ => 0,
-            self::K_DAM => 0, self::K_KELAJAK => 0];
+        $sanoq = [self::K_ISH => 0, self::K_YOQ => 0, self::K_DAM => 0,
+            self::K_BAYRAM => 0, self::K_KELAJAK => 0];
         $joriy = array_fill(0, 7, null);
 
         for ($kun = 1; $kun <= $kunsoni; $kun++) {
@@ -188,9 +219,14 @@ class payroll {
             }
 
             if ($koef !== null && $koef > 0) {
-                // Dam olish kunida ishlagan bo'lsa ham — ishlagan.
+                // Dam olish yoki bayram kunida ishlagan bo'lsa ham — ishlagan.
                 $holat = self::K_ISH;
-            } else if (isset($bayramlar[$sana]) || !$ishkuni) {
+            } else if (isset($bayramlar[$sana])) {
+                // Bayram HECH QACHON qizil emas: bu kunda ishlash majburiy
+                // emas. Dam olishdan alohida rang — xodim nega bo'sh ekanini
+                // bilsin.
+                $holat = self::K_BAYRAM;
+            } else if (!$ishkuni) {
                 $holat = self::K_DAM;
             } else if ($sana >= $bugun || $koef === null) {
                 // BUGUN ham "hali kelmagan": turniket ma'lumoti kechqurun
@@ -217,7 +253,11 @@ class payroll {
             }
         }
 
-        return ['haftalar' => $haftalar, 'sanoq' => $sanoq];
+        // Shu oydagi bayramlar ro'yxati — kalendar tagida matn bilan
+        // yoziladi: rang nimani anglatishini tushuntirishning eng aniq yo'li.
+        ksort($bayramlar);
+        return ['haftalar' => $haftalar, 'sanoq' => $sanoq,
+            'bayramlar' => $bayramlar];
     }
 
     /**

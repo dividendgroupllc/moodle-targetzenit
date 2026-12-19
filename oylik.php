@@ -222,6 +222,7 @@ if ($kalendar['haftalar']) {
     foreach ([payroll::K_ISH => 'pr_cal_worked',
               payroll::K_YOQ => 'pr_cal_absent',
               payroll::K_DAM => 'pr_cal_rest',
+              payroll::K_BAYRAM => 'pr_cal_holiday',
               payroll::K_KELAJAK => 'pr_cal_future'] as $holat => $kalit) {
         $afsona .= html_writer::tag('span',
             html_writer::span('', 'tz-cal-dot tz-cal-' . $holat) . tz_s($kalit),
@@ -267,6 +268,10 @@ if ($kalendar['haftalar']) {
             $ichi = html_writer::span($katak['kun'], 'tz-cal-num');
             if ($katak['kirish'] !== '' && $katak['holat'] === payroll::K_ISH) {
                 $ichi .= html_writer::span(s($katak['kirish']), 'tz-cal-vaqt');
+            } else if ($katak['holat'] === payroll::K_BAYRAM) {
+                // Bayram katagida nomning o'zi sig'maydi — belgi qo'yamiz,
+                // to'liq nomi esa kalendar tagidagi ro'yxatda turadi.
+                $ichi .= html_writer::span('★', 'tz-cal-belgi');
             }
 
             $grid .= html_writer::div($ichi,
@@ -275,6 +280,22 @@ if ($kalendar['haftalar']) {
         }
     }
     echo html_writer::div($grid, 'tz-cal-grid');
+
+    // Shu oydagi bayramlar — sana va nomi bilan. Rangni tushuntirishning eng
+    // aniq yo'li: xodim "8-dekabr nega kulrang?" deb o'ylamaydi.
+    if ($kalendar['bayramlar']) {
+        $royxat = '';
+        foreach ($kalendar['bayramlar'] as $sana => $nom) {
+            $royxat .= html_writer::tag('span',
+                html_writer::tag('b', (int) substr($sana, 8, 2) . '-'
+                    . mb_strtolower(payroll::oy_nomi($oy)))
+                . ' — ' . s($nom),
+                ['class' => 'tz-cal-bayramq']);
+        }
+        echo html_writer::div(
+            html_writer::span(tz_s('pr_cal_holidays') . ':', 'tz-cal-bayramlab')
+            . $royxat, 'tz-cal-bayramlar');
+    }
 
     // Turniket haqidagi jumla faqat o'sha ma'lumot ko'rsatilayotganda
     // chiqadi — aks holda yo'q narsani tushuntirgan bo'lamiz.
