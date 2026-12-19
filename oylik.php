@@ -202,82 +202,96 @@ foreach ($qadam as [$op, $yorliq, $qiymat, $turi]) {
 echo html_writer::end_div();
 echo html_writer::end_div();
 
-// ------------------------------------------------------- kunma-kun davomat
-$kunlar = payroll::days($rec);
-if ($kunlar) {
+// --------------------------------------------------------- davomat kalendari
+// NEGA JADVAL EMAS, KALENDAR: xodim "qaysi kuni kelmadim?" degan savolga
+// bir qarashda javob olishi kerak. 31 ustunli jadvalda hafta kuni ko'rinmaydi,
+// kalendarda esa shanba/yakshanba ustuni o'z joyida turadi.
+$kalendar = payroll::calendar($rec, $yil, $oy);
+if ($kalendar['haftalar']) {
     echo html_writer::start_div('tz-dir-card');
-    echo html_writer::tag('h4', tz_s('pr_days'), ['class' => 'tz-dir-cardtitle']);
 
-    // Kunlar GORIZONTAL: ustun — kun, qator — ko'rsatkich.
-    //
-    // NEGA: oyda 28-31 kun bor. Har kunni alohida QATOR qilsak sahifa uzun
-    // ro'yxatga aylanadi va bir qarashda oyni ko'rib bo'lmaydi. Frappe'dagi
-    // oylik tabel ham aynan shu ko'rinishda — kunlar yuqorida.
-    //
-    // Kirish/chiqish qatorlari FAQAT ma'lumot bo'lsa chiziladi: turniket
-    // ID lari hali moslashtirilmagan, bo'sh ikki qator esa bekorga joy oladi.
-    $kirish_bor = false;
-    $chiqish_bor = false;
-    foreach ($kunlar as $k) {
-        if (trim((string) ($k['kirish'] ?? '')) !== '') {
-            $kirish_bor = true;
-        }
-        if (trim((string) ($k['chiqish'] ?? '')) !== '') {
-            $chiqish_bor = true;
+    // Hafta kuni qisqartmalari — dushanbadan boshlab (O'zbekistonda hafta
+    // dushanbadan boshlanadi, Moodle'ning `%a` esa saytning locale'iga qarab
+    // yakshanbadan boshlab chiqishi mumkin).
+    $kunnomlari = [];
+    for ($d = 1; $d <= 7; $d++) {
+        $kunnomlari[$d] = tz_s('pr_wd' . $d);
+    }
+
+    $afsona = '';
+    foreach ([payroll::K_ISH => 'pr_cal_worked',
+              payroll::K_YOQ => 'pr_cal_absent',
+              payroll::K_DAM => 'pr_cal_rest',
+              payroll::K_KELAJAK => 'pr_cal_future'] as $holat => $kalit) {
+        $afsona .= html_writer::tag('span',
+            html_writer::span('', 'tz-cal-dot tz-cal-' . $holat) . tz_s($kalit),
+            ['class' => 'tz-cal-leg']);
+    }
+
+    echo html_writer::div(
+        html_writer::tag('h4', tz_s('pr_cal_title', payroll::oy_nomi($oy)),
+            ['class' => 'tz-dir-cardtitle mb-0'])
+        . html_writer::div($afsona, 'tz-cal-legend'),
+        'tz-cal-top');
+
+    $grid = '';
+    foreach ($kunnomlari as $nom) {
+        $grid .= html_writer::div(s($nom), 'tz-cal-head');
+    }
+
+    foreach ($kalendar['haftalar'] as $hafta) {
+        foreach ($hafta as $katak) {
+            if ($katak === null) {
+                $grid .= html_writer::div('', 'tz-cal-cell tz-cal-bosh');
+                continue;
+            }
+
+            // Sarlavha (hover): shu kun haqida bor ma'lumotning hammasi —
+            // koeffitsient/soat, turniket vaqtlari, bayram nomi.
+            $tip = [userdate(make_timestamp($yil, $oy, $katak['kun']),
+                get_string('strftimedaydate', 'langconfig'))];
+            if ($katak['koef'] !== null) {
+                $tip[] = ($soatbay ? tz_s('pr_hours') : tz_s('pr_koef'))
+                    . ': ' . (float) $katak['koef'];
+            }
+            if ($katak['kirish'] !== '' || $katak['chiqish'] !== '') {
+                $tip[] = tz_s('pr_in') . ' ' . ($katak['kirish'] ?: '—')
+                    . ' · ' . tz_s('pr_out') . ' ' . ($katak['chiqish'] ?: '—');
+            }
+            if ($katak['bayram'] !== '') {
+                $tip[] = $katak['bayram'];
+            }
+
+            // Katak ichida: kun raqami + (bor bo'lsa) turniket vaqti.
+            // Vaqt hamma xodimda ham yo'q — bo'lmasa qator bo'sh qolmaydi.
+            $ichi = html_writer::span($katak['kun'], 'tz-cal-num');
+            if ($katak['kirish'] !== '' && $katak['holat'] === payroll::K_ISH) {
+                $ichi .= html_writer::span(s($katak['kirish']), 'tz-cal-vaqt');
+            }
+
+            $grid .= html_writer::div($ichi,
+                'tz-cal-cell tz-cal-' . $katak['holat'],
+                ['title' => implode(' · ', $tip)]);
         }
     }
+    echo html_writer::div($grid, 'tz-cal-grid');
 
     // Turniket haqidagi jumla faqat o'sha ma'lumot ko'rsatilayotganda
     // chiqadi — aks holda yo'q narsani tushuntirgan bo'lamiz.
-    echo html_writer::div(
-        ($soatbay ? tz_s('pr_days_hint_hours') : tz_s('pr_days_hint_koef'))
-        . (($kirish_bor || $chiqish_bor) ? ' ' . tz_s('pr_days_hint_source') : ''),
-        'tz-dir-sub mb-2');
-
-    $sarlavha = [''];
-    $koefqator = [html_writer::tag('strong',
-        $soatbay ? tz_s('pr_hours') : tz_s('pr_koef'))];
-    $kirishqator = [html_writer::tag('strong', tz_s('pr_in'))];
-    $chiqishqator = [html_writer::tag('strong', tz_s('pr_out'))];
-
-    foreach ($kunlar as $k) {
-        $kun = (int) ($k['kun'] ?? 0);
-        $vaqt = make_timestamp($yil, $oy, $kun ?: 1);
-        // Dam olish kuni — kulrang, shunda hafta chegaralari ko'rinib turadi.
-        $dam = in_array((int) date('w', $vaqt), [0, 6], true);
-        $sarlavha[] = html_writer::div(
-            html_writer::tag('strong', $kun)
-            . html_writer::div(userdate($vaqt, '%a'), 'small'),
-            $dam ? 'tz-dir-sub' : '');
-
-        $koef = $k['koef'] ?? null;
-        if ($koef === null) {
-            $koefqator[] = html_writer::span('—', 'tz-dir-sub');
-        } else if ((float) $koef > 0) {
-            $koefqator[] = html_writer::span((float) $koef, 'text-success fw-bold');
-        } else {
-            $koefqator[] = html_writer::span('0', 'text-danger');
+    $vaqtbor = false;
+    foreach ($kalendar['haftalar'] as $hafta) {
+        foreach ($hafta as $katak) {
+            if ($katak !== null && ($katak['kirish'] !== '' || $katak['chiqish'] !== '')) {
+                $vaqtbor = true;
+            }
         }
-
-        $kirishqator[] = s($k['kirish'] ?? '') ?: html_writer::span('·', 'tz-dir-sub');
-        $chiqishqator[] = s($k['chiqish'] ?? '') ?: html_writer::span('·', 'tz-dir-sub');
     }
+    echo html_writer::div(
+        tz_s('pr_cal_hint')
+        . ' ' . ($soatbay ? tz_s('pr_days_hint_hours') : tz_s('pr_days_hint_koef'))
+        . ($vaqtbor ? ' ' . tz_s('pr_days_hint_source') : ''),
+        'tz-dir-sub mt-2');
 
-    $kt = new html_table();
-    $kt->head = $sarlavha;
-    $kt->data = [$koefqator];
-    if ($kirish_bor) {
-        $kt->data[] = $kirishqator;
-    }
-    if ($chiqish_bor) {
-        $kt->data[] = $chiqishqator;
-    }
-    $kt->attributes['class'] = 'tz-dir-table tz-kunlar';
-    $kt->align = array_merge(['left'], array_fill(0, count($kunlar), 'center'));
-
-    // Tor ekranda jadval SAHIFANI emas, o'zini surib ko'rsatadi
-    // (uslub `styles.css` da — inline `<style>` sahifada takrorlanardi).
-    echo html_writer::div(html_writer::table($kt), 'tz-dir-tablewrap');
     echo html_writer::end_div();
 }
 

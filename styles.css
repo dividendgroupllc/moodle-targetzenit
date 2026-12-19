@@ -1620,11 +1620,47 @@ body.tz-shell {
 .tz-pr-final .tz-pr-val { color: #fff; font-size: 1.3rem; }
 .tz-pr-main { color: var(--tz-brand); }
 
-/* --- kunma-kun jadvali (ilgari inline <style> edi) */
-.tz-kunlar td, .tz-kunlar th { padding: .25rem .45rem; font-size: .85rem;
-    white-space: nowrap; text-align: center; }
-.tz-kunlar td:first-child, .tz-kunlar th:first-child { text-align: left;
-    position: sticky; left: 0; background: var(--tz-card); z-index: 1; }
+/* --- davomat kalendari (oylik sahifasi)
+   To'r 7 ustunli va QAT'IY: hafta kuni har doim bir xil ustunda turadi,
+   shunda shanba/yakshanba ko'z bilan ajraladi. Katak kengligi `1fr` emas,
+   `minmax` — tor ekranda to'r siqiladi, lekin raqam o'qiladigan qoladi. */
+.tz-cal-top { display: flex; flex-wrap: wrap; align-items: baseline;
+    justify-content: space-between; gap: .5rem; margin-bottom: .75rem; }
+.tz-cal-legend { display: flex; flex-wrap: wrap; gap: .75rem;
+    font-size: .8rem; color: var(--tz-ink-2); }
+.tz-cal-leg { display: inline-flex; align-items: center; gap: .3rem; }
+.tz-cal-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+.tz-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 80px));
+    gap: 6px; }
+.tz-cal-head { font-size: .78rem; color: var(--tz-ink-2); text-align: center;
+    padding-bottom: .15rem; }
+.tz-cal-cell { min-height: 38px; border-radius: 6px; display: flex;
+    flex-direction: column; align-items: center; justify-content: center;
+    font-size: .9rem; line-height: 1.1; }
+.tz-cal-num { font-weight: 600; }
+.tz-cal-vaqt { font-size: .66rem; opacity: .85; margin-top: 1px; }
+
+/* Oy boshidagi/oxiridagi to'ldiruvchi kataklar — chizilmaydi, faqat joy oladi */
+.tz-cal-bosh { background: none; }
+
+/* Ishlagan — to'ldirilgan yashil: sahifadagi eng kuchli urg'u aynan shunda */
+.tz-cal-ish, .tz-cal-dot.tz-cal-ish { background: #15784d; color: #fff; }
+/* Kelmagan — qizil. Ish kuni bo'la turib kelinmagan kunlargina shunday */
+.tz-cal-yoq, .tz-cal-dot.tz-cal-yoq { background: var(--tz-critical, #d03b3b); color: #fff; }
+/* Dam olish (yakshanba, bayram, shanba ishlamaydiganlar uchun) — xolis kulrang:
+   bu kunlar uchun xodim javobgar emas, shuning uchun rang "ogohlantirmaydi" */
+.tz-cal-dam, .tz-cal-dot.tz-cal-dam { background: var(--tz-bg, #eef1f4);
+    border: 1px solid var(--tz-line); color: var(--tz-ink-2); }
+/* Hali kelmagan kun — faqat punktir konturi: "hali hech narsa aniq emas" */
+.tz-cal-kelajak, .tz-cal-dot.tz-cal-kelajak { border: 1px dashed var(--tz-line);
+    color: var(--tz-ink-2); background: none; }
+
+@media (max-width: 560px) {
+    .tz-cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+    .tz-cal-cell { min-height: 32px; font-size: .8rem; }
+    .tz-cal-vaqt { display: none; }
+}
 
 @media (max-width: 680px) {
     .tz-pr-box { min-width: 96px; padding: 8px 11px; }

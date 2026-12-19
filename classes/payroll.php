@@ -75,6 +75,188 @@ class payroll {
     }
 
     /**
+     * Shu oyga tushadigan bayram kunlari: 'YYYY-MM-DD' => bayram nomi.
+     *
+     * O'quv kalendari (`local_targetzenit_calendar`) dan olinadi va o'quv
+     * yiliga QARALMAYDI: oylik tabeli kalendar oyi bo'yicha chiziladi,
+     * sentabr-avgust chegarasi bu yerda ahamiyatsiz.
+     */
+    public static function holidays(int $yil, int $oy): array {
+        global $DB;
+        $boshi = sprintf('%04d-%02d-01', $yil, $oy);
+        $oxiri = sprintf('%04d-%02d-%02d', $yil, $oy,
+            (int) date('t', mktime(0, 0, 0, $oy, 1, $yil)));
+
+        $rows = $DB->get_records_select('local_targetzenit_calendar',
+            'entrytype = :t AND startdate <> :bosh AND startdate <= :oxiri',
+            ['t' => 'holiday', 'bosh' => '', 'oxiri' => $oxiri]);
+
+        $out = [];
+        foreach ($rows as $r) {
+            // Bayram bir necha kun davom etishi mumkin (`enddate`). Bo'sh
+            // bo'lsa — bir kunlik.
+            $tugash = ($r->enddate !== '' && $r->enddate >= $r->startdate)
+                ? $r->enddate : $r->startdate;
+            if ($tugash < $boshi) {
+                continue;
+            }
+            $sana = max($r->startdate, $boshi);
+            $son = min($tugash, $oxiri);
+            // Sanalar Frappe'dan matn ko'rinishida keladi — buzuq qiymat
+            // cheksiz tsiklga olib kelmasin.
+            for ($i = 0; $i < 40 && $sana <= $son; $i++) {
+                $out[$sana] = $r->name;
+                $sana = date('Y-m-d', strtotime($sana . ' +1 day'));
+            }
+        }
+        return $out;
+    }
+
+    /** Kalendar katagi holatlari. */
+    public const K_ISH = 'ish';          // ishlagan
+    public const K_YOQ = 'yoq';          // kelmagan
+    public const K_DAM = 'dam';          // dam olish / bayram
+    public const K_KELAJAK = 'kelajak';  // hali kelmagan kun
+
+    /**
+     * Oyni kalendar to'ri ko'rinishida beradi (dushanbadan boshlab).
+     *
+     * NEGA KALENDAR: gorizontal jadvalda 31 ta ustun bo'lardi va xodim
+     * "shanba ishladimmi?" degan savolga javob topish uchun sanalarni
+     * sanab chiqishi kerak edi. Kalendarda hafta kuni ko'zga tashlanadi.
+     *
+     * ISH KUNI QAYERDAN BILINADI: Frappe tabelda faqat koeffitsient
+     * yuboradi, "bu odamning ish grafigi" degan maydon YO'Q. Shuning uchun
+     * grafik tabelning O'ZIDAN tiklanadi:
+     *   - yakshanba  — hamma uchun dam;
+     *   - shanba     — shu oyda bir marta bo'lsa ham ishlagan bo'lsa yoki
+     *                  norma kuni dushanba-shanba soniga yaqinroq bo'lsa ish kuni;
+     *   - soatbay    — faqat shu oyda darsi bo'lgan hafta kunlari ish kuni;
+     *   - qolganlar  — dushanba-juma ish kuni.
+     * Bayram kuni hech kimga ish kuni emas, kelmagan deb belgilanmaydi.
+     *
+     * Qaytadi: ['haftalar' => [[katak|null × 7], ...], 'sanoq' => [holat => son]]
+     * Katak: ['kun', 'sana', 'holat', 'koef', 'kirish', 'chiqish', 'bayram']
+     */
+    public static function calendar(\stdClass $rec, int $yil, int $oy): array {
+        $kunsoni = (int) date('t', mktime(0, 0, 0, $oy, 1, $yil));
+        $bayramlar = self::holidays($yil, $oy);
+        $soatbay = ($rec->tolovturi ?? 'kun') === 'soat';
+
+        $malumot = [];
+        foreach (self::days($rec) as $k) {
+            $kun = (int) ($k['kun'] ?? 0);
+            if ($kun >= 1 && $kun <= $kunsoni) {
+                $malumot[$kun] = $k;
+            }
+        }
+        if (!$malumot) {
+            return ['haftalar' => [], 'sanoq' => []];
+        }
+
+        // Shu oyda qaysi hafta kunlarida ishlagan — grafikni tiklash uchun.
+        $ishlagandow = [];
+        foreach ($malumot as $kun => $k) {
+            if ((float) ($k['koef'] ?? 0) > 0) {
+                $ishlagandow[(int) date('N', mktime(0, 0, 0, $oy, $kun, $yil))] = true;
+            }
+        }
+        $shanbaish = self::shanba_ish_kunimi($rec, $yil, $oy, $bayramlar,
+            !empty($ishlagandow[6]));
+
+        $bugun = date('Y-m-d');
+        $haftalar = [];
+        $sanoq = [self::K_ISH => 0, self::K_YOQ => 0,
+            self::K_DAM => 0, self::K_KELAJAK => 0];
+        $joriy = array_fill(0, 7, null);
+
+        for ($kun = 1; $kun <= $kunsoni; $kun++) {
+            $ts = mktime(0, 0, 0, $oy, $kun, $yil);
+            $dow = (int) date('N', $ts);
+            $sana = date('Y-m-d', $ts);
+            $k = $malumot[$kun] ?? null;
+            $koef = $k === null ? null : (float) ($k['koef'] ?? 0);
+
+            if ($dow === 7) {
+                $ishkuni = false;
+            } else if ($dow === 6) {
+                $ishkuni = $shanbaish;
+            } else if ($soatbay) {
+                $ishkuni = !empty($ishlagandow[$dow]);
+            } else {
+                $ishkuni = true;
+            }
+
+            if ($koef !== null && $koef > 0) {
+                // Dam olish kunida ishlagan bo'lsa ham — ishlagan.
+                $holat = self::K_ISH;
+            } else if (isset($bayramlar[$sana]) || !$ishkuni) {
+                $holat = self::K_DAM;
+            } else if ($sana >= $bugun || $koef === null) {
+                // BUGUN ham "hali kelmagan": turniket ma'lumoti kechqurun
+                // keladi, kun o'rtasida qizil ko'rsatish xato bo'lardi.
+                $holat = self::K_KELAJAK;
+            } else {
+                $holat = self::K_YOQ;
+            }
+
+            $sanoq[$holat]++;
+            $joriy[$dow - 1] = [
+                'kun' => $kun,
+                'sana' => $sana,
+                'holat' => $holat,
+                'koef' => $koef,
+                'kirish' => trim((string) ($k['kirish'] ?? '')),
+                'chiqish' => trim((string) ($k['chiqish'] ?? '')),
+                'bayram' => $bayramlar[$sana] ?? '',
+            ];
+
+            if ($dow === 7 || $kun === $kunsoni) {
+                $haftalar[] = $joriy;
+                $joriy = array_fill(0, 7, null);
+            }
+        }
+
+        return ['haftalar' => $haftalar, 'sanoq' => $sanoq];
+    }
+
+    /**
+     * Shu xodim uchun shanba ish kunimi.
+     *
+     * Birinchi dalil — fakt: oyda bir marta bo'lsa ham shanba ishlagan bo'lsa,
+     * shanba uning grafigida bor. Fakt bo'lmasa (kasal, ta'til, oy boshi)
+     * norma kuniga qaraladi: 26 kunlik norma dushanba-shanbaga, 21-22 kunlik
+     * norma dushanba-jumaga to'g'ri keladi.
+     */
+    private static function shanba_ish_kunimi(\stdClass $rec, int $yil, int $oy,
+                                              array $bayramlar, bool $ishlagan): bool {
+        if ($ishlagan) {
+            return true;
+        }
+        $norma = (int) ($rec->normakun ?? 0);
+        if ($norma <= 0 || ($rec->tolovturi ?? 'kun') === 'soat') {
+            return false;
+        }
+        $dushjuma = 0;
+        $dushshanba = 0;
+        $kunsoni = (int) date('t', mktime(0, 0, 0, $oy, 1, $yil));
+        for ($kun = 1; $kun <= $kunsoni; $kun++) {
+            $ts = mktime(0, 0, 0, $oy, $kun, $yil);
+            if (isset($bayramlar[date('Y-m-d', $ts)])) {
+                continue;
+            }
+            $dow = (int) date('N', $ts);
+            if ($dow <= 5) {
+                $dushjuma++;
+                $dushshanba++;
+            } else if ($dow === 6) {
+                $dushshanba++;
+            }
+        }
+        return abs($norma - $dushshanba) < abs($norma - $dushjuma);
+    }
+
+    /**
      * Hisob-kitob: oy kesimida nachisleniya / to'langan / qoldiq.
      *
      * Sonlar Frappe'da hisoblanadi (investor paneli bilan bir manba), bu yerda
