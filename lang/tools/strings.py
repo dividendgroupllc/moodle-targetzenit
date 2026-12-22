@@ -3851,6 +3851,7 @@ S = {
     'en_k_topshirdi': ('submitted', 'topshirdi', 'сдал'),
     'en_k_yangilandi': ('Updated:', 'Yangilandi:', 'Обновлено:'),
     'en_k_qulf': ('LOCKED', 'QULFLANGAN', 'ЗАБЛОКИРОВАН'),
+    'en_k_kech_note': ('Entry is allowed from “Open the quiz” for this many minutes; everyone gets the full duration from their own start. 0 = entry stays open until the close time. Takes effect immediately.', "Kirish «Open the quiz»dan boshlab shuncha daqiqa ochiq; har kim o'z kirganidan to'liq davomiylik oladi. 0 = yopilish vaqtigacha kirish ochiq. Darhol amal qiladi.", 'Вход открыт столько минут от «Open the quiz»; каждый получает полную длительность от своего входа. 0 = вход открыт до времени закрытия. Действует сразу.'),
     'en_k_ruxsat': ('Allow to continue', 'Davom etishga ruxsat', 'Разрешить продолжить'),
 
     # O'quvchi pleyeri (imtihon_en.php)

@@ -74,6 +74,19 @@ echo $kv($t('im_w_start'), $quiz->timeopen
 echo $kv($t('im_w_duration'), round(((int) $quiz->timelimit) / 60) . ' min');
 echo $kv($t('im_w_password'), $parol !== '' ? s($parol) : '—');
 echo $kv($t('en_k_audio'), $ex->audiomavjud ? '✓' : '—');
+
+// Kech kirish oynasi — shu yerdan O'ZGARTIRILADI (0 = yopilishgacha ochiq).
+$kech = (int) ($config['sozlama']['kech'] ?? 30);
+echo html_writer::div(
+    html_writer::tag('label', $t('en_w_kech'), ['class' => 'mb-1'])
+    . html_writer::start_div('d-flex', ['style' => 'gap:6px'])
+    . html_writer::empty_tag('input', ['type' => 'number', 'id' => 'tz-kech',
+        'class' => 'form-control', 'style' => 'width:90px', 'min' => 0,
+        'value' => $kech])
+    . html_writer::tag('button', $t('en_e_saqla'),
+        ['type' => 'button', 'id' => 'tz-kech-saqla', 'class' => 'btn btn-sm btn-outline-primary'])
+    . html_writer::end_div(), 'mt-2');
+echo html_writer::div($t('en_k_kech_note'), 'tzp-note');
 echo html_writer::end_div();
 
 $playerurl = new moodle_url('/local/targetzenit/imtihon_en.php', ['cmid' => $cmid]);
@@ -175,6 +188,22 @@ require([], function() {
         fd.append('userid', b.getAttribute('data-u'));
         fetch('" . $ajaxurl . "', {method: 'POST', body: fd, credentials: 'same-origin'})
             .then(function() { yukla(); });
+    });
+    var kbtn = document.getElementById('tz-kech-saqla');
+    kbtn.addEventListener('click', function() {
+        kbtn.disabled = true;
+        var fd = new FormData();
+        fd.append('action', 'kechoyna');
+        fd.append('cmid', '" . (int) $cmid . "');
+        fd.append('sesskey', M.cfg.sesskey);
+        fd.append('min', document.getElementById('tz-kech').value || 0);
+        fetch('" . $ajaxurl . "', {method: 'POST', body: fd, credentials: 'same-origin'})
+            .then(function(r) { return r.json(); })
+            .then(function(j) {
+                kbtn.disabled = false;
+                kbtn.textContent = (j && j.ok) ? '✓' : '✗';
+                setTimeout(function() { kbtn.textContent = " . json_encode($t('en_e_saqla')) . "; }, 2000);
+            });
     });
     yukla();
     setInterval(yukla, 10000);

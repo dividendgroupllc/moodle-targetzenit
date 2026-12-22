@@ -32,7 +32,7 @@ $modcontext = context_module::instance($cm->id);
 $men = (int) $USER->id;
 
 $preview = has_capability('mod/quiz:preview', $modcontext);
-if ($action === 'kuzat' || $action === 'ruxsat') {
+if ($action === 'kuzat' || $action === 'ruxsat' || $action === 'kechoyna') {
     require_capability('mod/quiz:viewreports', $modcontext);
 } else if ($action === 'aiessay' || $action === 'essaybaho') {
     require_capability('mod/quiz:grade', $modcontext);
@@ -89,6 +89,12 @@ try {
             // O'qituvchi monitordan qulfni ochadi.
             imtihon_en::ruxsat_ber($ex, required_param('attempt', PARAM_INT),
                 required_param('userid', PARAM_INT), $men);
+            echo json_encode(['ok' => true]);
+            break;
+
+        case 'kechoyna':
+            // Kech kirish oynasini o'zgartirish (0 = yopilishgacha ochiq).
+            imtihon_en::kech_sozla($ex, required_param('min', PARAM_INT));
             echo json_encode(['ok' => true]);
             break;
 

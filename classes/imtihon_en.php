@@ -879,6 +879,22 @@ class imtihon_en {
     }
 
     /**
+     * Kech kirish oynasini O'ZGARTIRISH (kuzatuv sahifasidan). 0 = oynasiz:
+     * yopilish (timeclose) gacha istalgan payt kirish mumkin. Darhol amal
+     * qiladi — boshla() oynani har so'rovda config'dan o'qiydi.
+     */
+    public static function kech_sozla(\stdClass $ex, int $min): void {
+        global $DB;
+        $config = self::config($ex);
+        $config['sozlama']['kech'] = max(0, $min);
+        $DB->update_record('local_targetzenit_enexam', (object) [
+            'id' => $ex->id,
+            'config' => json_encode($config, JSON_UNESCAPED_UNICODE),
+            'timemodified' => time(),
+        ]);
+    }
+
+    /**
      * O'qituvchi qulfni ochadi (monitor tugmasi) — TAYMER-PAUZA shu yerda:
      * qulfda o'tgan soniyalar o'quvchining shaxsiy override'iga (timelimit +
      * timeclose) qo'shiladi, yadro quiz_update_open_attempts bilan urinishning
