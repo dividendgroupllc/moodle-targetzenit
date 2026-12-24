@@ -43,6 +43,12 @@ class imtihon {
     /** Qatorlarga imtihon ramkasini qo'shadi: tur, nizom tegi, holat. */
     protected static function boyit(array $rows): array {
         global $DB;
+        // UY VAZIFA IMTIHON EMAS (2026-12-24 shikoyati: «Uy vazifa — 18.12»
+        // lar imtihonlar ro'yxatini bosib ketdi): dars kokpitidan yaratilgan
+        // assign (_lesson.assigncmid) bu bo'limga tushmaydi — uning joyi
+        // jurnal/dars oqimi. topshiriq::royxat shu belgini `uyvazifa` deb
+        // qaytaradi.
+        $rows = array_values(array_filter($rows, fn($r) => empty($r->uyvazifa)));
         // Nizom bog'lanishlari (BSB/CHSB/LI tegi) — bitta so'rovda.
         $nizom = [];
         if ($rows) {
@@ -923,6 +929,8 @@ class imtihon {
                   JOIN {course} c ON c.id = cm.course
                  WHERE g.userid = :u AND g.grade >= 0
                    AND " . $DB->sql_like('c.idnumber', ':p') . "
+                   AND NOT EXISTS (SELECT 1 FROM {local_targetzenit_lesson} l
+                                    WHERE l.assigncmid = cm.id)
               GROUP BY cm.id, a.name, a.grade, a.duedate, c.idnumber",
                 ['m' => $assignmod, 'u' => $studentid, 'p' => $naqsh]);
         }
