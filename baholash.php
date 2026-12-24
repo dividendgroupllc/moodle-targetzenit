@@ -388,10 +388,11 @@ if ($view === 'excel') {
 }
 
 if ($portal) {
-    // Koordinator (manageexams) endi portalda yashaydi (2026-12-24): uning
-    // navida «Baholash» alohida tab, o'qituvchining «Darslarim» sub-navlari
-    // (darslar/reja) unga tegishli emas — chizilmaydi.
-    if ($boshqarish) {
+    // Koordinator REJIMI portalda yashaydi (2026-12-24): uning navida
+    // «Baholash» alohida tab, o'qituvchining «Darslarim» sub-navlari
+    // (darslar/reja) unga tegishli emas — chizilmaydi. Ikki rolli xodim
+    // «o'qituvchi» rejimida oddiy o'qituvchi ko'rinishini oladi.
+    if (maket::rejim() === 'koordinator') {
         maket::boshla('baholash');
     } else {
         maket::boshla('darslarim');

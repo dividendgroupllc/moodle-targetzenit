@@ -4368,3 +4368,20 @@ textarea.tzc-in { resize: vertical; margin-top: 8px; }
   padding: 0 16px 10px; color: var(--c-mut); }
 .tzc .tn-harf span { display: inline-flex; gap: 5px; align-items: center;
   background: none; }
+
+/* ============================ ROL ALMASHTIRGICH (ikki rolli xodim) =========
+   Top-bar'dagi ism bosilganda ochiladigan tanlov: «Imtihonlarga mas'ul» yoki
+   «O'qituvchi» (maket::boshla, 2026-12-24). <details> — JSsiz ham ishlaydi. */
+.tz-rol { position: relative; display: inline-block; }
+.tz-rol summary { list-style: none; cursor: pointer; display: inline-flex;
+  flex-direction: column; align-items: flex-end; line-height: 1.2;
+  color: #fff; font-size: 13px; font-weight: 600; }
+.tz-rol summary::-webkit-details-marker { display: none; }
+.tz-rol-sub { font-size: 10px; font-weight: 400; opacity: .75; }
+.tz-rol-list { position: absolute; right: 0; top: calc(100% + 8px);
+  background: #fff; border-radius: 10px; padding: 6px; min-width: 230px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, .25); z-index: 1200; }
+.tz-rol-item { display: block; padding: 9px 12px; border-radius: 7px;
+  color: #0f172a; text-decoration: none; font-size: 13px; white-space: nowrap; }
+.tz-rol-item:hover { background: #f1f5f9; text-decoration: none; color: #0f172a; }
+.tz-rol-item.tz-on { font-weight: 700; }

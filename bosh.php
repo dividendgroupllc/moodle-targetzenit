@@ -25,9 +25,10 @@ if (\local_targetzenit\tutorpanel::sof_tutormi((int) $USER->id)) {
     redirect(new moodle_url('/local/targetzenit/tutor.php'));
 }
 
-// O'QUV KOORDINATORI (imtihonlarga mas'ul) — o'qituvchi ish stoli unga
-// chizilmaydi (dars o'tsa ham): yagona ish joyi — imtihonlar (2026-12-24).
-if (!is_siteadmin() && has_capability('local/targetzenit:manageexams', $context)) {
+// IMTIHONLARGA MAS'UL (koordinator REJIMIda) — o'qituvchi ish stoli unga
+// chizilmaydi: ish joyi — imtihonlar (2026-12-24). Ikki rolli xodim
+// «o'qituvchi» rejimini tanlagan bo'lsa, bu sahifa unga ochiq qoladi.
+if (maket::rejim() === 'koordinator') {
     redirect(new moodle_url('/local/targetzenit/imtihonlar.php'));
 }
 

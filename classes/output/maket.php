@@ -126,12 +126,14 @@ class maket {
         $sys = \context_system::instance();
 
         // O'QUV KOORDINATORI (`tzkoordinator`, manageexams) — IMTIHONGA MAS'UL
-        // ISH JOYI (foydalanuvchi qarori, 2026-12-24): koordinator dars o'tsa
-        // ham unga O'QITUVCHI menyusi (jurnal, darslarim, s360, detention)
-        // chizilmaydi — faqat imtihon ish joyi: butun maktab imtihonlari,
-        // summativ baholash paneli, jadval va aloqa. is_siteadmin istisnosi:
-        // admin har capability'dan o'tadi, lekin uning joyi Edulytics.
-        if (!is_siteadmin() && has_capability('local/targetzenit:manageexams', $sys)) {
+        // ISH JOYI (foydalanuvchi qarori, 2026-12-24): bu REJIMDA O'QITUVCHI
+        // menyusi (jurnal, darslarim, s360, detention) chizilmaydi — faqat
+        // imtihon ish joyi: butun maktab imtihonlari, o'quvchi kesimi,
+        // summativ baholash paneli, jadval va aloqa. Ikki rolli xodim (dars
+        // ham o'tadigan mas'ul) top-bar'da ismini bosib rejimni almashtiradi
+        // (rejim()); «o'qituvchi» rejimida pastdagi oddiy o'qituvchi menyusi
+        // chiziladi. Admin rejim()'da chetlab o'tiladi — uning joyi Edulytics.
+        if (self::rejim() === 'koordinator') {
             $r = fn(string $fayl) => '/local/targetzenit/' . $fayl;
             try {
                 $ishson = \local_targetzenit\ish::badge((int) $USER->id);
@@ -257,6 +259,44 @@ class maket {
                 ['class' => 'tz-subtab' . ($kalit === $faol ? ' tz-on' : '')]);
         }
         echo html_writer::end_div();
+    }
+
+    /**
+     * IKKI ROLLI XODIMmi: imtihonlarga mas'ul (manageexams) + dars ham
+     * o'tadigan o'qituvchi. Shunday odamga top-bar'da ism ustida ROL
+     * ALMASHTIRGICH chiqadi (foydalanuvchi talabi, 2026-12-24).
+     */
+    public static function ikkirolmi(): bool {
+        global $USER;
+        if (is_siteadmin() || !has_capability('local/targetzenit:manageexams',
+                \context_system::instance())) {
+            return false;
+        }
+        return \local_targetzenit\teacher::has_any((int) $USER->id);
+    }
+
+    /**
+     * Imtihon mas'ulining joriy ISH REJIMI.
+     *
+     *   'koordinator' — imtihon ish joyi (faqat imtihonga oid bo'limlar);
+     *   'oqituvchi'   — oddiy o'qituvchi portali (o'z darslari, jurnal...);
+     *   ''            — tegishli emas (manageexams yo'q yoki sayt admini).
+     *
+     * Ikki rolli xodim tanlovi user preference'da turadi (ism ustidagi
+     * almashtirgich yozadi) — sessiyadan sessiyaga saqlanadi. Dars
+     * o'tmaydigan sof mas'ul doim koordinator rejimida.
+     */
+    public static function rejim(): string {
+        global $USER;
+        if (is_siteadmin() || !has_capability('local/targetzenit:manageexams',
+                \context_system::instance())) {
+            return '';
+        }
+        if (!\local_targetzenit\teacher::has_any((int) $USER->id)) {
+            return 'koordinator';
+        }
+        $r = (string) get_user_preferences('local_targetzenit_rejim', 'koordinator');
+        return $r === 'oqituvchi' ? 'oqituvchi' : 'koordinator';
     }
 
     /**
@@ -474,6 +514,19 @@ class maket {
                 get_string('logout'), ['class' => 'tz-sheet-chiq']),
             'tz-sheet-usr');
 
+        // Ikki rolli xodim — telefonda rol almashtirish «Yana» panelida.
+        if (self::ikkirolmi()) {
+            $joriy = self::rejim();
+            foreach ([['koordinator', 'rol_koordinator', 'imtihon'],
+                      ['oqituvchi', 'rol_oqituvchi', 'darslarim']] as $b) {
+                echo html_writer::link(new moodle_url($PAGE->url, ['rejim' => $b[0]]),
+                    self::ikonka($b[2])
+                    . html_writer::tag('span', get_string($b[1], 'local_targetzenit')
+                        . ($joriy === $b[0] ? ' ✓' : '')),
+                    ['class' => 'tz-sheet-item' . ($joriy === $b[0] ? ' tz-on' : '')]);
+            }
+        }
+
         // Pastki navigatsiyaga sig'magan bo'limlar.
         foreach ($tablar as $k => $tab) {
             if (in_array($k, $bnav, true)) {
@@ -533,6 +586,18 @@ class maket {
             $USER->lang = $tanlangan;
         }
 
+        // ROL ALMASHTIRISH (ikki rolli xodim): ?rejim=oqituvchi|koordinator.
+        // Tanlov profilga yoziladi va odam o'sha rejimning bosh sahifasiga
+        // o'tadi — joriy sahifa yangi menyuda bo'lmasligi mumkin.
+        $yangirejim = optional_param('rejim', '', PARAM_ALPHA);
+        if (in_array($yangirejim, ['oqituvchi', 'koordinator'], true)
+                && self::ikkirolmi()) {
+            set_user_preference('local_targetzenit_rejim', $yangirejim);
+            redirect(new moodle_url($yangirejim === 'koordinator'
+                ? '/local/targetzenit/imtihonlar.php'
+                : '/local/targetzenit/bosh.php'));
+        }
+
         $PAGE->add_body_class('tz-shell');
         // Mobil qobiq skripti (sheet, kun-chiplari, muloqot) — header'dan OLDIN.
         $PAGE->requires->js(new moodle_url('/local/targetzenit/js/mobil.js'));
@@ -544,9 +609,8 @@ class maket {
             $bosh = new moodle_url('/local/targetzenit/oquvchi_portal.php', ['view' => 'bugun']);
         } else if (has_capability('local/targetzenit:psixolog', \context_system::instance())) {
             $bosh = new moodle_url('/local/targetzenit/psixolog.php', ['view' => 'bugun']);
-        } else if (!is_siteadmin() && has_capability('local/targetzenit:manageexams',
-                \context_system::instance())) {
-            // Koordinatorning bosh sahifasi — imtihonlar ro'yxati (tablar() bilan sinxron).
+        } else if (self::rejim() === 'koordinator') {
+            // Koordinator rejimining bosh sahifasi — imtihonlar ro'yxati.
             $bosh = new moodle_url('/local/targetzenit/imtihonlar.php');
         } else {
             $bosh = new moodle_url('/local/targetzenit/bosh.php');
@@ -591,7 +655,34 @@ class maket {
         }
         echo html_writer::end_tag('span');
         echo html_writer::tag('span', s($bosh_harflar), ['class' => 'tz-top-avatar']);
-        echo html_writer::tag('span', s($ism), ['class' => 'tz-top-name']);
+        if (self::ikkirolmi()) {
+            // IKKI ROLLI XODIM: ism bosilganda rol tanlovi ochiladi —
+            // «O'qituvchi» yoki «Imtihonlarga mas'ul» (2026-12-24 talabi).
+            $joriy = self::rejim();
+            $band = function(string $rejim, string $satr, string $belgi)
+                    use ($PAGE, $joriy): string {
+                return html_writer::link(
+                    new moodle_url($PAGE->url, ['rejim' => $rejim]),
+                    $belgi . ' ' . get_string($satr, 'local_targetzenit')
+                    . ($joriy === $rejim ? ' ✓' : ''),
+                    ['class' => 'tz-rol-item' . ($joriy === $rejim ? ' tz-on' : '')]);
+            };
+            echo html_writer::tag('details',
+                html_writer::tag('summary',
+                    html_writer::tag('span', s($ism))
+                    . html_writer::tag('small',
+                        get_string($joriy === 'koordinator'
+                            ? 'rol_koordinator' : 'rol_oqituvchi',
+                            'local_targetzenit') . ' ▾',
+                        ['class' => 'tz-rol-sub']))
+                . html_writer::div(
+                    $band('koordinator', 'rol_koordinator', '📋')
+                    . $band('oqituvchi', 'rol_oqituvchi', '👩‍🏫'),
+                    'tz-rol-list'),
+                ['class' => 'tz-rol']);
+        } else {
+            echo html_writer::tag('span', s($ism), ['class' => 'tz-top-name']);
+        }
         echo html_writer::link($chiqish,
             get_string('logout'), ['class' => 'tz-top-exit']);
         echo html_writer::end_div();
@@ -648,8 +739,8 @@ class maket {
         if (has_capability('local/targetzenit:viewteachers', $ctx)) {
             return new moodle_url('/local/targetzenit/direktor.php', ['view' => 'darslar']);
         }
-        if (!is_siteadmin() && has_capability('local/targetzenit:manageexams', $ctx)) {
-            // Koordinator (imtihonlarga mas'ul) — bosh sahifasi imtihonlar ro'yxati.
+        if (self::rejim() === 'koordinator') {
+            // Imtihonlarga mas'ul (koordinator rejimi) — boshi imtihonlar ro'yxati.
             return new moodle_url('/local/targetzenit/imtihonlar.php');
         }
         return new moodle_url('/local/targetzenit/bosh.php');

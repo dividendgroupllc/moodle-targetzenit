@@ -36,10 +36,14 @@ if (optional_param('ochir', 0, PARAM_INT) && confirm_sesskey()) {
         null, \core\output\notification::NOTIFY_ERROR);
 }
 
-// QAMROV: koordinator (imtihonlarga mas'ul, `manageexams`) BUTUN MAKTABNI
+// QAMROV: koordinator REJIMIdagi mas'ul (`manageexams`) BUTUN MAKTABNI
 // ko'radi — kompyuterda (test/ingliz tili), yozma ish va qog'oz imtihonlar,
-// kim yaratgani bilan. Fan o'qituvchisi avvalgidek faqat o'z kurslarini.
-$cankoord = has_capability('local/targetzenit:manageexams', $context);
+// kim yaratgani bilan. Fan o'qituvchisi — faqat o'z kurslarini; ikki rolli
+// xodim «o'qituvchi» rejimini tanlasa, u ham oddiy o'qituvchidek ko'radi.
+// Admin rejim()'da chetlab o'tiladi — unga to'liq qamrov qoladi.
+$cankoord = is_siteadmin()
+    ? has_capability('local/targetzenit:manageexams', $context)
+    : maket::rejim() === 'koordinator';
 
 $rows = $cankoord ? imtihon::royxat_maktab() : imtihon::royxat((int) $USER->id);
 $yaratkurslar = topshiriq::yaratish_kurslari((int) $USER->id);
