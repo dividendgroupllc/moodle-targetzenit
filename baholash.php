@@ -388,8 +388,15 @@ if ($view === 'excel') {
 }
 
 if ($portal) {
-    maket::boshla('darslarim');
-    maket::ichtablar('baholash');
+    // Koordinator (manageexams) endi portalda yashaydi (2026-12-24): uning
+    // navida «Baholash» alohida tab, o'qituvchining «Darslarim» sub-navlari
+    // (darslar/reja) unga tegishli emas — chizilmaydi.
+    if ($boshqarish) {
+        maket::boshla('baholash');
+    } else {
+        maket::boshla('darslarim');
+        maket::ichtablar('baholash');
+    }
     echo html_writer::div($t('bh_nav'), 'tzp-h1');
     echo html_writer::div($t('bh_hint'), 'tzp-sub');
 } else {

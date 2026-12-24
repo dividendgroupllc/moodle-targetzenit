@@ -143,6 +143,7 @@ class topshiriq {
 			$out[] = (object) [
 				'turi' => $modul,
 				'cmid' => (int) $r->cmid,
+				'instanceid' => (int) $r->instanceid,
 				'name' => (string) $r->name,
 				'duedate' => (int) $r->duedate,
 				'ochilish' => (int) $r->ochilish,

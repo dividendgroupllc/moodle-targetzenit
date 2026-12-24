@@ -28,8 +28,21 @@ class imtihon {
         if (!$courseids) {
             return [];
         }
+        return self::boyit(topshiriq::royxat(null, $courseids));
+    }
+
+    /**
+     * BUTUN MAKTAB imtihonlari (quiz + assign) — koordinator (`manageexams`)
+     * qamrovi: kurs bo'yicha filtrsiz, sayt kursidan tashqari hammasi.
+     * Chaqiruvchi ruxsatni O'ZI tekshiradi (sahifa darajasida).
+     */
+    public static function royxat_maktab(): array {
+        return self::boyit(topshiriq::royxat(null, null));
+    }
+
+    /** Qatorlarga imtihon ramkasini qo'shadi: tur, nizom tegi, holat. */
+    protected static function boyit(array $rows): array {
         global $DB;
-        $rows = topshiriq::royxat(null, $courseids);
         // Nizom bog'lanishlari (BSB/CHSB/LI tegi) — bitta so'rovda.
         $nizom = [];
         if ($rows) {
@@ -47,6 +60,59 @@ class imtihon {
             list($r->holat, $r->holatkey) = self::holat($r);
         }
         return $rows;
+    }
+
+    /**
+     * Imtihonni KIM YARATGANINI aniqlaydi: [cmid => ism-familiya].
+     *
+     * Yaratuvchi uch manbadan birida bo'ladi (ishonchlilik tartibida):
+     *   1. `_imtihon.egauserid` — portal sehrgarida nizomga ulab yaratilgan;
+     *   2. `_enexam.egauserid` — ingliz tili (IELTS pleyer) imtihoni;
+     *   3. yadro jurnali (`logstore_standard_log`, course_module_created).
+     * KURS O'QITUVCHISI ATAYLAB FALLBACK EMAS: koordinator boshqa o'qituvchining
+     * kursida imtihon yaratishi mumkin — kurs egasini «yaratuvchi» deb
+     * ko'rsatish yolg'on attributsiya bo'lardi. Topilmasa bo'sh qoladi.
+     *
+     * @param array $rows royxat()/royxat_maktab() qatorlari
+     */
+    public static function yaratuvchilar(array $rows): array {
+        global $DB;
+        $cmids = array_map(fn($r) => (int) $r->cmid, $rows);
+        if (!$cmids) {
+            return [];
+        }
+        $out = [];
+        list($in, $p) = $DB->get_in_or_equal($cmids, SQL_PARAMS_NAMED);
+
+        // 3-manba birinchi yoziladi — keyingilari (aniqrog'i) ustidan bosadi.
+        // recordset: bitta cmid'da bir nechta yozuv bo'lishi mumkin (restore/
+        // nusxa) — get_records_sql'ning «unique first column» shikoyatisiz.
+        $rs = $DB->get_recordset_sql("
+            SELECT l.id, l.objectid AS cmid, u.firstname, u.lastname
+              FROM {logstore_standard_log} l
+              JOIN {user} u ON u.id = l.userid
+             WHERE l.eventname = :ev AND l.objectid $in
+          ORDER BY l.id",
+            $p + ['ev' => '\\core\\event\\course_module_created']);
+        foreach ($rs as $r) {
+            $out[(int) $r->cmid] = dashboard::ism($r->firstname, $r->lastname);
+        }
+        $rs->close();
+        foreach ($DB->get_records_sql("
+            SELECT e.cmid, u.firstname, u.lastname
+              FROM {local_targetzenit_enexam} e
+              JOIN {user} u ON u.id = e.egauserid
+             WHERE e.cmid > 0 AND e.cmid $in", $p) as $r) {
+            $out[(int) $r->cmid] = dashboard::ism($r->firstname, $r->lastname);
+        }
+        foreach ($DB->get_records_sql("
+            SELECT i.cmid, u.firstname, u.lastname
+              FROM {local_targetzenit_imtihon} i
+              JOIN {user} u ON u.id = i.egauserid
+             WHERE i.cmid $in", $p) as $r) {
+            $out[(int) $r->cmid] = dashboard::ism($r->firstname, $r->lastname);
+        }
+        return $out;
     }
 
     /**
@@ -491,33 +557,63 @@ class imtihon {
      * O'qituvchining PAPER (qog'oz) imtihonlari — Moodle moduli yo'q, shuning
      * uchun royxat() (cmid asosida) ularni ko'rsatmaydi; alohida olinadi.
      */
-    public static function paper_royxat(int $userid): array {
+    public static function paper_royxat(int $userid, bool $hammasi = false): array {
         global $DB;
-        $courseids = topshiriq::mening_kurslarim($userid);
-        if (!$courseids) {
-            return [];
+        $shart = '';
+        $p = [];
+        if (!$hammasi) {
+            $courseids = topshiriq::mening_kurslarim($userid);
+            if (!$courseids) {
+                return [];
+            }
+            list($in, $p) = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
+            $shart = " AND s.courseid $in";
         }
-        list($in, $p) = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
+        // `yaratuvchi` shu yerda qo'shiladi: paper imtihonda yaratgan odam
+        // `createdby` da aniq saqlanadi (koordinator ro'yxati va Excel uchun).
         return $DB->get_records_sql("
             SELECT s.id AS sittingid, s.courseid, s.groupname, e.id AS examid,
                    e.name, e.turi, e.termname, e.maxscore, e.examdate, e.createdby,
+                   u.firstname AS yfirstname, u.lastname AS ylastname,
                    c.idnumber AS courseidnumber, c.fullname AS coursefullname,
                    (SELECT COUNT(*) FROM {local_targetzenit_exam_result} r
                      WHERE r.sittingid = s.id AND r.score IS NOT NULL) AS baholangan
               FROM {local_targetzenit_exam_sitting} s
               JOIN {local_targetzenit_exam} e ON e.id = s.examid
               JOIN {course} c ON c.id = s.courseid
-             WHERE e.shakli = 'qogoz' AND s.quizcmid IS NULL AND s.courseid $in
+         LEFT JOIN {user} u ON u.id = e.createdby
+             WHERE e.shakli = 'qogoz' AND s.quizcmid IS NULL $shart
           ORDER BY e.examdate DESC, e.id DESC", $p);
     }
 
     /**
      * Moodle modul (quiz/assign) imtihonini boshqarish huquqi: admin/koordinator
      * (manageexams) YOKI shu kursda dars beruvchi o'qituvchi (o'ziniki).
+     * DIQQAT: bu KO'RISH/TAHRIR huquqi — O'CHIRISH alohida (modul_ochira_oladi).
      */
     public static function modul_boshqara(int $courseid, int $userid): bool {
         if (has_capability('local/targetzenit:manageexams', \context_system::instance(), $userid)) {
             return true;
+        }
+        $ctx = \context_course::instance($courseid, IGNORE_MISSING);
+        return $ctx && has_capability('local/targetzenit:teach', $ctx, $userid);
+    }
+
+    /**
+     * Moodle modul imtihonini O'CHIRISH huquqi (foydalanuvchi qarori,
+     * 2026-12-24): KOORDINATOR (manageexams) HECH QACHON O'CHIRA OLMAYDI —
+     * hatto o'zi dars beradigan kursda ham; qolganlardan faqat sayt admini
+     * yoki shu kursning o'z o'qituvchisi (unga 3+ topshirgan qulfi amal
+     * qiladi). Koordinator butun maktabni ko'radi — bitta noto'g'ri bosish
+     * begona o'qituvchining imtihonini natijalari bilan yo'q qilardi.
+     */
+    public static function modul_ochira_oladi(int $courseid, int $userid): bool {
+        if (is_siteadmin($userid)) {
+            return true;
+        }
+        if (has_capability('local/targetzenit:manageexams',
+                \context_system::instance(), $userid)) {
+            return false;   // koordinator — o'chirish faqat adminda
         }
         $ctx = \context_course::instance($courseid, IGNORE_MISSING);
         return $ctx && has_capability('local/targetzenit:teach', $ctx, $userid);
@@ -554,7 +650,9 @@ class imtihon {
         if (!$cm) {
             return false;
         }
-        if (!self::modul_boshqara((int) $cm->course, $userid)) {
+        // O'chirish — modul_boshqara EMAS: koordinatorga o'chirish YO'Q
+        // (faqat admin yoki kursning o'z o'qituvchisi). Server-tomon tekshiruv.
+        if (!self::modul_ochira_oladi((int) $cm->course, $userid)) {
             self::$xato = 'noperm';
             return false;
         }
@@ -601,10 +699,27 @@ class imtihon {
     /**
      * Paper imtihonni boshqarish huquqi: admin/koordinator (manageexams) YOKI
      * imtihonni yaratgan o'qituvchi.
+     * DIQQAT: bu TAHRIR huquqi — O'CHIRISH alohida (paper_ochira_oladi).
      */
     public static function paper_boshqara(\stdClass $exam, int $userid): bool {
         if (has_capability('local/targetzenit:manageexams', \context_system::instance(), $userid)) {
             return true;
+        }
+        return (int) $exam->createdby === $userid;
+    }
+
+    /**
+     * Paper imtihonni O'CHIRISH huquqi (foydalanuvchi qarori, 2026-12-24):
+     * koordinator (manageexams) O'CHIRA OLMAYDI — o'zi yaratganini ham;
+     * faqat sayt admini yoki (koordinator bo'lmagan) yaratuvchi o'qituvchi.
+     */
+    public static function paper_ochira_oladi(\stdClass $exam, int $userid): bool {
+        if (is_siteadmin($userid)) {
+            return true;
+        }
+        if (has_capability('local/targetzenit:manageexams',
+                \context_system::instance(), $userid)) {
+            return false;   // koordinator — o'chirish faqat adminda
         }
         return (int) $exam->createdby === $userid;
     }
@@ -620,7 +735,7 @@ class imtihon {
             return false;    // faqat paper (quizcmid=NULL)
         }
         $exam = exam::get((int) $sitting->examid);
-        if (!$exam || !self::paper_boshqara($exam, $userid)) {
+        if (!$exam || !self::paper_ochira_oladi($exam, $userid)) {
             return false;
         }
         // Ta'sirlangan o'quvchilar — qayta hisoblash uchun.
@@ -690,5 +805,186 @@ class imtihon {
             }
         }
         return true;
+    }
+
+    // ================================== O'QUVCHI KESIMI (koordinator ko'rinishi)
+    // «Guruhni tanla -> o'quvchini tanla -> barcha fanlardan imtihon ballari
+    // bitta jadvalda» (foydalanuvchi talabi, 2026-12-24). imtihon_oquvchi.php.
+
+    /** Joriy yil guruhlari (kurs `yil::guruh::fan` idnumber'laridan). */
+    public static function guruhlar(string $yil): array {
+        $out = [];
+        foreach (exam::kurs_guruhlari($yil) as $q) {
+            $out[$q['guruh']] = $q['guruh'];
+        }
+        \core_collator::asort($out);
+        return $out;
+    }
+
+    /** Guruh o'quvchilari (student roli bo'yicha): [userid => user obj]. */
+    public static function guruh_oquvchilari(string $yil, string $guruh): array {
+        global $DB;
+        $naqsh = $DB->sql_like_escape($yil . '::' . $guruh) . '::%';
+        return $DB->get_records_sql("
+            SELECT DISTINCT u.id, u.firstname, u.lastname, u.idnumber
+              FROM {course} c
+              JOIN {context} ctx ON ctx.instanceid = c.id AND ctx.contextlevel = :lvl
+              JOIN {role_assignments} ra ON ra.contextid = ctx.id
+              JOIN {role} r ON r.id = ra.roleid AND r.shortname = 'student'
+              JOIN {user} u ON u.id = ra.userid AND u.deleted = 0
+             WHERE " . $DB->sql_like('c.idnumber', ':p') . "
+          ORDER BY u.lastname, u.firstname",
+            ['lvl' => CONTEXT_COURSE, 'p' => $naqsh]);
+    }
+
+    /**
+     * O'quvchining BARCHA imtihon natijalari — nizom (qog'oz + import
+     * qilingan) VA Moodle moduli (quiz/assign/ingliz tili) BITTA ro'yxatda.
+     *
+     * Dublga qarshi: nizomga ulangan modul imtihoni import qilingan bo'lsa,
+     * modul bahosi qatori TASHLANADI (nizom qatori turi/chorak bilan boyroq).
+     *
+     * @param int $studentid o'quvchi
+     * @param string $yil o'quv yili (2026-2027)
+     * @param array $f filtrlar: chorak (termname), dan, gacha (YYYY-MM-DD)
+     * @return \stdClass[] sana(ts), fankey, nom, turi(BSB/CHSB/LI/''),
+     *         chorak, shakl(qogoz|test|yozma|en), ball, max, foiz, baho5, holat
+     */
+    public static function oquvchi_natijalar(int $studentid, string $yil,
+            array $f = []): array {
+        global $DB;
+        $out = [];
+        $sittinglar = [];
+
+        // --- 1) nizom natijalari (_exam_result): qog'oz + importlanganlar.
+        $p = ['u' => $studentid, 'y' => $yil];
+        $shart = '';
+        if (!empty($f['chorak'])) {
+            $shart .= ' AND e.termname = :t';
+            $p['t'] = $f['chorak'];
+        }
+        if (!empty($f['dan'])) {
+            $shart .= ' AND e.examdate >= :d1';
+            $p['d1'] = $f['dan'];
+        }
+        if (!empty($f['gacha'])) {
+            $shart .= ' AND e.examdate <= :d2';
+            $p['d2'] = $f['gacha'];
+        }
+        $rows = $DB->get_records_sql("
+            SELECT r.id, r.sittingid, r.score, r.holat, e.name, e.turi,
+                   e.termname, e.subjectkey, e.examdate, e.maxscore, e.shakli
+              FROM {local_targetzenit_exam_result} r
+              JOIN {local_targetzenit_exam_sitting} s ON s.id = r.sittingid
+              JOIN {local_targetzenit_exam} e ON e.id = s.examid
+             WHERE r.studentid = :u AND e.academicyear = :y $shart", $p);
+        foreach ($rows as $r) {
+            $sittinglar[(int) $r->sittingid] = true;
+            $out[] = (object) [
+                'sana' => (int) strtotime((string) $r->examdate),
+                'fankey' => (string) $r->subjectkey,
+                'nom' => (string) $r->name,
+                'turi' => (string) $r->turi,
+                'chorak' => (string) $r->termname,
+                'shakl' => $r->shakli === 'qogoz' ? 'qogoz' : 'test',
+                'ball' => $r->score !== null ? (float) $r->score : null,
+                'max' => (float) $r->maxscore,
+                'holat' => (string) $r->holat,
+            ];
+        }
+
+        // --- 2) Moodle moduli ballari (quiz + assign) — shu yil kurslarida.
+        $naqsh = $DB->sql_like_escape($yil) . '::%';
+        $modrows = [];
+        $quizmod = $DB->get_field('modules', 'id', ['name' => 'quiz']);
+        if ($quizmod) {
+            $modrows += $DB->get_records_sql("
+                SELECT cm.id AS cmid, 'quiz' AS moduli, q.name, q.grade AS max,
+                       g.grade AS ball,
+                       CASE WHEN q.timeclose > 0 THEN q.timeclose
+                            ELSE q.timeopen END AS sana,
+                       c.idnumber
+                  FROM {quiz_grades} g
+                  JOIN {quiz} q ON q.id = g.quiz
+                  JOIN {course_modules} cm ON cm.instance = q.id AND cm.module = :m
+                  JOIN {course} c ON c.id = cm.course
+                 WHERE g.userid = :u AND g.grade IS NOT NULL
+                   AND " . $DB->sql_like('c.idnumber', ':p'),
+                ['m' => $quizmod, 'u' => $studentid, 'p' => $naqsh]);
+        }
+        $assignmod = $DB->get_field('modules', 'id', ['name' => 'assign']);
+        if ($assignmod) {
+            $modrows += $DB->get_records_sql("
+                SELECT cm.id AS cmid, 'assign' AS moduli, a.name, a.grade AS max,
+                       MAX(g.grade) AS ball, a.duedate AS sana, c.idnumber
+                  FROM {assign_grades} g
+                  JOIN {assign} a ON a.id = g.assignment
+                  JOIN {course_modules} cm ON cm.instance = a.id AND cm.module = :m
+                  JOIN {course} c ON c.id = cm.course
+                 WHERE g.userid = :u AND g.grade >= 0
+                   AND " . $DB->sql_like('c.idnumber', ':p') . "
+              GROUP BY cm.id, a.name, a.grade, a.duedate, c.idnumber",
+                ['m' => $assignmod, 'u' => $studentid, 'p' => $naqsh]);
+        }
+
+        if ($modrows) {
+            // Nizomga ulanganlari — import qilingan bo'lsa dubl, tashlanadi.
+            list($in, $lp) = $DB->get_in_or_equal(array_keys($modrows), SQL_PARAMS_NAMED);
+            $linklar = $DB->get_records_select('local_targetzenit_imtihon',
+                "cmid $in", $lp, '', 'cmid, sittingid, moduli');
+            // Ingliz tili (IELTS pleyer) belgilash.
+            $enlar = $DB->get_records_select('local_targetzenit_enexam',
+                "cmid $in", $lp, '', 'cmid, id');
+
+            // Chorak filtri modul qatoriga SANA orqali qo'llanadi (modulda
+            // termname yo'q) — chorak oralig'i kalendardan.
+            $t1 = $t2 = null;
+            if (!empty($f['chorak'])) {
+                foreach (timetable::terms($yil) as $tr) {
+                    if ((string) $tr->name === (string) $f['chorak']) {
+                        $t1 = (int) strtotime((string) $tr->startdate);
+                        $t2 = (int) strtotime((string) $tr->enddate) + 86399;
+                    }
+                }
+            }
+            $d1 = !empty($f['dan']) ? (int) strtotime($f['dan']) : null;
+            $d2 = !empty($f['gacha']) ? (int) strtotime($f['gacha']) + 86399 : null;
+
+            foreach ($modrows as $m) {
+                $link = $linklar[(int) $m->cmid] ?? null;
+                if ($link && isset($sittinglar[(int) $link->sittingid])) {
+                    continue;   // nizom qatori allaqachon bor
+                }
+                $sana = (int) $m->sana;
+                if (($t1 !== null && ($sana < $t1 || $sana > $t2))
+                        || ($d1 !== null && $sana < $d1)
+                        || ($d2 !== null && $sana > $d2)) {
+                    continue;
+                }
+                $q = explode('::', (string) $m->idnumber);
+                $out[] = (object) [
+                    'sana' => $sana,
+                    'fankey' => trim($q[2] ?? ''),
+                    'nom' => (string) $m->name,
+                    'turi' => '',
+                    'chorak' => '',
+                    'shakl' => isset($enlar[(int) $m->cmid]) ? 'en'
+                        : ($m->moduli === 'quiz' ? 'test' : 'yozma'),
+                    'ball' => round((float) $m->ball, 2),
+                    'max' => (float) $m->max,
+                    'holat' => 'ishladi',
+                    'cmid' => (int) $m->cmid,
+                ];
+            }
+        }
+
+        // Foiz va 5 ballik baho (nizom shkala jadvalidan — exam::baho).
+        foreach ($out as $r) {
+            $r->foiz = ($r->ball !== null && $r->max > 0)
+                ? round($r->ball / $r->max * 100, 1) : null;
+            $r->baho5 = $r->foiz !== null ? exam::baho((int) round($r->foiz)) : null;
+        }
+        usort($out, fn($a, $b) => $b->sana <=> $a->sana);
+        return $out;
     }
 }

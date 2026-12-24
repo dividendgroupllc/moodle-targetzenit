@@ -23,13 +23,15 @@ $coursectx = context_course::instance($course->id);
 require_capability('local/targetzenit:teach', $coursectx);
 
 $maxscore = max(1, (int) $exam->maxscore);
-// Boshqarish (tahrir/o'chirish) — admin/koordinator yoki yaratuvchi.
+// Boshqarish (tahrir) — admin/koordinator yoki yaratuvchi.
 $canmanage = imtihon::paper_boshqara($exam, (int) $USER->id);
+// O'chirish — FAQAT admin yoki yaratuvchi (koordinatorga yo'q, 2026-12-24).
+$canochir = imtihon::paper_ochira_oladi($exam, (int) $USER->id);
 
 $selfurl = new moodle_url('/local/targetzenit/imtihon_paper.php', ['sitting' => $sittingid]);
 
 // --------------------------------------------------- O'CHIRISH (POST)
-if ($canmanage && optional_param('ochir', 0, PARAM_INT) && confirm_sesskey()) {
+if ($canochir && optional_param('ochir', 0, PARAM_INT) && confirm_sesskey()) {
     imtihon::paper_ochir($sittingid, (int) $USER->id);
     redirect(new moodle_url('/local/targetzenit/imtihonlar.php'),
         get_string('im_p_deleted', 'local_targetzenit'), null,
@@ -119,15 +121,18 @@ if ($canmanage) {
     }
     $turopts = ['BSB' => 'BSB', 'CHSB' => 'CHSB', 'LI' => 'LI'];
 
-    // O'chirish tugmasi.
-    $del = html_writer::start_tag('form', ['method' => 'post', 'action' => $selfurl->out(false),
-        'style' => 'display:inline',
-        'onsubmit' => 'return confirm(' . json_encode($t('im_p_confirm_del')) . ')']);
-    $del .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-    $del .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'ochir', 'value' => 1]);
-    $del .= html_writer::tag('button', '🗑 ' . $t('im_p_delete'),
-        ['type' => 'submit', 'class' => 'btn btn-sm btn-outline-danger']);
-    $del .= html_writer::end_tag('form');
+    // O'chirish tugmasi — faqat admin yoki yaratuvchi (koordinatorga chiqmaydi).
+    $del = '';
+    if ($canochir) {
+        $del = html_writer::start_tag('form', ['method' => 'post', 'action' => $selfurl->out(false),
+            'style' => 'display:inline',
+            'onsubmit' => 'return confirm(' . json_encode($t('im_p_confirm_del')) . ')']);
+        $del .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+        $del .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'ochir', 'value' => 1]);
+        $del .= html_writer::tag('button', '🗑 ' . $t('im_p_delete'),
+            ['type' => 'submit', 'class' => 'btn btn-sm btn-outline-danger']);
+        $del .= html_writer::end_tag('form');
+    }
 
     // Tahrirlash formasi (yopiq details).
     $ef = html_writer::start_tag('form', ['method' => 'post', 'action' => $selfurl->out(false),

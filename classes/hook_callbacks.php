@@ -47,6 +47,13 @@ class hook_callbacks {
             // «Tutor» tabi bor).
             if (\local_targetzenit\tutorpanel::sof_tutormi((int) $USER->id)) {
                 $manzil = new \moodle_url('/local/targetzenit/tutor.php');
+            } else if (!is_siteadmin()
+                    && has_capability('local/targetzenit:manageexams', $ctx)) {
+                // O'QUV KOORDINATORI (imtihonlarga mas'ul) — teacher::has_any
+                // dan OLDIN (2026-12-24): koordinator jadvalda dars o'tsa ham
+                // uning ish joyi o'qituvchi portali EMAS, imtihon ish joyi.
+                // is_siteadmin istisnosi: admin har capability'dan o'tadi.
+                $manzil = new \moodle_url('/local/targetzenit/imtihonlar.php');
             } else if (teacher::has_any((int) $USER->id)) {
                 $manzil = new \moodle_url('/local/targetzenit/bosh.php');
             } else if (\local_targetzenit\output\maket::oquvchimi()

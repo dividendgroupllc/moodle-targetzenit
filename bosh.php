@@ -25,6 +25,12 @@ if (\local_targetzenit\tutorpanel::sof_tutormi((int) $USER->id)) {
     redirect(new moodle_url('/local/targetzenit/tutor.php'));
 }
 
+// O'QUV KOORDINATORI (imtihonlarga mas'ul) — o'qituvchi ish stoli unga
+// chizilmaydi (dars o'tsa ham): yagona ish joyi — imtihonlar (2026-12-24).
+if (!is_siteadmin() && has_capability('local/targetzenit:manageexams', $context)) {
+    redirect(new moodle_url('/local/targetzenit/imtihonlar.php'));
+}
+
 if (!teacher::has_any((int) $USER->id)) {
     // Dars o'tmaydiganga bu portal emas — Moodle dashboard'iga
     // (/my dagi hook roliga qarab o'zi taqsimlaydi).

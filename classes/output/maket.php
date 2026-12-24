@@ -124,6 +124,31 @@ class maket {
         // esa dars o'tmagani uchun /my ga haydardi. Endi ikkala qobiq ham
         // BIR XIL menyuni beradi (shell::rahbar_lite_menu bilan sinxron).
         $sys = \context_system::instance();
+
+        // O'QUV KOORDINATORI (`tzkoordinator`, manageexams) — IMTIHONGA MAS'UL
+        // ISH JOYI (foydalanuvchi qarori, 2026-12-24): koordinator dars o'tsa
+        // ham unga O'QITUVCHI menyusi (jurnal, darslarim, s360, detention)
+        // chizilmaydi — faqat imtihon ish joyi: butun maktab imtihonlari,
+        // summativ baholash paneli, jadval va aloqa. is_siteadmin istisnosi:
+        // admin har capability'dan o'tadi, lekin uning joyi Edulytics.
+        if (!is_siteadmin() && has_capability('local/targetzenit:manageexams', $sys)) {
+            $r = fn(string $fayl) => '/local/targetzenit/' . $fayl;
+            try {
+                $ishson = \local_targetzenit\ish::badge((int) $USER->id);
+            } catch (\Throwable $e) {
+                $ishson = 0;
+            }
+            return [
+                'imtihon' => ['im_nav', $r('imtihonlar.php')],
+                'imtoquvchi' => ['im_oq_nav', $r('imtihon_oquvchi.php')],
+                'baholash' => ['bh_nav', $r('baholash.php')],
+                'jadval' => ['timetable', $r('index.php')],
+                'elon' => ['elon_nav', $r('elon.php')],
+                'muloqot' => ['chat_nav', $r('muloqot.php')],
+                'ishlarim' => ['ii_nav', $r('ishlarim.php'), $ishson],
+            ];
+        }
+
         if (!has_capability('local/targetzenit:viewteachers', $sys)
                 && !\local_targetzenit\teacher::has_any((int) $USER->id)
                 && \local_targetzenit\ish::hammasi_mumkin((int) $USER->id)) {
@@ -246,8 +271,11 @@ class maket {
                 || \local_targetzenit\ota::otami()) {
             return true;
         }
+        // KOORDINATOR (manageexams) ENDI PORTALDA (2026-12-24): uning ish joyi
+        // yagona maket qobig'i (imtihon tablari) — baholash.php ham shu qobiqda
+        // ochiladi, Edulytics'ga sakramaydi. Direktor/zavuch (viewteachers) va
+        // sayt ma'muri avvalgidek Edulytics'da.
         return !has_capability('local/targetzenit:viewteachers', $ctx)
-            && !has_capability('local/targetzenit:manageexams', $ctx)
             && !has_capability('moodle/site:config', $ctx);
     }
 
@@ -307,6 +335,7 @@ class maket {
             ['bugun', 'jadval', 'baho', 'vaz'],              // o'quvchi
             ['bosh', 'jadval', 'darslarim', 'jurnal'],       // o'qituvchi
             ['bugun', 'oquvchilar', 'suhbatlar', 'caselar'], // psixolog
+            ['imtihon', 'baholash', 'jadval', 'muloqot'],    // koordinator
             // Direktor/zavuch: pastki navda ALOQA ustuvor (2026-12-11:
             // "elonlar/chat ko'rinmayapti") — turniket «Yana» varag'ida.
             ['darslar', 'murojaat', 'muloqot', 'elon'],      // direktor/zavuch
@@ -344,6 +373,7 @@ class maket {
             'ishlarim' => $check, 'majburiyat' => $clip,
             'xavotirlar' => '<path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/>',
             'imt' => $clip, 'imtihon' => $clip,
+            'imtoquvchi' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/>',
             'olimp' => '<circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-2.5L17 21l-1.5-8"/>',
             'elon' => '<path d="M3 9v6h3l8 4V5L6 9H3z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
             'muloqot' => $chat, 'suhbatlar' => $chat,
@@ -514,6 +544,10 @@ class maket {
             $bosh = new moodle_url('/local/targetzenit/oquvchi_portal.php', ['view' => 'bugun']);
         } else if (has_capability('local/targetzenit:psixolog', \context_system::instance())) {
             $bosh = new moodle_url('/local/targetzenit/psixolog.php', ['view' => 'bugun']);
+        } else if (!is_siteadmin() && has_capability('local/targetzenit:manageexams',
+                \context_system::instance())) {
+            // Koordinatorning bosh sahifasi — imtihonlar ro'yxati (tablar() bilan sinxron).
+            $bosh = new moodle_url('/local/targetzenit/imtihonlar.php');
         } else {
             $bosh = new moodle_url('/local/targetzenit/bosh.php');
         }
@@ -613,6 +647,10 @@ class maket {
         }
         if (has_capability('local/targetzenit:viewteachers', $ctx)) {
             return new moodle_url('/local/targetzenit/direktor.php', ['view' => 'darslar']);
+        }
+        if (!is_siteadmin() && has_capability('local/targetzenit:manageexams', $ctx)) {
+            // Koordinator (imtihonlarga mas'ul) — bosh sahifasi imtihonlar ro'yxati.
+            return new moodle_url('/local/targetzenit/imtihonlar.php');
         }
         return new moodle_url('/local/targetzenit/bosh.php');
     }
