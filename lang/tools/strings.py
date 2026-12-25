@@ -1825,6 +1825,29 @@ S = {
         "O'qituvchilardan hali sharh yo'q",
         "Отзывов от учителей пока нет",
     ),
+    # Chorak filtri (2026-12-25): sharh har chorakda bittadan yoziladi,
+    # ro'yxat tanlangan chorak bo'yicha filtrlanadi.
+    "sh_eski_link": (
+        "Show reviews from other terms ({$a})",
+        "Boshqa choraklardagi sharhlarni ko'rish ({$a})",
+        "Показать отзывы других четвертей ({$a})",
+    ),
+    "sh_jami_sub": (
+        "all time: {$a}",
+        "hamma vaqt: {$a}",
+        "за всё время: {$a}",
+    ),
+    "sh_tanla": (
+        "Reviews: {$a} — choose…",
+        "Sharhlar: {$a} — tanlash…",
+        "Отзывы: {$a} — выбрать…",
+    ),
+    # Chorak nomlari — DB'da «... (1-chorak)» bo'lib keladi, ko'rinishda esa
+    # foydalanuvchining tilida (timetable::term_label()).
+    "chorak_1": ("Term 1", "1-chorak", "1-я четверть"),
+    "chorak_2": ("Term 2", "2-chorak", "2-я четверть"),
+    "chorak_3": ("Term 3", "3-chorak", "3-я четверть"),
+    "chorak_4": ("Term 4", "4-chorak", "4-я четверть"),
     "sh_nocourses": (
         "You have no courses where you can write reviews. Reviews are written "
         "in a course you teach — check that you are enrolled as a teacher.",
@@ -3578,6 +3601,8 @@ S = {
     'res_titleph': ('Title (optional)', 'Nomi (ixtiyoriy)', 'Название (необязательно)'),
     'res_urlph': ('https://... (YouTube, interactive guide)', "https://... (YouTube, interaktiv qo'llanma)", 'https://... (YouTube, интерактивное пособие)'),
     's360_title': ('Student card', "O'quvchi kartasi", 'Карточка ученика'),
+    's360_tab_card': ('Student card', "O'quvchi kartasi", 'Карточка ученика'),
+    's360_tab_class': ('Class reviews', 'Sinf sharhlari', 'Отзывы всему классу'),
     's360_strong': ('Strong:', 'Kuchli:', 'Сильные:'),
     's360_weak': ('Needs attention:', "E'tibor talab:", 'Требуют внимания:'),
     's360_subjects': ('All subjects', 'Barcha fanlar', 'Все предметы'),
@@ -5797,4 +5822,183 @@ S = {
     ),
 
     "tn_oquvchi_yoq": ("No students in this class", "Bu sinfda o'quvchi yo'q", "\u0412 \u044d\u0442\u043e\u043c \u043a\u043b\u0430\u0441\u0441\u0435 \u043d\u0435\u0442 \u0443\u0447\u0435\u043d\u0438\u043a\u043e\u0432"),
+
+    # KOORDINATOR/IMTIHON satrlari (2026-12-24 commitlarida lang fayllarga
+    # QO'LDA qo'shilgan ekan — 2026-12-25 da manbaga ko'chirildi, aks holda
+    # gen.py ularni o'chirib yuborardi):
+    "im_excelhint": (
+        "Download as Excel: the exam list (creator, type, date, status) plus every student's score on a second sheet",
+        "Excel'ga yuklash: imtihonlar ro'yxati (yaratuvchi, turi, sana, holat) + 2-varaqda har bir o'quvchining bali",
+        "Скачать в Excel: список экзаменов (автор, тип, дата, статус) + балл каждого ученика на втором листе",
+    ),
+    "im_f_allfans": (
+        "All subjects",
+        "Barcha fanlar",
+        "Все предметы",
+    ),
+    "im_f_allgroups": (
+        "All groups",
+        "Barcha guruhlar",
+        "Все группы",
+    ),
+    "im_f_allteachers": (
+        "All teachers",
+        "Barcha o'qituvchilar",
+        "Все учителя",
+    ),
+    "im_f_dan": (
+        "From date",
+        "Sanadan",
+        "С даты",
+    ),
+    "im_f_gacha": (
+        "To date",
+        "Sanagacha",
+        "По дату",
+    ),
+    "im_f_reset": (
+        "Reset",
+        "Tozalash",
+        "Сбросить",
+    ),
+    "im_f_search": (
+        "Search: exam, group, subject, teacher...",
+        "Qidirish: imtihon, guruh, fan, o'qituvchi...",
+        "Поиск: экзамен, группа, предмет, учитель...",
+    ),
+    "im_f_show": (
+        "Show",
+        "Ko'rsatish",
+        "Показать",
+    ),
+    "im_koord_sub": (
+        "All school exams — tests, written work, paper and English exams in one list",
+        "Butun maktab imtihonlari — test, yozma ish, qog'oz va ingliz tili imtihonlari bitta ro'yxatda",
+        "Все экзамены школы — тесты, письменные работы, бумажные и английские экзамены в одном списке",
+    ),
+    "im_oq_baho5": (
+        "Grade (5)",
+        "Baho (5)",
+        "Оценка (5)",
+    ),
+    "im_oq_boshla": (
+        "Pick a group, then a student — their exam results will appear here.",
+        "Avval guruhni, keyin o'quvchini tanlang — imtihon natijalari shu yerda chiqadi.",
+        "Сначала выберите группу, затем ученика — результаты экзаменов появятся здесь.",
+    ),
+    "im_oq_chorak": (
+        "Term",
+        "Chorak",
+        "Четверть",
+    ),
+    "im_oq_chorak_all": (
+        "All terms",
+        "Barcha choraklar",
+        "Все четверти",
+    ),
+    "im_oq_empty": (
+        "No exam results for the chosen filters.",
+        "Tanlangan filtr bo'yicha imtihon natijasi yo'q.",
+        "По выбранным фильтрам результатов нет.",
+    ),
+    "im_oq_guruhtanla": (
+        "— select a group —",
+        "— guruhni tanlang —",
+        "— выберите группу —",
+    ),
+    "im_oq_nav": (
+        "Student results",
+        "O'quvchi natijalari",
+        "Результаты ученика",
+    ),
+    "im_oq_soni": (
+        "{$a} exam(s)",
+        "{$a} ta imtihon",
+        "экзаменов: {$a}",
+    ),
+    "im_oq_sub": (
+        "Pick a group, then a student — all their exam scores across every subject in one table",
+        "Guruhni, keyin o'quvchini tanlang — uning barcha fanlardan olgan imtihon ballari bitta jadvalda",
+        "Выберите группу, затем ученика — все его экзаменационные баллы по всем предметам в одной таблице",
+    ),
+    "im_oq_tanla": (
+        "— select a student —",
+        "— o'quvchini tanlang —",
+        "— выберите ученика —",
+    ),
+    "im_shakl_en": (
+        "English (IELTS player)",
+        "Ingliz tili (IELTS pleyer)",
+        "Английский (IELTS-плеер)",
+    ),
+    "im_shakl_qogoz": (
+        "On paper",
+        "Qog'ozda",
+        "На бумаге",
+    ),
+    "im_shakl_test": (
+        "On computer (test)",
+        "Kompyuterda (test)",
+        "На компьютере (тест)",
+    ),
+    "im_shakl_yoz": (
+        "Written work",
+        "Yozma ish",
+        "Письменная работа",
+    ),
+    "im_xls_baholangan": (
+        "Graded",
+        "Baholangan",
+        "Оценено",
+    ),
+    "im_xls_fan": (
+        "Subject",
+        "Fan",
+        "Предмет",
+    ),
+    "im_xls_jami": (
+        "Total",
+        "Jami",
+        "Всего",
+    ),
+    "im_xls_nizom": (
+        "Regulation",
+        "Nizom",
+        "Норматив",
+    ),
+    "im_xls_results": (
+        "Results",
+        "Natijalar",
+        "Результаты",
+    ),
+    "im_xls_results_sub": (
+        "Every student's score by exam: computer tests (incl. English), written work and paper exams",
+        "Har bir o'quvchining bali imtihon kesimida: kompyuter testlari (ingliz tili ham), yozma ishlar va qog'oz imtihonlar",
+        "Балл каждого ученика по экзаменам: компьютерные тесты (включая английский), письменные работы и бумажные экзамены",
+    ),
+    "im_xls_scope": (
+        "All school exams: computer (test / English), written work and paper",
+        "Butun maktab imtihonlari: kompyuterda (test / ingliz tili), yozma ish va qog'ozda",
+        "Все экзамены школы: на компьютере (тест / английский), письменные и бумажные",
+    ),
+    "im_xls_shakl": (
+        "Format",
+        "Shakl",
+        "Формат",
+    ),
+    "im_xls_topshirgan": (
+        "Submitted",
+        "Topshirgan",
+        "Сдали",
+    ),
+    "rol_koordinator": (
+        "Exam coordinator",
+        "Imtihonlarga mas'ul",
+        "Ответственный за экзамены",
+    ),
+    "rol_oqituvchi": (
+        "Teacher",
+        "O'qituvchi",
+        "Учитель",
+    ),
 }

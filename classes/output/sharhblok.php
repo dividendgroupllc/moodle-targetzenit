@@ -56,6 +56,15 @@ class sharhblok {
             $meta = \html_writer::tag('span',
                 userdate($b->timecreated, '%d.%m.%Y %H:%M'), ['class' => 'tz-dir-sub']);
 
+            // Sharh QAYSI CHORAK uchun — yozilgan sanasidan muhimroq belgi
+            // (1-chorak xarakteristikasi 2-chorakda yozilgan bo'lishi mumkin).
+            // Nomi foydalanuvchi tilida (en/uz/ru).
+            if (!empty($b->chorak)) {
+                $meta = \html_writer::tag('span',
+                    s(\local_targetzenit\timetable::term_label((string) $b->chorak)),
+                    ['class' => 'tz-dir-chip']) . ' ' . $meta;
+            }
+
             if ($kimyozdi) {
                 $meta = \html_writer::tag('b',
                     s(dashboard::ism($b->afirstname ?? '', $b->alastname ?? ''))) . ' · ' . $meta;
@@ -269,7 +278,12 @@ class sharhblok {
         $matn = \core_text::substr(trim($xom), 0, sharh::QISQA);
 
         $h .= \html_writer::div(
-            \html_writer::tag('b',
+            (!empty($son->chorak)
+                ? \html_writer::tag('span',
+                    s(\local_targetzenit\timetable::term_label((string) $son->chorak)),
+                    ['class' => 'tz-dir-chip']) . ' '
+                : '')
+            . \html_writer::tag('b',
                 s(dashboard::ism($son->afirstname ?? '', $son->alastname ?? '')))
             . ' · ' . userdate($son->timecreated, '%d.%m.%Y')
             . ($son->visibility === 'maxfiy'
@@ -312,6 +326,14 @@ class sharhblok {
         $batch = optional_param('shbatch', '', PARAM_ALPHANUM);
         $vis = $maxfiy ? 'maxfiy' : 'ochiq';
 
+        // Sharh QAYSI CHORAK uchun — sahifadagi chorak tanlovidan keladi
+        // (yashirin `shchorak` maydoni). Qiymat qat'iy shaklda bo'lishi
+        // shart; tahrirda (`shbatch` bor) chorak O'ZGARMAYDI.
+        $chorak = optional_param('shchorak', '', PARAM_TEXT);
+        if (!preg_match('/^\d{1,2}-chorak$/', $chorak)) {
+            $chorak = '';
+        }
+
         // Ruxsat, «shu kursning o'quvchisimi» va «beshtasi to'ldirilganmi»
         // tekshiruvlari `sharh::add_batch()` / `update_batch()` ICHIDA —
         // bitta joyda, chunki yozish yo'li bitta bo'lishi kerak (veb forma
@@ -323,7 +345,7 @@ class sharhblok {
             return max(1, (int) $n['ozgardi'] + (int) $n['qoshildi']);
         }
 
-        $n = sharh::add_batch($courseid, $studentid, $matnlar, $vis);
+        $n = sharh::add_batch($courseid, $studentid, $matnlar, $vis, $chorak);
         return (int) $n['yozildi'];
     }
 }

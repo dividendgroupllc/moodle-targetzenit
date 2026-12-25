@@ -597,6 +597,7 @@
         <FIELD NAME="authorid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Kim yozdi"/>
         <FIELD NAME="kategoriya" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="umumiy" SEQUENCE="false" COMMENT="akademik|faollik|ijtimoiy|masuliyat|tanqidiy — 5 kategoriya; umumiy = 2026-11-10 dan oldingi erkin sharhlar"/>
         <FIELD NAME="batch" TYPE="char" LENGTH="32" NOTNULL="false" SEQUENCE="false" COMMENT="bitta saqlash = bitta to'plam (5 kategoriya shu kalitni bo'lishadi); NULL = eski erkin sharh"/>
+        <FIELD NAME="chorak" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Sharh QAYSI CHORAK uchun: '1-chorak'..'4-chorak'. Sanadan taxmin qilinmaydi: 1-chorak xarakteristikasi odatda 2-chorak boshlangach yoziladi."/>
         <FIELD NAME="visibility" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="ochiq" SEQUENCE="false" COMMENT="ochiq = o'quvchi ko'radi va bildirishnoma oladi | maxfiy = faqat xodim"/>
         <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="new" SEQUENCE="false" COMMENT="new|seen — o'quvchi o'qidimi"/>
         <FIELD NAME="seenat" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>

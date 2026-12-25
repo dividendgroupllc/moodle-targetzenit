@@ -202,7 +202,8 @@ if ($shkurs) {
         html_writer::tag('span', get_string('s360_tab_card', 'local_targetzenit'),
             ['class' => 'tz-seg-b tz-on'])
         . html_writer::link(
-            new moodle_url('/local/targetzenit/sharh.php', ['cid' => $shkurs]),
+            new moodle_url('/local/targetzenit/sharh.php',
+                ['cid' => $shkurs, 'term' => $termidx]),
             get_string('s360_tab_class', 'local_targetzenit'),
             ['class' => 'tz-seg-b']),
         'tz-seg me-2');
@@ -256,7 +257,8 @@ if (count($terms) > 1) {
     echo html_writer::start_tag('select', ['name' => 'term',
         'class' => 'tz-kurs-sel', 'onchange' => 'this.form.submit()']);
     foreach ($terms as $i => $t) {
-        echo html_writer::tag('option', format_string((string) $t->name),
+        // Chorak nomi foydalanuvchi tilida (en/uz/ru) — `chorak_<n>` satri.
+        echo html_writer::tag('option', timetable::term_label((string) $t->name),
             ['value' => $i] + ($i === $termidx ? ['selected' => 'selected'] : []));
     }
     echo html_writer::end_tag('select');
@@ -269,7 +271,7 @@ echo html_writer::start_div('tz-s360-grid');
 // ============================================= BARCHA FANLAR
 echo html_writer::start_div('tzp-card');
 echo html_writer::tag('h5', get_string('s360_subjects', 'local_targetzenit')
-    . ($term ? ' · ' . format_string((string) $term->name) : ''));
+    . ($term ? ' · ' . timetable::term_label((string) $term->name) : ''));
 if (!$fanlar) {
     echo html_writer::div(get_string('s360_nodata', 'local_targetzenit'), 'text-muted');
 } else {
@@ -455,7 +457,7 @@ $shtugma = '';
 if ($shkurs) {
     $shtugma = ' ' . html_writer::link(
         new moodle_url('/local/targetzenit/sharh.php',
-            ['cid' => $shkurs, 'open' => $userid]),
+            ['cid' => $shkurs, 'open' => $userid, 'term' => $termidx]),
         '✍ ' . get_string('sh_write', 'local_targetzenit'),
         ['class' => 'tz-dir-chip']);
 }
@@ -478,7 +480,11 @@ if (!$shbor) {
         }
         $muallif = trim((string) ($sh->afirstname ?? '') . ' ' . (string) ($sh->alastname ?? ''));
         echo html_writer::div(
-            ($sh->kategoriya
+            (!empty($sh->chorak)
+                ? html_writer::tag('span',
+                    s(timetable::term_label((string) $sh->chorak)),
+                    ['class' => 'tz-dir-chip']) . ' ' : '')
+            . ($sh->kategoriya
                 ? html_writer::tag('b', $katmatn((string) $sh->kategoriya) . ': ') : '')
             . s((string) $matn)
             . html_writer::tag('small',

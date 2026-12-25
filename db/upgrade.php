@@ -2092,6 +2092,29 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121710, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026122510) {
+
+        // ================= SHARH CHORAKKA BOG'LANADI (talab 2026-12-25)
+        // Sharh har chorakda bittadan yoziladi va «1-chorakniki /
+        // 2-chorakniki» deb filtrlash kerak. Chorakni SANADAN taxmin qilish
+        // XATO: 1-chorak xarakteristikasi odatda 2-chorak boshlangandan
+        // KEYIN yoziladi (bazadagi 2026-11-11 yozuvlari — 2-chorak
+        // 2026-11-10 da boshlangan edi). Shuning uchun to'plam yozilayotgan
+        // paytda tanlangan chorak yorlig'i qatorlarga yoziladi.
+        $table = new xmldb_table('local_targetzenit_sharh');
+        $field = new xmldb_field('chorak', XMLDB_TYPE_CHAR, '20', null,
+            null, null, null, 'batch');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+
+            // Mavjud yozuvlarning HAMMASI birinchi raund (2026-11) — ular
+            // 1-chorak xarakteristikasi (foydalanuvchi tasdig'i 2026-12-25).
+            $DB->set_field('local_targetzenit_sharh', 'chorak', '1-chorak');
+        }
+
+        upgrade_plugin_savepoint(true, 2026122510, 'local', 'targetzenit');
+    }
+
     return true;
 }
 

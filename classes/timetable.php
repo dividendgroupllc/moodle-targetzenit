@@ -79,6 +79,39 @@ class timetable {
             ['academicyear' => $year, 'entrytype' => 'term'], 'startdate ASC');
     }
 
+    /**
+     * Chorak nomi FOYDALANUVCHI TILIDA.
+     *
+     * DB'da chorak «2026-2027 (1-chorak)» yoki «1-chorak» bo'lib turadi —
+     * sinxron shunday yozadi va kalit sifatida o'zgarmasligi kerak.
+     * Ko'rinishda esa raqami ajratib olinib `chorak_<n>` satri bilan
+     * uch tilda (en/uz/ru) chiqariladi; satri yo'q nom o'zgarishsiz
+     * qaytadi — `bh_holat_*` / `sh_kat_*` bilan bir naqsh.
+     */
+    public static function term_label(string $name): string {
+        $key = self::term_key($name);
+        if ($key !== '') {
+            $sm = get_string_manager();
+            $satr = 'chorak_' . (int) $key;   // '1-chorak' -> chorak_1
+            if ($sm->string_exists($satr, 'local_targetzenit')) {
+                return get_string($satr, 'local_targetzenit');
+            }
+        }
+        return $name;
+    }
+
+    /**
+     * Chorakning KANONIK KALITI: «2026-2027 (1-chorak)» -> «1-chorak».
+     *
+     * `_sharh.chorak` ustunida shu saqlanadi — yil kursning o'zida bor
+     * (idnumber `<yil>::<guruh>::<fan>`), kalitni qisqa tutish filtrlashni
+     * soddalashtiradi. Mos kelmasa bo'sh qaytadi.
+     */
+    public static function term_key(string $name): string {
+        return preg_match('/(\d+)\s*-\s*chorak/iu', $name, $m)
+            ? $m[1] . '-chorak' : '';
+    }
+
     /** ['YYYY-MM-DD' => 'Bayram nomi'] */
     public static function holidays(string $year): array {
         global $DB;

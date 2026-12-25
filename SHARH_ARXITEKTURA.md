@@ -269,3 +269,53 @@ matnni buzardi.
 Baholashda 72 soatlik oyna bor (e-kundalik qoidasi), sharhda esa nizom yo'q.
 Agar keyinchalik «ota-ona ko'rgandan keyin tahrirlanmasin» kerak bo'lsa,
 `timemodified` va `seenat` allaqachon bor — oyna qo'shish oson.
+
+---
+
+## 12. SHARH CHORAKKA BOG'LANADI (0.97.0, 2026-12-25)
+
+Foydalanuvchi talabi: *«chorak bo'yicha 1 ta revue yoziladi... avvalgi revue
+1-chorak uchun, hozir yoziladigani 2-chorak uchun — xuddi shunday filtr
+qilinadi»*.
+
+### Chorak SANADAN TAXMIN QILINMAYDI
+
+`_sharh.chorak` (CHAR 20, NULL) ustuni qo'shildi — qiymati kanonik kalit
+`1-chorak`..`4-chorak` (`timetable::term_key()`). Sanadan chiqarib bo'lmaydi:
+1-chorak xarakteristikasi odatda **2-chorak boshlangandan keyin** yoziladi —
+bazadagi birinchi raund 2026-11-11 da yozilgan, 2-chorak esa 2026-11-10 da
+boshlangan edi. Sana bo'yicha bucketlash ularni 2-chorakka solib yuborardi.
+
+- **Yozish:** `sharh.php` dagi chorak tanlovidan `shchorak` yashirin maydoni
+  formaga kiradi → `add_batch(..., $chorak)` qatorlarga yozadi. O'qituvchi
+  2-chorak ko'rinishida turib yozsa — 2-chorakniki; 1-chorakka qaytib o'tgan
+  chorakning qoldig'ini ham yoza oladi.
+- **Tahrir chorakni O'ZGARTIRMAYDI** (`update_batch` tegmaydi).
+- **Migratsiya `2026122510`:** mavjud yozuvlarning hammasi (2026-11 raundi)
+  `1-chorak` qilib backfill qilindi — foydalanuvchi tasdig'i bilan.
+
+### Filtr va ko'rinish
+
+- `sharh.php` da chorak tanlagichi (standart — **boshlangan oxirgi chorak**,
+  ta'tilda ham), `term` parametri `timetable::terms()` indeksi —
+  `oquvchi360.php` dagi bilan bir xil, karta ↔ sahifa o'tishida saqlanadi.
+- `sharh::latest($courseid, $maxfiyham, $chorak)`: `oxirgi`/`soni` tanlangan
+  chorak bo'yicha, `jami`/`tplar` (Reviews ustunidagi tanlagich) hamma
+  choraklar bo'yicha. Boshqa chorakniki ochilgan qatorda «boshqa
+  choraklardagi sharhlarni ko'rish (N)» havolasi (`all=1`) yoki tanlagich
+  (`tp=`) orqali ochiladi.
+- To'plam meta'sida chorak **chipi** chiqadi (thread/compactcell/oquvchi360).
+
+### Chorak nomlari UCH TILDA
+
+DB'da kalit o'zbekcha qoladi (`1-chorak`), ko'rinishda
+`timetable::term_label()` → `chorak_<n>` satri: en «Term 1», uz «1-chorak»,
+ru «1-я четверть» — `bh_holat_*` / `sh_kat_*` naqshi.
+
+### SABOQ: lang fayllar QO'LDA TAHRIRLANMAYDI
+
+`lang/{en,uz,ru}` fayllari `lang/tools/strings.py` dan generatsiya qilinadi.
+2026-12-24/25 commitlarida satrlar lang fayllarga qo'lda qo'shilgan ekan —
+`gen.py` keyingi ishga tushishda ularni O'CHIRIB yuborardi. Hammasi (im_*,
+rol_*, sh_*, s360_tab_*) manbaga ko'chirildi. Yangi satr FAQAT `strings.py`
+ga yoziladi, keyin `python3 lang/tools/gen.py`.

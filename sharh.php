@@ -30,25 +30,16 @@ $open = optional_param('open', 0, PARAM_INT);
 $ochir = optional_param('ochir', 0, PARAM_INT);
 $edit = optional_param('edit', '', PARAM_ALPHANUM);
 
-// SANA ORALIG'I (foydalanuvchi talabi, 2026-12-25): sharhlar oyma-oy yoziladi,
-// ro'yxat «shu oraliqda nima yozdim»ni ko'rsatadi. Standart — JORIY OY:
-// o'tgan oylardagi sharh ro'yxatda ko'rinmaydi, qator «bo'sh» turadi va
-// o'qituvchi yangi sharh yozadi; eskilari ochilgan qatordagi havola va
-// Reviews ustunidagi tanlagich orqali ochiladi. `f=1` — filtr forma
-// yuborilganining belgisi: ikkala sana ataylab bo'sh yuborilsa «hamma vaqt»
-// degani, standart joriy oyga qaytarilmaydi.
-$sana = fn($v) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $v) ? (string) $v : '';
-$dan = $sana(optional_param('dan', '', PARAM_RAW_TRIMMED));
-$gacha = $sana(optional_param('gacha', '', PARAM_RAW_TRIMMED));
-if (!optional_param('f', 0, PARAM_INT) && $dan === '' && $gacha === '') {
-    $dan = date('Y-m-01');
-    $gacha = date('Y-m-t');
-}
-$dants = $dan !== '' ? (int) strtotime($dan . ' 00:00:00') : 0;
-$gachats = $gacha !== '' ? (int) strtotime($gacha . ' 23:59:59') : 0;
+// CHORAK FILTRI (foydalanuvchi talabi, 2026-12-25): sharh SANA bo'yicha emas,
+// CHORAK bo'yicha yoziladi — har chorakka bittadan. Ro'yxat tanlangan
+// chorakni ko'rsatadi: 1-chorakda yozilgani 1-chorak ostida, hozir
+// yozilayotgani joriy chorak ostida. Standart — JORIY chorak. Qiymati
+// `timetable::terms()` ro'yxatidagi indeks (oquvchi360 dagi `term` bilan
+// bir xil — karta va bu sahifa orasida tanlov saqlanadi).
+$termidx = optional_param('term', -1, PARAM_INT);
 
 // Reviews ustunidagi tanlagichdan tanlangan TO'PLAM (`b<batch>` / `old<id>`)
-// va «eski sharhlarni ham ko'rish» rejimi.
+// va «boshqa choraklardagilarni ham ko'rish» rejimi.
 $tanltp = optional_param('tp', '', PARAM_ALPHANUMEXT);
 $hammasi = optional_param('all', 0, PARAM_INT);
 
@@ -61,6 +52,25 @@ shell::setup($PAGE, get_string('sh_nav', 'local_targetzenit'));
 
 $year = timetable::current_year();
 $kurslar = $year ? journal::my_courses((int) $USER->id, $year) : [];
+
+// Choraklar ro'yxati va standart tanlov — boshlangan OXIRGI chorak
+// (ta'tilda ham «joriy» deb o'sha olinadi).
+$terms = $year ? array_values(timetable::terms($year)) : [];
+if ($termidx < 0 || !isset($terms[$termidx])) {
+    $termidx = 0;
+    $bugun = date('Y-m-d');
+    foreach ($terms as $i => $t) {
+        if ($bugun >= $t->startdate) {
+            $termidx = $i;   // boshlangan OXIRGI chorak — ta'tilda ham joriy
+        }
+    }
+}
+// Tanlangan chorakning KANONIK KALITI ('1-chorak'...). Sharh qatorining
+// `chorak` ustuni shu kalit bilan solishtiriladi — sanadan taxmin
+// qilinmaydi: 1-chorak xarakteristikasi odatda 2-chorak boshlangach
+// yoziladi (bazadagi 2026-11-11 yozuvlari shunga misol).
+$tanlchorak = isset($terms[$termidx])
+    ? timetable::term_key((string) $terms[$termidx]->name) : '';
 
 // ARXIV KURSLAR — o'qituvchi SHARH YOZGAN, lekin endi jadvalida yo'q.
 //
@@ -103,9 +113,9 @@ if (!$courseid && $kurslar) {
     $courseid = (int) array_key_first($kurslar);
 }
 
-/** Joriy sahifaning havolasi — tanlovlar (kurs, qidiruv, sana) saqlanadi. */
-$url = function(array $p = []) use ($courseid, $qidiruv, $dan, $gacha) {
-    $asos = ['cid' => $courseid, 'f' => 1, 'dan' => $dan, 'gacha' => $gacha];
+/** Joriy sahifaning havolasi — tanlovlar (kurs, qidiruv, chorak) saqlanadi. */
+$url = function(array $p = []) use ($courseid, $qidiruv, $termidx) {
+    $asos = ['cid' => $courseid, 'term' => $termidx];
     if ($qidiruv !== '') {
         $asos['q'] = $qidiruv;
     }
@@ -129,9 +139,9 @@ if ($ochir && confirm_sesskey()) {
 
 if (sharhblok::handle()) {
     $p = ['open' => optional_param('shstudent', 0, PARAM_INT)];
-    // TAHRIR eski (oraliqdan tashqaridagi) to'plamda bo'lishi mumkin —
+    // TAHRIR eski (boshqa chorakdagi) to'plamda bo'lishi mumkin —
     // saqlangach o'qituvchi natijani KO'RISHI kerak, shuning uchun qaytishda
-    // sana filtri shu qator uchun ochib qo'yiladi.
+    // chorak filtri shu qator uchun ochib qo'yiladi.
     if (optional_param('shbatch', '', PARAM_ALPHANUM) !== '') {
         $p['all'] = 1;
     }
@@ -160,18 +170,18 @@ if ($courseid) {
         'class' => 'tz-sh-search']);
     $vositalar .= html_writer::empty_tag('input',
         ['type' => 'hidden', 'name' => 'cid', 'value' => $courseid]);
-    // `f=1` — «filtr yuborildi»: sanalar ataylab bo'sh qoldirilsa «hamma
-    // vaqt» bo'ladi, standart joriy oyga qaytarilmaydi.
-    $vositalar .= html_writer::empty_tag('input',
-        ['type' => 'hidden', 'name' => 'f', 'value' => 1]);
-    $vositalar .= html_writer::empty_tag('input', ['type' => 'date', 'name' => 'dan',
-        'value' => $dan, 'class' => 'form-control form-control-sm',
-        'title' => get_string('rec_from', 'local_targetzenit'),
-        'onchange' => 'this.form.submit()']);
-    $vositalar .= html_writer::empty_tag('input', ['type' => 'date', 'name' => 'gacha',
-        'value' => $gacha, 'class' => 'form-control form-control-sm',
-        'title' => get_string('rec_to', 'local_targetzenit'),
-        'onchange' => 'this.form.submit()']);
+    // CHORAK TANLAGICHI — sharh chorakka yoziladi, ro'yxat shu chorakni
+    // ko'rsatadi. Nomlar foydalanuvchi tilida (`timetable::term_label()`).
+    if ($terms) {
+        $vositalar .= html_writer::start_tag('select', ['name' => 'term',
+            'class' => 'tz-kurs-sel', 'onchange' => 'this.form.submit()']);
+        foreach ($terms as $i => $t) {
+            $vositalar .= html_writer::tag('option',
+                timetable::term_label((string) $t->name),
+                ['value' => $i] + ($i === $termidx ? ['selected' => 'selected'] : []));
+        }
+        $vositalar .= html_writer::end_tag('select');
+    }
     $vositalar .= html_writer::empty_tag('input', ['type' => 'search', 'name' => 'q',
         'value' => $qidiruv, 'class' => 'form-control form-control-sm',
         'placeholder' => get_string('sh_searchph', 'local_targetzenit')]);
@@ -180,7 +190,7 @@ if ($courseid) {
     if ($qidiruv !== '') {
         $vositalar .= html_writer::link(
             new moodle_url('/local/targetzenit/sharh.php',
-                ['cid' => $courseid, 'f' => 1, 'dan' => $dan, 'gacha' => $gacha]),
+                ['cid' => $courseid, 'term' => $termidx]),
             get_string('sh_clear', 'local_targetzenit'),
             ['class' => 'btn btn-sm btn-link']);
     }
@@ -282,7 +292,7 @@ if ($qidiruv !== '') {
 // Maxfiy qaydlarni ham MUALLIF ko'radi. Bu yerda hamma qator chiqariladi
 // (`$maxfiyham = true`), chunki sahifa o'qituvchining o'z kursi — begona
 // odam `teach` ruxsati bo'lmaganda bu yergacha kelmaydi.
-$oxirgilar = sharh::latest($courseid, true, $dants, $gachats);
+$oxirgilar = sharh::latest($courseid, true, $tanlchorak);
 
 $jami = count($oquvchilar);
 $yozilgan = 0;
@@ -363,7 +373,7 @@ foreach ($oquvchilar as $o) {
     //
     // Bir qatorli yozish maydoni OLIB TASHLANDI: sharh endi besh
     // kategoriyadan iborat va bitta `<input>` ga sig'maydi.
-    // Katak oraliqdagi OXIRGI to'plam xulosasini ko'rsatadi; ostidagi
+    // Katak tanlangan chorakdagi OXIRGI to'plam xulosasini ko'rsatadi; ostidagi
     // tanlagich esa o'quvchining HAMMA sharhidan (eski oylarnikidan ham)
     // birini tanlab ochish imkonini beradi (foydalanuvchi talabi, 2026-12-25).
     $tanlagich = '';
@@ -375,7 +385,9 @@ foreach ($oquvchilar as $o) {
             ['value' => '']);
         foreach ($oxirgi['tplar'] as $tpk => $tpr) {
             $tanlagich .= html_writer::tag('option',
-                userdate((int) $tpr->timecreated, '%d.%m.%Y') . ' — '
+                (!empty($tpr->chorak)
+                    ? timetable::term_label((string) $tpr->chorak) . ' · ' : '')
+                . userdate((int) $tpr->timecreated, '%d.%m.%Y') . ' — '
                 . \local_targetzenit\dashboard::ism(
                     $tpr->afirstname ?? '', $tpr->alastname ?? ''),
                 ['value' => $url(['open' => $sid, 'tp' => $tpk])->out(false)]
@@ -425,17 +437,15 @@ foreach ($oquvchilar as $o) {
     if ($ochiq) {
         $zanjir = sharh::for_student($courseid, $sid, true);
 
-        // SANA FILTRI zanjirda ham: oraliqdan tashqaridagi to'plam yashirin
+        // CHORAK FILTRI zanjirda ham: boshqa chorakdagi to'plam yashirin
         // turadi, pastdagi havola (`all=1`) hammasini ochadi. Tanlagichdan
         // tanlangan to'plam (`tp`) va tahrirlanayotgan to'plam esa HAR DOIM
         // ko'rinadi — odam o'zi so'ragan narsani ko'rmay qolmasligi kerak.
         $yashirindi = [];
-        if (!$hammasi) {
+        if (!$hammasi && $tanlchorak !== '') {
             foreach ($zanjir as $zi => $zr) {
                 $zk = sharh::tp_kalit($zr);
-                $ichida = !(($dants && (int) $zr->timecreated < $dants)
-                    || ($gachats && (int) $zr->timecreated > $gachats));
-                if ($ichida || $zk === $tanltp
+                if ((string) $zr->chorak === $tanlchorak || $zk === $tanltp
                         || ($edit !== '' && (string) $zr->batch === $edit)) {
                     continue;
                 }
@@ -496,7 +506,11 @@ foreach ($oquvchilar as $o) {
             echo sharhblok::form($courseid, $sid, $action, false,
                 ['open' => $sid], $tahrirlanadi, $edit, $tahrirmaxfiy);
         } else {
-            echo sharhblok::form($courseid, $sid, $action, false, ['open' => $sid]);
+            // Yangi sharh TANLANGAN CHORAK uchun yoziladi (`shchorak`) —
+            // o'qituvchi 1-chorak ko'rinishida turib o'tgan chorakning
+            // qoldig'ini ham yoza oladi.
+            echo sharhblok::form($courseid, $sid, $action, false,
+                ['open' => $sid, 'shchorak' => $tanlchorak]);
         }
         echo html_writer::end_div();
         echo html_writer::end_tag('td');

@@ -105,7 +105,8 @@ class sharh {
     public static function add(int $courseid, int $studentid, string $body,
                                 string $visibility = 'ochiq',
                                 string $kategoriya = self::ESKI_KAT,
-                                ?string $batch = null): int {
+                                ?string $batch = null,
+                                string $chorak = ''): int {
         global $DB, $USER;
 
         $body = trim($body);
@@ -151,6 +152,9 @@ class sharh {
             'authorid' => (int) $USER->id,
             'kategoriya' => $kategoriya,
             'batch' => $batch,
+            // Sharh QAYSI CHORAK uchun — yozilgan sanasi emas (1-chorak
+            // xarakteristikasi odatda 2-chorak boshlangach yoziladi).
+            'chorak' => $chorak !== '' ? $chorak : null,
             'visibility' => $visibility,
             'status' => 'new',
             'seenat' => 0,
@@ -176,7 +180,8 @@ class sharh {
      */
     public static function add_batch(int $courseid, int $studentid,
                                       array $matnlar,
-                                      string $visibility = 'ochiq'): array {
+                                      string $visibility = 'ochiq',
+                                      string $chorak = ''): array {
         $toza = [];
         foreach (self::KATEGORIYALAR as $kat) {
             $toza[$kat] = trim((string) ($matnlar[$kat] ?? ''));
@@ -208,7 +213,8 @@ class sharh {
 
         $yozildi = 0;
         foreach ($toza as $kat => $matn) {
-            if (self::add($courseid, $studentid, $matn, $visibility, $kat, $batch)) {
+            if (self::add($courseid, $studentid, $matn, $visibility, $kat,
+                    $batch, $chorak)) {
                 $yozildi++;
             }
         }
@@ -634,7 +640,7 @@ class sharh {
      */
     protected static function select(): string {
         return "SELECT s.id, s.commentid, s.courseid, s.studentid, s.authorid,
-                       s.kategoriya, s.batch,
+                       s.kategoriya, s.batch, s.chorak,
                        s.visibility, s.status, s.seenat, s.timecreated,
                        s.timemodified,
                        c.content, c.format,
@@ -688,20 +694,20 @@ class sharh {
      * bir nechta sharh. Bu SQL oyna funksiyasidan sodda va ikki bazada
      * (MySQL/Postgres) bir xil ishlaydi — `feedback::latest()` bilan bir naqsh.
      *
-     * SANA ORALIG'I (`$dan`/`$gacha`, timestamp, 0 = chegarasiz) `oxirgi` va
-     * `soni` ga ta'sir qiladi; `jami` va `tplar` esa HAMMA VAQT bo'yicha —
-     * ro'yxatdagi tanlagich oraliqdan tashqaridagi (eski) sharhlarni ham
+     * CHORAK FILTRI (`$chorak`, masalan '2-chorak'; '' = hammasi) `oxirgi`
+     * va `soni` ga ta'sir qiladi; `jami` va `tplar` esa HAMMA choraklar
+     * bo'yicha — ro'yxatdagi tanlagich boshqa chorakdagi sharhlarni ham
      * ko'rsata olishi kerak.
      *
      * @return array [studentid => [
-     *     'oxirgi' => record|null  oraliqdagi oxirgi to'plam qatori,
-     *     'soni'   => int          oraliqdagi TO'PLAMLAR soni,
-     *     'jami'   => int          hamma vaqtdagi to'plamlar soni,
+     *     'oxirgi' => record|null  tanlangan chorakdagi oxirgi to'plam qatori,
+     *     'soni'   => int          tanlangan chorakdagi TO'PLAMLAR soni,
+     *     'jami'   => int          hamma to'plamlar soni,
      *     'tplar'  => array        [tpkalit => bosh qator], YANGIDAN ESKIGA,
      * ]]
      */
     public static function latest(int $courseid, bool $maxfiyham = false,
-                                   int $dan = 0, int $gacha = 0): array {
+                                   string $chorak = ''): array {
         global $DB;
 
         $params = ['c' => $courseid];
@@ -726,9 +732,8 @@ class sharh {
             $tp = self::tp_kalit($r);
             $out[$k]['tplar'][$tp] = $r;  // tartib ASC — bosh qator to'plamning birinchisi emas, oxirgisi; sana bir xil
 
-            if (($dan && (int) $r->timecreated < $dan)
-                    || ($gacha && (int) $r->timecreated > $gacha)) {
-                continue;                 // oraliqdan tashqarida — `oxirgi`/`soni` ga kirmaydi
+            if ($chorak !== '' && (string) $r->chorak !== $chorak) {
+                continue;                 // boshqa chorakniki — `oxirgi`/`soni` ga kirmaydi
             }
             $out[$k]['oxirgi'] = $r;      // tartib ASC — oxirgisi ustiga yoziladi
             $ichida[$k][$tp] = true;
