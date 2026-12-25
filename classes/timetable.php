@@ -106,10 +106,20 @@ class timetable {
      * `_sharh.chorak` ustunida shu saqlanadi — yil kursning o'zida bor
      * (idnumber `<yil>::<guruh>::<fan>`), kalitni qisqa tutish filtrlashni
      * soddalashtiradi. Mos kelmasa bo'sh qaytadi.
+     *
+     * DIQQAT (prod saboqi, 2026-12-25): kalendar nomi muhitga qarab har xil
+     * — lokal nusxada «2026-2027 (1-chorak)», prod'da Frappe sinxronidan
+     * «2026-2027 (2-Term)» keladi. Faqat «chorak» so'ziga bog'lansak prod'da
+     * kalit topilmay chorak filtri butunlay o'chib qolardi (hamma sharh har
+     * chorakda ko'rinaverardi). Shuning uchun «chorak», «term» va «четверть»
+     * — har ikki tartibda («2-Term» ham, «Term 2» ham) qabul qilinadi.
      */
     public static function term_key(string $name): string {
-        return preg_match('/(\d+)\s*-\s*chorak/iu', $name, $m)
-            ? $m[1] . '-chorak' : '';
+        if (preg_match('/(\d+)\s*[-–]?\s*(?:я\s*)?(?:chorak|term|четверт)/iu', $name, $m)
+                || preg_match('/(?:chorak|term|четверть)\s*[-–]?\s*(\d+)/iu', $name, $m)) {
+            return $m[1] . '-chorak';
+        }
+        return '';
     }
 
     /** ['YYYY-MM-DD' => 'Bayram nomi'] */
