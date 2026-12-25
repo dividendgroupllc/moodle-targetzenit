@@ -101,6 +101,16 @@ $fanlar = $term ? student_view::grades((int) $userid, $term->startdate, $term->e
 $imtihonlar = $term ? exam::for_student((int) $userid, $year, $term->name) : [];
 $sharhlar = sharh::mine((int) $userid, 20);
 
+// Sharhlar ham kartaning CHORAK filtriga bo'ysunadi (talab 2026-12-25):
+// 2-chorak tanlanganda faqat 2-chorak sharhlari ko'rinadi, 1-chorakniki —
+// faqat 1-chorak tanlanganda. Chorak yorlig'isiz (juda eski) qator hech
+// bir chorakda chiqmaydi — backfill hammasini belgilagan, bu faqat ehtiyot.
+$ktanlchorak = $term ? timetable::term_key((string) $term->name) : '';
+if ($ktanlchorak !== '') {
+    $sharhlar = array_filter($sharhlar,
+        fn($sh) => (string) ($sh->chorak ?? '') === $ktanlchorak);
+}
+
 // SHARH KURSI — «Sinf sharhlari» bo'limi (sharh.php) uchun kurs: tanlangan
 // guruh kursi; karta to'g'ridan-to'g'ri (guruh tanlovisiz) ochilgan bo'lsa,
 // o'quvchi yozilgan birinchi o'z kursi. Tugmalar FAQAT shu o'quvchiga dars
