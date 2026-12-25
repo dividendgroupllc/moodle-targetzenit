@@ -101,6 +101,25 @@ $fanlar = $term ? student_view::grades((int) $userid, $term->startdate, $term->e
 $imtihonlar = $term ? exam::for_student((int) $userid, $year, $term->name) : [];
 $sharhlar = sharh::mine((int) $userid, 20);
 
+// SHARH KURSI — «Sinf sharhlari» bo'limi (sharh.php) uchun kurs: tanlangan
+// guruh kursi; karta to'g'ridan-to'g'ri (guruh tanlovisiz) ochilgan bo'lsa,
+// o'quvchi yozilgan birinchi o'z kursi. Tugmalar FAQAT shu o'quvchiga dars
+// beradigan o'qituvchida: direktor/psixolog sharh yozmaydi
+// (SHARH_ARXITEKTURA.md §6), ularga chiqmaydi. sharh.php baribir qayta
+// tekshiradi — bu yerdagi shart himoya emas, ko'rinish.
+$shkurs = ($courseid && isset($mening[$courseid])) ? $courseid : 0;
+if (!$shkurs) {
+    foreach ($mening as $mcid => $unused) {
+        if (sharh::oquvchimi((int) $mcid, (int) $userid)) {
+            $shkurs = (int) $mcid;
+            break;
+        }
+    }
+}
+if ($shkurs && !sharh::yozish_mumkinmi($shkurs)) {
+    $shkurs = 0;
+}
+
 // Umumiy davomat + UV intizomi (shu chorak)
 $dav = ['absent' => 0, 'excused' => 0, 'late' => 0, 'jami' => 0];
 foreach ($fanlar as $v) {
@@ -172,6 +191,22 @@ echo html_writer::div(
         ['class' => 'tzp-sub mb-0']),
     'tz-s360-inf');
 echo html_writer::tag('span', '', ['style' => 'flex:1']);
+
+// --- IKKI BO'LIM (foydalanuvchi talabi, 2026-12-25): «O'quvchi kartasi» —
+// shu sahifa (individual), «Sinf sharhlari» — sharh.php: guruh tanlab,
+// BUTUN sinfga sharh yozish, yozganini ko'rish va tahrirlash. Alohida
+// bo'lim shu yerda chizilmaydi — chizuvchi bitta bo'lishi kerak
+// (SHARH_ARXITEKTURA.md §6), sharh.php ning o'zi shu bo'lim.
+if ($shkurs) {
+    echo html_writer::div(
+        html_writer::tag('span', get_string('s360_tab_card', 'local_targetzenit'),
+            ['class' => 'tz-seg-b tz-on'])
+        . html_writer::link(
+            new moodle_url('/local/targetzenit/sharh.php', ['cid' => $shkurs]),
+            get_string('s360_tab_class', 'local_targetzenit'),
+            ['class' => 'tz-seg-b']),
+        'tz-seg me-2');
+}
 
 // --- GURUH FILTRI (o'qituvchining kurslari)
 if ($mening) {
@@ -413,7 +448,19 @@ echo html_writer::end_div();
 // ============================================= SHARHLAR (ochiq)
 try {
 echo html_writer::start_div('tzp-card');
-echo html_writer::tag('h5', get_string('s360_reviews', 'local_targetzenit'));
+// «Sharh yozish» — sharh.php dagi shu o'quvchining qatoriga olib boradi
+// (cid + open): individual yo'l. Butun sinfga yozish — sarlavhadagi
+// «Sinf sharhlari» bo'limi. $shkurs tepada hisoblangan.
+$shtugma = '';
+if ($shkurs) {
+    $shtugma = ' ' . html_writer::link(
+        new moodle_url('/local/targetzenit/sharh.php',
+            ['cid' => $shkurs, 'open' => $userid]),
+        '✍ ' . get_string('sh_write', 'local_targetzenit'),
+        ['class' => 'tz-dir-chip']);
+}
+echo html_writer::tag('h5',
+    get_string('s360_reviews', 'local_targetzenit') . $shtugma);
 $shbor = false;
 foreach ($sharhlar as $sh) {
     if (trim((string) ($sh->content ?? '')) !== '') {

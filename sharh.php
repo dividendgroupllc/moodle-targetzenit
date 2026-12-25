@@ -30,6 +30,28 @@ $open = optional_param('open', 0, PARAM_INT);
 $ochir = optional_param('ochir', 0, PARAM_INT);
 $edit = optional_param('edit', '', PARAM_ALPHANUM);
 
+// SANA ORALIG'I (foydalanuvchi talabi, 2026-12-25): sharhlar oyma-oy yoziladi,
+// ro'yxat «shu oraliqda nima yozdim»ni ko'rsatadi. Standart — JORIY OY:
+// o'tgan oylardagi sharh ro'yxatda ko'rinmaydi, qator «bo'sh» turadi va
+// o'qituvchi yangi sharh yozadi; eskilari ochilgan qatordagi havola va
+// Reviews ustunidagi tanlagich orqali ochiladi. `f=1` — filtr forma
+// yuborilganining belgisi: ikkala sana ataylab bo'sh yuborilsa «hamma vaqt»
+// degani, standart joriy oyga qaytarilmaydi.
+$sana = fn($v) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $v) ? (string) $v : '';
+$dan = $sana(optional_param('dan', '', PARAM_RAW_TRIMMED));
+$gacha = $sana(optional_param('gacha', '', PARAM_RAW_TRIMMED));
+if (!optional_param('f', 0, PARAM_INT) && $dan === '' && $gacha === '') {
+    $dan = date('Y-m-01');
+    $gacha = date('Y-m-t');
+}
+$dants = $dan !== '' ? (int) strtotime($dan . ' 00:00:00') : 0;
+$gachats = $gacha !== '' ? (int) strtotime($gacha . ' 23:59:59') : 0;
+
+// Reviews ustunidagi tanlagichdan tanlangan TO'PLAM (`b<batch>` / `old<id>`)
+// va «eski sharhlarni ham ko'rish» rejimi.
+$tanltp = optional_param('tp', '', PARAM_ALPHANUMEXT);
+$hammasi = optional_param('all', 0, PARAM_INT);
+
 $syscontext = context_system::instance();
 $PAGE->set_context($syscontext);
 $PAGE->set_url(new moodle_url('/local/targetzenit/sharh.php'));
@@ -81,9 +103,9 @@ if (!$courseid && $kurslar) {
     $courseid = (int) array_key_first($kurslar);
 }
 
-/** Joriy sahifaning havolasi — tanlovlar saqlanadi. */
-$url = function(array $p = []) use ($courseid, $qidiruv) {
-    $asos = ['cid' => $courseid];
+/** Joriy sahifaning havolasi — tanlovlar (kurs, qidiruv, sana) saqlanadi. */
+$url = function(array $p = []) use ($courseid, $qidiruv, $dan, $gacha) {
+    $asos = ['cid' => $courseid, 'f' => 1, 'dan' => $dan, 'gacha' => $gacha];
     if ($qidiruv !== '') {
         $asos['q'] = $qidiruv;
     }
@@ -106,7 +128,14 @@ if ($ochir && confirm_sesskey()) {
 }
 
 if (sharhblok::handle()) {
-    redirect($url(['open' => optional_param('shstudent', 0, PARAM_INT)]),
+    $p = ['open' => optional_param('shstudent', 0, PARAM_INT)];
+    // TAHRIR eski (oraliqdan tashqaridagi) to'plamda bo'lishi mumkin —
+    // saqlangach o'qituvchi natijani KO'RISHI kerak, shuning uchun qaytishda
+    // sana filtri shu qator uchun ochib qo'yiladi.
+    if (optional_param('shbatch', '', PARAM_ALPHANUM) !== '') {
+        $p['all'] = 1;
+    }
+    redirect($url($p),
         get_string('sh_saved', 'local_targetzenit'), null,
         \core\output\notification::NOTIFY_SUCCESS);
 }
@@ -116,11 +145,33 @@ echo $OUTPUT->header();
 // Qidiruv maydoni sarlavha yonida — o'qituvchi ism yozib darhol topadi.
 $vositalar = '';
 if ($courseid) {
-    $vositalar = html_writer::start_tag('form', ['method' => 'get',
+    // IKKI BO'LIM almashtirgichi (oquvchi360.php dagi juftning teskarisi):
+    // «O'quvchi kartasi» — individual 360 karta, «Sinf sharhlari» — shu sahifa.
+    $vositalar .= html_writer::div(
+        html_writer::link(
+            new moodle_url('/local/targetzenit/oquvchi360.php', ['courseid' => $courseid]),
+            get_string('s360_tab_card', 'local_targetzenit'),
+            ['class' => 'tz-seg-b'])
+        . html_writer::tag('span', get_string('s360_tab_class', 'local_targetzenit'),
+            ['class' => 'tz-seg-b tz-on']),
+        'tz-seg me-2');
+    $vositalar .= html_writer::start_tag('form', ['method' => 'get',
         'action' => new moodle_url('/local/targetzenit/sharh.php'),
         'class' => 'tz-sh-search']);
     $vositalar .= html_writer::empty_tag('input',
         ['type' => 'hidden', 'name' => 'cid', 'value' => $courseid]);
+    // `f=1` — «filtr yuborildi»: sanalar ataylab bo'sh qoldirilsa «hamma
+    // vaqt» bo'ladi, standart joriy oyga qaytarilmaydi.
+    $vositalar .= html_writer::empty_tag('input',
+        ['type' => 'hidden', 'name' => 'f', 'value' => 1]);
+    $vositalar .= html_writer::empty_tag('input', ['type' => 'date', 'name' => 'dan',
+        'value' => $dan, 'class' => 'form-control form-control-sm',
+        'title' => get_string('rec_from', 'local_targetzenit'),
+        'onchange' => 'this.form.submit()']);
+    $vositalar .= html_writer::empty_tag('input', ['type' => 'date', 'name' => 'gacha',
+        'value' => $gacha, 'class' => 'form-control form-control-sm',
+        'title' => get_string('rec_to', 'local_targetzenit'),
+        'onchange' => 'this.form.submit()']);
     $vositalar .= html_writer::empty_tag('input', ['type' => 'search', 'name' => 'q',
         'value' => $qidiruv, 'class' => 'form-control form-control-sm',
         'placeholder' => get_string('sh_searchph', 'local_targetzenit')]);
@@ -128,7 +179,8 @@ if ($courseid) {
         ['type' => 'submit', 'class' => 'btn btn-sm btn-outline-secondary']);
     if ($qidiruv !== '') {
         $vositalar .= html_writer::link(
-            new moodle_url('/local/targetzenit/sharh.php', ['cid' => $courseid]),
+            new moodle_url('/local/targetzenit/sharh.php',
+                ['cid' => $courseid, 'f' => 1, 'dan' => $dan, 'gacha' => $gacha]),
             get_string('sh_clear', 'local_targetzenit'),
             ['class' => 'btn btn-sm btn-link']);
     }
@@ -166,7 +218,7 @@ foreach ($kurslar as $cid => $nom) {
     // yangi sharh yoza olmayotganini tushunishi uchun.
     $arxivmi = isset($arxiv[(int) $cid]);
     echo html_writer::link(
-        new moodle_url('/local/targetzenit/sharh.php', ['cid' => $cid]),
+        $url(['cid' => $cid]),
         s($yorliq) . ($arxivmi
             ? ' ' . html_writer::tag('span', get_string('sh_archived', 'local_targetzenit'),
                 ['class' => 'tz-sh-arxchip']) : ''),
@@ -230,7 +282,7 @@ if ($qidiruv !== '') {
 // Maxfiy qaydlarni ham MUALLIF ko'radi. Bu yerda hamma qator chiqariladi
 // (`$maxfiyham = true`), chunki sahifa o'qituvchining o'z kursi — begona
 // odam `teach` ruxsati bo'lmaganda bu yergacha kelmaydi.
-$oxirgilar = sharh::latest($courseid, true);
+$oxirgilar = sharh::latest($courseid, true, $dants, $gachats);
 
 $jami = count($oquvchilar);
 $yozilgan = 0;
@@ -294,16 +346,46 @@ foreach ($oquvchilar as $o) {
                 ? html_writer::div(s($o->idnumber), 'tz-dir-sub') : ''),
             'tz-dir-cellname'));
 
-    echo html_writer::tag('td', $soni
-        ? html_writer::tag('span', (string) $soni, ['class' => 'tz-dir-chip'])
-        : html_writer::tag('span', '—', ['class' => 'tz-dir-sub']));
+    // Soni — TANLANGAN ORALIQDAGI to'plamlar; hamma vaqtdagisi farq qilsa
+    // kichik yozuvda chiqadi, aks holda «sharh bor edi-ku, qani?» savoli
+    // tug'iladi.
+    $tjami = (int) ($oxirgi['jami'] ?? 0);
+    echo html_writer::tag('td',
+        ($soni
+            ? html_writer::tag('span', (string) $soni, ['class' => 'tz-dir-chip'])
+            : html_writer::tag('span', '—', ['class' => 'tz-dir-sub']))
+        . ($tjami > $soni
+            ? html_writer::div(get_string('sh_jami_sub', 'local_targetzenit', $tjami),
+                'tz-dir-sub')
+            : ''));
 
     // Qisqa ko'rinish — OXIRGI to'plamning xulosasi.
     //
     // Bir qatorli yozish maydoni OLIB TASHLANDI: sharh endi besh
     // kategoriyadan iborat va bitta `<input>` ga sig'maydi.
+    // Katak oraliqdagi OXIRGI to'plam xulosasini ko'rsatadi; ostidagi
+    // tanlagich esa o'quvchining HAMMA sharhidan (eski oylarnikidan ham)
+    // birini tanlab ochish imkonini beradi (foydalanuvchi talabi, 2026-12-25).
+    $tanlagich = '';
+    if (!empty($oxirgi['tplar'])) {
+        $tanlagich = html_writer::start_tag('select', ['class' => 'tz-kurs-sel tz-sh-pick',
+            'onchange' => 'if(this.value)location.href=this.value']);
+        $tanlagich .= html_writer::tag('option',
+            get_string('sh_tanla', 'local_targetzenit', count($oxirgi['tplar'])),
+            ['value' => '']);
+        foreach ($oxirgi['tplar'] as $tpk => $tpr) {
+            $tanlagich .= html_writer::tag('option',
+                userdate((int) $tpr->timecreated, '%d.%m.%Y') . ' — '
+                . \local_targetzenit\dashboard::ism(
+                    $tpr->afirstname ?? '', $tpr->alastname ?? ''),
+                ['value' => $url(['open' => $sid, 'tp' => $tpk])->out(false)]
+                + ($ochiq && $tanltp === $tpk ? ['selected' => 'selected'] : []));
+        }
+        $tanlagich .= html_writer::end_tag('select');
+    }
     echo html_writer::tag('td',
-        sharhblok::compactcell($courseid, $sid, $oxirgi, $action, ['open' => $open]),
+        sharhblok::compactcell($courseid, $sid, $oxirgi, $action, ['open' => $open])
+        . $tanlagich,
         ['class' => 'tz-sh-lastcell']);
 
     // Tugma yorlig'i HOLATGA qarab: hali sharh yo'q bo'lsa «Sharh yozish»,
@@ -342,6 +424,26 @@ foreach ($oquvchilar as $o) {
     // ochilgani uchun JS ham kerak emas.
     if ($ochiq) {
         $zanjir = sharh::for_student($courseid, $sid, true);
+
+        // SANA FILTRI zanjirda ham: oraliqdan tashqaridagi to'plam yashirin
+        // turadi, pastdagi havola (`all=1`) hammasini ochadi. Tanlagichdan
+        // tanlangan to'plam (`tp`) va tahrirlanayotgan to'plam esa HAR DOIM
+        // ko'rinadi — odam o'zi so'ragan narsani ko'rmay qolmasligi kerak.
+        $yashirindi = [];
+        if (!$hammasi) {
+            foreach ($zanjir as $zi => $zr) {
+                $zk = sharh::tp_kalit($zr);
+                $ichida = !(($dants && (int) $zr->timecreated < $dants)
+                    || ($gachats && (int) $zr->timecreated > $gachats));
+                if ($ichida || $zk === $tanltp
+                        || ($edit !== '' && (string) $zr->batch === $edit)) {
+                    continue;
+                }
+                $yashirindi[$zk] = true;
+                unset($zanjir[$zi]);
+            }
+        }
+
         echo html_writer::start_tag('tr', ['class' => 'tz-sh-detail']);
         echo html_writer::start_tag('td', ['colspan' => 4]);
         echo html_writer::start_div('tz-sh-card');
@@ -354,6 +456,15 @@ foreach ($oquvchilar as $o) {
             fn(int $shid) => $url(['open' => $open, 'ochir' => $shid,
                                    'sesskey' => sesskey()]),
             fn(string $b) => $url(['open' => $sid, 'edit' => $b]));
+
+        // Oraliqdan tashqarida qolgan (eski) sharhlar — faqat havola
+        // («eski revyuni ko'rish uchun link», foydalanuvchi talabi).
+        if ($yashirindi) {
+            echo html_writer::div(html_writer::link(
+                $url(['open' => $sid, 'all' => 1]),
+                get_string('sh_eski_link', 'local_targetzenit', count($yashirindi))),
+                'mt-1');
+        }
 
         // TAHRIR FORMASI yoki YANGI SHARH formasi — bittasi.
         //

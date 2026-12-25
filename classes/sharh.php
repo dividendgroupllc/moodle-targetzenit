@@ -675,6 +675,12 @@ class sharh {
             . " WHERE $shart ORDER BY s.timecreated ASC, s.id ASC", $params);
     }
 
+    /** To'plam kaliti: besh kategoriyali to'plam `b<batch>`, eski erkin sharh `old<id>`. */
+    public static function tp_kalit(\stdClass $r): string {
+        return ($r->batch !== null && $r->batch !== '')
+            ? 'b' . $r->batch : 'old' . $r->id;
+    }
+
     /**
      * Kursdagi o'quvchilarning OXIRGI sharhi va jami soni — jadval qatori uchun.
      *
@@ -682,9 +688,20 @@ class sharh {
      * bir nechta sharh. Bu SQL oyna funksiyasidan sodda va ikki bazada
      * (MySQL/Postgres) bir xil ishlaydi — `feedback::latest()` bilan bir naqsh.
      *
-     * @return array [studentid => ['oxirgi' => record, 'soni' => int]]
+     * SANA ORALIG'I (`$dan`/`$gacha`, timestamp, 0 = chegarasiz) `oxirgi` va
+     * `soni` ga ta'sir qiladi; `jami` va `tplar` esa HAMMA VAQT bo'yicha —
+     * ro'yxatdagi tanlagich oraliqdan tashqaridagi (eski) sharhlarni ham
+     * ko'rsata olishi kerak.
+     *
+     * @return array [studentid => [
+     *     'oxirgi' => record|null  oraliqdagi oxirgi to'plam qatori,
+     *     'soni'   => int          oraliqdagi TO'PLAMLAR soni,
+     *     'jami'   => int          hamma vaqtdagi to'plamlar soni,
+     *     'tplar'  => array        [tpkalit => bosh qator], YANGIDAN ESKIGA,
+     * ]]
      */
-    public static function latest(int $courseid, bool $maxfiyham = false): array {
+    public static function latest(int $courseid, bool $maxfiyham = false,
+                                   int $dan = 0, int $gacha = 0): array {
         global $DB;
 
         $params = ['c' => $courseid];
@@ -699,21 +716,28 @@ class sharh {
         // «5 sharh» qilib ko'rsatardi. O'qituvchi «men bir marta yozdim,
         // nega beshta?» deb o'ylardi.
         $out = [];
-        $tplar = [];
+        $ichida = [];
         foreach ($rows as $r) {
             $k = (int) $r->studentid;
             if (!isset($out[$k])) {
-                $out[$k] = ['oxirgi' => null, 'soni' => 0];
-                $tplar[$k] = [];
+                $out[$k] = ['oxirgi' => null, 'soni' => 0, 'jami' => 0, 'tplar' => []];
+                $ichida[$k] = [];
+            }
+            $tp = self::tp_kalit($r);
+            $out[$k]['tplar'][$tp] = $r;  // tartib ASC — bosh qator to'plamning birinchisi emas, oxirgisi; sana bir xil
+
+            if (($dan && (int) $r->timecreated < $dan)
+                    || ($gacha && (int) $r->timecreated > $gacha)) {
+                continue;                 // oraliqdan tashqarida — `oxirgi`/`soni` ga kirmaydi
             }
             $out[$k]['oxirgi'] = $r;      // tartib ASC — oxirgisi ustiga yoziladi
-
-            $tp = ($r->batch !== null && $r->batch !== '')
-                ? 'b' . $r->batch : 'old' . $r->id;
-            $tplar[$k][$tp] = true;
+            $ichida[$k][$tp] = true;
         }
         foreach ($out as $k => $v) {
-            $out[$k]['soni'] = count($tplar[$k]);
+            $out[$k]['soni'] = count($ichida[$k]);
+            $out[$k]['jami'] = count($v['tplar']);
+            // Tanlagich YANGIDAN ESKIGA o'qiladi — oxirgi yozilgani birinchi.
+            $out[$k]['tplar'] = array_reverse($v['tplar'], true);
         }
         return $out;
     }
