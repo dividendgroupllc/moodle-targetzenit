@@ -85,12 +85,15 @@ $PAGE->requires->css('/local/targetzenit/styles.css');
 
 $terms = array_values(timetable::terms($year));
 if ($termidx < 0 || !isset($terms[$termidx])) {
+    // Standart — boshlangan OXIRGI chorak (sharh.php bilan bir xil qoida).
+    // Avval «bugun ichiga tushgan chorak» edi: choraklar ORASIDA (ta'tilda)
+    // hech biri mos kelmay 1-chorakka qaytib ketardi — endi ta'tilda ham
+    // tugagan oxirgi chorak (masalan, 28.12 dan keyin 2-chorak) turadi.
     $termidx = 0;
     $bugun = date('Y-m-d');
     foreach ($terms as $i => $t) {
-        if ($bugun >= $t->startdate && $bugun <= $t->enddate) {
+        if ($bugun >= $t->startdate) {
             $termidx = $i;
-            break;
         }
     }
 }
