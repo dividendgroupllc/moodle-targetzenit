@@ -462,10 +462,44 @@ foreach ($oquvchilar as $o) {
         // O'chirish havolasi — FAQAT sayt ma'muriga; TAHRIRLASH — faqat
         // muallifga. Ikkisining ham ruxsati chizuvchida tekshiriladi
         // (`ochirish_mumkinmi()` / `tahrirlash_mumkinmi()`).
+        // TAHRIRLANAYOTGAN to'plam — zanjirdan OLDIN aniqlanadi, chunki
+        // forma zanjirda yozuvning O'Z JOYIDA ochiladi (talab 2026-12-25:
+        // «yozilgan yozuvning o'ziga kirib uni tahrirlab saqlash kerak»),
+        // pastda alohida emas. Saqlash eskisining USTIGA yozadi
+        // (`update_batch`), yangi to'plam yaratilmaydi.
+        $tahrirlanadi = [];
+        $tahrirmaxfiy = false;
+        if ($edit !== '') {
+            $qatorlari = sharh::batch_rows($edit);
+            // Shu o'quvchiga tegishlimi va tahrirlash mumkinmi — tekshiramiz,
+            // aks holda havolani qo'lda yozib boshqa o'quvchining sharhini
+            // ochib olish mumkin bo'lardi.
+            $eb = $qatorlari ? reset($qatorlari) : null;
+            if ($eb && (int) $eb->studentid === $sid
+                    && sharh::tahrirlash_mumkinmi($eb)) {
+                foreach ($qatorlari as $kat => $r) {
+                    $tahrirlanadi[$kat] = sharh::matn($r);
+                }
+                $tahrirmaxfiy = ($eb->visibility === 'maxfiy');
+            }
+        }
+        $tahrirforma = null;
+        if ($tahrirlanadi) {
+            $tahrirforma = fn(): string =>
+                sharhblok::form($courseid, $sid, $action, false,
+                    ['open' => $sid], $tahrirlanadi, $edit, $tahrirmaxfiy)
+                . html_writer::div(
+                    html_writer::link($url(['open' => $sid]),
+                        '← ' . get_string('sh_cancel', 'local_targetzenit'),
+                        ['class' => 'btn btn-sm btn-outline-secondary']),
+                    'mt-1');
+        }
+
         echo sharhblok::thread($zanjir, true, false,
             fn(int $shid) => $url(['open' => $open, 'ochir' => $shid,
                                    'sesskey' => sesskey()]),
-            fn(string $b) => $url(['open' => $sid, 'edit' => $b]));
+            fn(string $b) => $url(['open' => $sid, 'edit' => $b]),
+            $tahrirlanadi ? $edit : '', $tahrirforma);
 
         // Oraliqdan tashqarida qolgan (eski) sharhlar — faqat havola
         // («eski revyuni ko'rish uchun link», foydalanuvchi talabi).
@@ -476,36 +510,10 @@ foreach ($oquvchilar as $o) {
                 'mt-1');
         }
 
-        // TAHRIR FORMASI yoki YANGI SHARH formasi — bittasi.
-        //
-        // Ikkisi bir vaqtda ko'rinsa o'qituvchi qaysi biriga yozayotganini
-        // bilmaydi: biri mavjud sharhni o'zgartiradi, ikkinchisi yangi
-        // sharh yaratadi.
-        $tahrirlanadi = [];
-        $tahrirmaxfiy = false;
-        if ($edit !== '') {
-            $qatorlari = sharh::batch_rows($edit);
-            // Shu o'quvchiga tegishlimi va tahrirlash mumkinmi — tekshiramiz,
-            // aks holda havolani qo'lda yozib boshqa o'quvchining sharhini
-            // ochib olish mumkin bo'lardi.
-            $b = $qatorlari ? reset($qatorlari) : null;
-            if ($b && (int) $b->studentid === $sid
-                    && sharh::tahrirlash_mumkinmi($b)) {
-                foreach ($qatorlari as $kat => $r) {
-                    $tahrirlanadi[$kat] = sharh::matn($r);
-                }
-                $tahrirmaxfiy = ($b->visibility === 'maxfiy');
-            }
-        }
-
-        if ($tahrirlanadi) {
-            echo html_writer::div(
-                html_writer::link($url(['open' => $sid]),
-                    '← ' . get_string('sh_cancel', 'local_targetzenit'),
-                    ['class' => 'btn btn-sm btn-outline-secondary']), 'mt-3 mb-2');
-            echo sharhblok::form($courseid, $sid, $action, false,
-                ['open' => $sid], $tahrirlanadi, $edit, $tahrirmaxfiy);
-        } else {
+        // YANGI SHARH formasi — faqat tahrir ketmayotganda. Ikkisi bir
+        // vaqtda ko'rinsa o'qituvchi qaysi biriga yozayotganini bilmaydi:
+        // biri mavjud sharhni o'zgartiradi, ikkinchisi yangi yaratadi.
+        if (!$tahrirlanadi) {
             // Yangi sharh TANLANGAN CHORAK uchun yoziladi (`shchorak`) —
             // o'qituvchi 1-chorak ko'rinishida turib o'tgan chorakning
             // qoldig'ini ham yoza oladi.

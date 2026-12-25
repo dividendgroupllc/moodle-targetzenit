@@ -1910,6 +1910,9 @@ body.tz-shell {
 .tz-sh-cell { display: flex; flex-direction: column; gap: 4px; }
 /* Sharh tanlagichi — katak ostidagi «qaysi sharhni ochay» ro'yxati */
 .tz-sh-pick { margin-top: 4px; max-width: 100%; font-size: .78rem; }
+/* Tahrir O'Z JOYIDA — tahrirlanayotgan to'plam formaga aylanadi */
+.tz-sh-editing { outline: 2px solid var(--tzp-brand, #2563eb);
+    border-radius: 8px; padding: 8px; }
 .tz-sh-cmeta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
     font-size: .78rem; color: var(--tz-ink-2); }
 .tz-sh-count { display: inline-flex; min-width: 18px; height: 18px; padding: 0 5px;

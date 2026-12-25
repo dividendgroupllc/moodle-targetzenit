@@ -33,11 +33,16 @@ class sharhblok {
      *        ATAYLAB parametr: o'quvchi/ota-ona sahifasi uni BERMAYDI, ya'ni
      *        tugma u yerda tasodifan paydo bo'lib qolmaydi. Ruxsat esa
      *        baribir `sharh::ochir()` ichida tekshiriladi.
+     * @param string $editbatch tahrirlanayotgan to'plam kaliti — shu to'plam
+     *        zanjirda ko'rinish o'rniga $editform() bilan chiziladi
+     * @param callable|null $editform tahrir formasining HTML'i (`fn(): string`)
      */
     public static function thread(array $rows, bool $kimyozdi = true,
                                     bool $qaysikurs = false,
                                     ?callable $ochirurl = null,
-                                    ?callable $tahrirurl = null): string {
+                                    ?callable $tahrirurl = null,
+                                    string $editbatch = '',
+                                    ?callable $editform = null): string {
         $t = fn(string $k, $a = null) => get_string($k, 'local_targetzenit', $a);
         $ochirsin = ($ochirurl !== null) && sharh::ochirish_mumkinmi();
 
@@ -97,6 +102,20 @@ class sharhblok {
                 $meta .= ' ' . \html_writer::tag('span',
                     $t('sh_edited', userdate($b->timemodified, '%d.%m.%Y %H:%M')),
                     ['class' => 'tz-dir-chip tz-sh-editedchip']);
+            }
+
+            // TAHRIR O'Z JOYIDA (talab 2026-12-25): tahrirlanayotgan to'plam
+            // zanjirda ko'rinish o'rniga FORMAGA aylanadi — «yozuvning o'ziga
+            // kirib tahrirlab saqlash». Pastda alohida forma chalg'itar edi:
+            // odam qaysi yozuvni o'zgartirayotganini joyida ko'rishi kerak.
+            if ($editbatch !== '' && $editform !== null
+                    && (string) ($b->batch ?? '') === $editbatch) {
+                $h .= \html_writer::start_div('tz-sh-item tz-sh-editing'
+                    . ($maxfiy ? ' tz-sh-maxfiy' : ''));
+                $h .= \html_writer::div($meta, 'tz-sh-meta');
+                $h .= $editform();
+                $h .= \html_writer::end_div();
+                continue;
             }
 
             $h .= \html_writer::start_div('tz-sh-item' . ($maxfiy ? ' tz-sh-maxfiy' : ''));
