@@ -2115,6 +2115,21 @@ function xmldb_local_targetzenit_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122510, 'local', 'targetzenit');
     }
 
+    if ($oldversion < 2026122515) {
+
+        // ============== ROL NOMI: «Cambridge Exam Officer» (talab 2026-12-25)
+        // Imtihonlarga mas'ul rolning rasmiy nomi — saytda hamma joyda shu
+        // ko'rinadi. Shortname (tzkoordinator) ATAYLAB o'zgarmaydi: unga kod,
+        // Frappe lavozim-xaritasi va rol biriktirmalari bog'langan.
+        $rol = $DB->get_record('role', ['shortname' => 'tzkoordinator']);
+        if ($rol && $rol->name !== 'Cambridge Exam Officer') {
+            $DB->set_field('role', 'name', 'Cambridge Exam Officer',
+                ['id' => $rol->id]);
+        }
+
+        upgrade_plugin_savepoint(true, 2026122515, 'local', 'targetzenit');
+    }
+
     return true;
 }
 

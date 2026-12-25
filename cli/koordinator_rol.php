@@ -1,6 +1,8 @@
 <?php
 /**
- * «O'quv koordinatori» rolini yaratish — BIR MARTALIK vosita.
+ * «Cambridge Exam Officer» (imtihonlarga mas'ul) rolini yaratish — BIR
+ * MARTALIK vosita. Shortname tarixiy sabab bilan `tzkoordinator` bo'lib
+ * qoladi — unga kod va Frappe lavozim-xaritasi bog'langan.
  *
  *   php local/targetzenit/cli/koordinator_rol.php --yarat
  *   php local/targetzenit/cli/koordinator_rol.php --qidir=Aliyev
@@ -47,6 +49,9 @@ use local_targetzenit\timetable;
 
 /** Tizim kontekstidagi rol — bizning sahifalar. */
 const TZK_ROL = 'tzkoordinator';
+
+/** Rolning rasmiy (ko'rinadigan) nomi — saytda hamma joyda shu (2026-12-25). */
+const TZK_NOM = 'Cambridge Exam Officer';
 
 /** Kategoriya kontekstidagi rol — Moodle yadrosi amallari. */
 const TZK_OPS_ROL = 'tzexamops';
@@ -146,13 +151,20 @@ if ($opt['yarat']) {
     $rol = $DB->get_record('role', ['shortname' => TZK_ROL]);
     if (!$rol) {
         // ARXETIP BO'SH — yuqoridagi izohga qarang
-        $rolid = create_role("O'quv koordinatori", TZK_ROL,
-            "Summativ baholashni (BSB/CHSB/LI) tashkil qiladi, natijani tahlil "
-            . "qiladi. Dars o'tmaydi va kundalik baho qo'ymaydi.", '');
+        $rolid = create_role(TZK_NOM, TZK_ROL,
+            "Imtihonlarga mas'ul: summativ baholashni (BSB/CHSB/LI) tashkil "
+            . "qiladi, natijani tahlil qiladi. Dars o'tmaydi va kundalik baho "
+            . "qo'ymaydi.", '');
         $rol = $DB->get_record('role', ['id' => $rolid]);
         cli_writeln("Rol yaratildi: " . TZK_ROL . " id={$rolid}");
     } else {
         cli_writeln("Rol bor: " . TZK_ROL . " id={$rol->id} — ruxsatlari tiklanadi");
+        // Rasmiy nom o'zgargan bo'lsa (masalan eski «O'quv koordinatori») —
+        // yangisiga tekislanadi, saytda hamma joyda shu ko'rinadi.
+        if ((string) $rol->name !== TZK_NOM) {
+            $DB->set_field('role', 'name', TZK_NOM, ['id' => $rol->id]);
+            cli_writeln("  nom yangilandi: " . TZK_NOM);
+        }
     }
     set_role_contextlevels($rol->id, [CONTEXT_SYSTEM]);
 
