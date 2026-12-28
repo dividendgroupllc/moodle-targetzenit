@@ -382,14 +382,23 @@ case 'baho':
     $rurl = fn(string $r, int $ti) => new moodle_url(
         '/local/targetzenit/oquvchi_portal.php',
         ['view' => 'baho', 'term' => $ti, 'rejim' => $r]);
-    echo html_writer::div(
+    // YANGI DIZAYN: bitta qatorli panel va fan kartalari.
+    $yangimi = \local_targetzenit\output\yangi::yoqilgan($view);
+    if ($yangimi) {
+        echo \local_targetzenit\output\yangi::baho_panel($terms, $termidx, $rejim);
+        if ($rejim === 'fan') {
+            echo \local_targetzenit\output\yangi::baholar($uid, $year, $terms[$termidx] ?? null);
+            break;
+        }
+    }
+    echo $yangimi ? '' : html_writer::div(
         html_writer::link($rurl('fan', $termidx), $t('oq_baho_fan_rejim'),
             ['class' => 'tz-vtab' . ($rejim === 'fan' ? ' tz-on' : '')])
         . html_writer::link($rurl('kun', $termidx), $t('oq_baho_kun_rejim'),
             ['class' => 'tz-vtab' . ($rejim === 'kun' ? ' tz-on' : '')]),
         'tz-vtabs', ['style' => 'margin-bottom:10px']);
     // Chorak tanlagich (chiplar).
-    if ($terms) {
+    if ($terms && !$yangimi) {
         $chips = '';
         foreach ($terms as $i => $tm) {
             $chips .= html_writer::link(

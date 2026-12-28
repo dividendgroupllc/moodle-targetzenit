@@ -448,6 +448,173 @@ class yangi extends maket {
             . ($dam['qaytish'] !== '' ? html_writer::tag('small', $dam['qaytish']) : ''), 'tz-dam');
     }
 
+    /** Fan nomi: «6 A(full) — MATH» dan faqat «MATH». */
+    protected static function fan_nomi(string $toliq): string {
+        $qism = preg_split('/\s+—\s+/u', trim($toliq)) ?: [];
+        return (string) (end($qism) ?: $toliq);
+    }
+
+    /** Fan rangi — jadvaldagi bilan bir xil (yangi/dizayn.js dagi hisob). */
+    protected static function fan_rangi(string $fan): int {
+        $h = 0;
+        foreach (mb_str_split(mb_strtoupper(trim($fan))) as $b) {
+            $h = ($h * 33 + mb_ord($b)) % 9973;
+        }
+        return $h % 8;
+    }
+
+    /** «Baholarim» yuqorisi: ko'rinish, chorak va grafik — bitta qatorda. */
+    public static function baho_panel(array $choraklar, int $tanlangan, string $rejim): string {
+        $url = fn(array $p) => new moodle_url('/local/targetzenit/oquvchi_portal.php', ['view' => 'baho'] + $p);
+        $tab = $ch = '';
+        foreach (['fan' => 'oq_baho_fan_rejim', 'kun' => 'oq_baho_kun_rejim'] as $k => $nom) {
+            $tab .= html_writer::link($url(['term' => $tanlangan, 'rejim' => $k]), self::s($nom),
+                ['class' => 'tz-vtab' . ($rejim === $k ? ' tz-on' : '')] + ($rejim === $k ? ['aria-current' => 'page'] : []));
+        }
+        foreach ($choraklar as $i => $c) {
+            // «2026-2027 (2-chorak)» → «2-chorak».
+            $nom = preg_match('/\(([^)]+)\)/u', $c->name, $m) ? $m[1] : $c->name;
+            $nom = preg_match('/^(\d)-chorak$/iu', trim($nom), $m)
+                ? get_string('yd_b_chorak', 'local_targetzenit', $m[1]) : $nom;
+            $ch .= html_writer::link($url(['term' => $i, 'rejim' => $rejim]), s($nom),
+                ['class' => 'tz-dir-chip' . ($i === $tanlangan ? ' tz-on' : ''), 'title' => $c->name]
+                + ($i === $tanlangan ? ['aria-current' => 'true'] : []));
+        }
+        return html_writer::div(
+            html_writer::div($tab, 'tz-bh-tab')
+            . html_writer::div($ch, 'tz-bh-chorak')
+            . html_writer::link(new moodle_url('/local/targetzenit/oquvchi_portal.php', ['view' => 'imt'], 'tzm-chart'),
+                self::s('yd_b_grafik'), ['class' => 'tzp-btn tz-bh-grafik']), 'tz-bh-panel');
+    }
+
+    /** Baho belgisi rangi: 4–5 yaxshi, 3 o'rta, 2 past. */
+    protected static function baho_sinf(int $b): string {
+        return $b >= 4 ? 'ok' : ($b >= 3 ? 'mid' : 'low');
+    }
+
+    /** «Baholarim»: umumiy natija va har fan uchun karta (bosilsa — barcha baholar). */
+    public static function baholar(int $uid, string $year, ?\stdClass $chorak): string {
+        global $DB;
+        $t = fn(string $k, $a = null) => get_string($k, 'local_targetzenit', $a);
+        $fanlar = $chorak
+            ? \local_targetzenit\student_view::grades($uid, $chorak->startdate, $chorak->enddate) : [];
+        if (!$fanlar) {
+            return self::dam_blok(['nom' => $t('yd_b_yoq'), 'oraliq' => '', 'qaytish' => $t('yd_b_yoqizoh')]);
+        }
+        $vazn = \local_targetzenit\exam::vaznlar();
+        $idn = $DB->get_records_list('course', 'id', array_keys($fanlar), '', 'id, idnumber');
+        $summ = [];
+        foreach (\local_targetzenit\exam::for_student($uid, $year, (string) $chorak->name) as $r) {
+            if ($r->score !== null) {
+                $summ[(string) $r->courseidnumber][] = $r;
+            }
+        }
+        $son = fn($x) => rtrim(rtrim(number_format((float) $x, 1, '.', ''), '0'), '.');
+        $belgi = fn(int $b) => html_writer::tag('span', (string) $b, ['class' => 'tz-g tz-g-' . self::baho_sinf($b)]);
+
+        $kartalar = '';
+        $chorakbaho = [];
+        $davjami = $davbor = 0;
+        foreach ($fanlar as $cid => $v) {
+            $ts = \local_targetzenit\exam::term_score($uid, (int) $cid, $year, (string) $chorak->name);
+            $fan = self::fan_nomi(format_string($v['course']->fullname ?? ''));
+            $d = $v['davomat'];
+            $bor = $d['jami'] - $d['absent'] - $d['excused'];
+            $davjami += $d['jami'];
+            $davbor += $bor;
+            if ($ts->baho !== null) {
+                $chorakbaho[] = (int) $ts->baho;
+            }
+
+            // Barcha baholar: kundalik, uy vazifa va summativ — yangisi tepada.
+            $tarix = [];
+            foreach ($v['items'] as $it) {
+                foreach (['grade' => 'oq_tur_fb', 'hwgrade' => 'mg_homework'] as $maydon => $tur) {
+                    $b = $it->$maydon ?? null;
+                    if ($b === null || $b === '' || ($maydon === 'hwgrade' && (int) $b <= 0)) {
+                        continue;
+                    }
+                    $tarix[] = ['t' => strtotime($it->lessondate), 'tur' => $t($tur),
+                        'mavzu' => (string) $it->topic, 'ball' => '', 'baho' => (int) $b];
+                }
+            }
+            foreach ($summ[(string) ($idn[$cid]->idnumber ?? '')] ?? [] as $r) {
+                $foiz = $r->maxscore > 0 ? $r->score / $r->maxscore * 100 : 0;
+                $tarix[] = ['t' => strtotime((string) $r->sana), 'tur' => (string) $r->turi,
+                    'mavzu' => (string) $r->name, 'ball' => $son($r->score) . ' / ' . $son($r->maxscore),
+                    'baho' => $foiz >= 86 ? 5 : ($foiz >= 66 ? 4 : ($foiz >= 30 ? 3 : 2))];
+            }
+            usort($tarix, fn($a, $b) => $b['t'] <=> $a['t']);
+
+            $qismlar = '';
+            foreach (['fb' => 'yd_b_kundalik', 'bsb' => 'yd_b_summativ', 'chsb' => 'yd_b_chorakishi'] as $k => $nom) {
+                $bormi = $ts->$k !== null;
+                $foiz = $bormi && $vazn[$k] > 0 ? round($ts->$k / $vazn[$k] * 100) : 0;
+                $qismlar .= html_writer::div(
+                    html_writer::tag('small', $t($nom))
+                    . html_writer::tag('b', $bormi ? $son($ts->$k) . html_writer::tag('i', ' / ' . $son($vazn[$k]))
+                        : html_writer::tag('i', $t('yd_b_haliyoq')))
+                    . html_writer::tag('span', '', ['class' => 'tz-bf-chiziq', 'style' => '--p:' . $foiz . '%']),
+                    'tz-bf-qism' . ($bormi ? '' : ' is-yoq'));
+            }
+            $oxirgi = '';
+            foreach (array_slice($tarix, 0, 6) as $x) {
+                $oxirgi .= $belgi($x['baho']);
+            }
+            $royxat = '';
+            foreach ($tarix as $x) {
+                $royxat .= html_writer::tag('li',
+                    html_writer::tag('time', userdate($x['t'], '%d.%m'))
+                    . html_writer::tag('span', html_writer::tag('b', $x['mavzu'] !== '' ? format_string($x['mavzu']) : s($x['tur']),
+                        ['title' => shorten_text(strip_tags($x['mavzu']), 300)])
+                        . html_writer::tag('small', s($x['tur']) . ($x['ball'] !== '' ? ' · ' . $x['ball'] : '')))
+                    . $belgi($x['baho']));
+            }
+            $kartalar .= html_writer::tag('details',
+                html_writer::tag('summary',
+                    html_writer::div(
+                        html_writer::div(html_writer::tag('b', $fan)
+                            . html_writer::tag('small', $t('yd_b_soni', count($tarix))
+                                . ($d['jami'] ? ' · ' . $t('mg_attendance') . ' ' . round($bor / $d['jami'] * 100) . '%' : '')),
+                            'tz-bf-nom')
+                        . html_writer::div(($ts->baho !== null ? (string) (int) $ts->baho : '–')
+                            . ($ts->total !== null ? html_writer::tag('small', $son($ts->total) . '%') : ''),
+                            'tz-bf-baho' . ($ts->baho !== null ? ' tz-g-' . self::baho_sinf((int) $ts->baho) : ''),
+                            ['title' => $t('oq_col_chorak')]), 'tz-bf-bosh')
+                    . html_writer::div($qismlar, 'tz-bf-qismlar')
+                    . html_writer::div(html_writer::div($oxirgi, 'tz-bf-oxirgi')
+                        . ($tarix ? html_writer::tag('span', $t('yd_b_hammasi'), ['class' => 'tz-bf-och']) : ''), 'tz-bf-past'))
+                . ($royxat !== '' ? html_writer::tag('ul', $royxat, ['class' => 'tz-bf-royxat'])
+                    : html_writer::div($t('mg_nograde'), 'tzp-sub')),
+                ['class' => 'tzp-card tz-bf', 'data-tzm-c' => self::fan_rangi($fan)]);
+        }
+
+        // Umumiy natija: o'rtacha chorak bahosi, baholar taqsimoti, davomat.
+        $ort = $chorakbaho ? array_sum($chorakbaho) / count($chorakbaho) : null;
+        $soni = array_count_values($chorakbaho);
+        $taqsim = '';
+        foreach ([5, 4, 3, 2] as $b) {
+            $n = $soni[$b] ?? 0;
+            $taqsim .= html_writer::tag('li', $belgi($b)
+                . html_writer::tag('span', '', ['class' => 'tz-bf-chiziq tz-g-' . self::baho_sinf($b),
+                    'style' => '--p:' . ($chorakbaho ? round($n / count($chorakbaho) * 100) : 0) . '%'])
+                . html_writer::tag('b', (string) $n));
+        }
+        $umumiy = html_writer::tag('section',
+            html_writer::div(
+                html_writer::div(html_writer::tag('b', $ort !== null ? number_format($ort, 1, '.', '') : '–')
+                    . html_writer::tag('small', '/ 5'), 'tz-bu-halqa', ['style' => '--p:' . round(($ort ?? 0) / 5 * 100) . '%'])
+                . html_writer::div(html_writer::tag('b', $t('yd_b_ortacha'))
+                    . html_writer::tag('small', $t('yd_b_fanlar', count($fanlar))), 'tz-bu-nom'), 'tz-bu-ort')
+            . html_writer::tag('ul', $taqsim, ['class' => 'tz-bu-taqsim', 'aria-label' => $t('yd_b_taqsim')])
+            . ($davjami ? html_writer::div(html_writer::tag('small', $t('mg_attendance'))
+                . html_writer::tag('b', round($davbor / $davjami * 100) . '%'), 'tz-bu-dav') : ''),
+            ['class' => 'tzp-card tz-bu']);
+        $qanday = html_writer::tag('details', html_writer::tag('summary', $t('yd_b_qanday'))
+            . html_writer::tag('p', $t('yd_b_izoh', (object) array_map($son, $vazn))), ['class' => 'tz-bu-qanday']);
+        return $umumiy . html_writer::div($kartalar, 'tz-bf-grid') . $qanday;
+    }
+
     /**
      * Jadvalda tanlangan kun (?sana=YYYY-MM-DD). Noto'g'ri qiymat — bugun;
      * o'quv yilidan tashqaridagi sana yilning chetiga tortiladi.
