@@ -513,7 +513,7 @@ class yangi extends maket {
         $belgi = fn(int $b) => html_writer::tag('span', (string) $b, ['class' => 'tz-g tz-g-' . self::baho_sinf($b)]);
 
         $kartalar = '';
-        $chorakbaho = [];
+        $chorakbaho = $band = [];
         $davjami = $davbor = 0;
         foreach ($fanlar as $cid => $v) {
             $ts = \local_targetzenit\exam::term_score($uid, (int) $cid, $year, (string) $chorak->name);
@@ -570,6 +570,12 @@ class yangi extends maket {
                         . html_writer::tag('small', s($x['tur']) . ($x['ball'] !== '' ? ' · ' . $x['ball'] : '')))
                     . $belgi($x['baho']));
             }
+            // Bitta sahifada ranglar takrorlanmasin: band bo'lsa — keyingi bo'sh rang.
+            $rang = self::fan_rangi($fan);
+            for ($i = 0; $i < 8 && isset($band[$rang]); $i++) {
+                $rang = ($rang + 1) % 8;
+            }
+            $band[$rang] = true;
             // Halqa ball bo'yicha to'ladi; ball bo'lmasa — baho bo'yicha.
             $toldi = $ts->total !== null ? (float) $ts->total : ($ts->baho !== null ? $ts->baho / 5 * 100 : 0);
             $kartalar .= html_writer::tag('details',
@@ -587,7 +593,7 @@ class yangi extends maket {
                 . html_writer::div($qismlar, 'tz-bf-qismlar')
                 . ($royxat !== '' ? html_writer::tag('ul', $royxat, ['class' => 'tz-bf-royxat'])
                     : html_writer::div($t('mg_nograde'), 'tz-bf-bosh')),
-                ['class' => 'tzp-card tz-bf', 'data-tzm-c' => self::fan_rangi($fan)]);
+                ['class' => 'tzp-card tz-bf', 'data-tzm-c' => $rang]);
         }
 
         // Umumiy natija: o'rtacha chorak bahosi, baholar taqsimoti, davomat.
