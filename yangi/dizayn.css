@@ -1390,5 +1390,8 @@ a.tz-hf-ok:hover{background:var(--soft)}a.tz-hf-ok:focus-visible{outline:2px sol
 .tz-hf .tz-hf-bugun{min-height:46px;margin:0}
 .page-jadval .tz-oqp-deskjadval th.is-tanlangan{color:var(--ink);background:linear-gradient(var(--mid),var(--mid)) 50% 100%/100% 3px no-repeat}
 @media (max-width:719px){.tz-hf-hafta{flex:1 1 100%;justify-content:space-between}.tz-hf-forma{flex:1 1 0}.tz-hf-forma .tz-sana-field{flex:1 1 auto;max-width:none}}
+/* Sahifa surgichi ko'rinmaydi, aylantirish ishlayveradi */
+html,body{scrollbar-width:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
 /* Moodle xabarlari yon menyu ostida qolmasin */
 #user-notifications:not(:empty){margin:16px 16px 0 calc(var(--side) + 16px)}

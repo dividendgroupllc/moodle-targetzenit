@@ -1846,3 +1846,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans",system-ui,"
 }
 @media (max-width:1099.98px){.tz-main .tz-jurnal-grid{flex:none;width:100%}}
 @media (max-width:719.98px){.tz-bnav-item span{white-space:normal;line-height:1.1;text-align:center;overflow-wrap:normal;font-size:10.5px}}
+
+/* Sahifa surgichi ko'rinmaydi, aylantirish ishlayveradi */
+html,body{scrollbar-width:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
