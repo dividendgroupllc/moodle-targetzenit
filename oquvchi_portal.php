@@ -99,7 +99,7 @@ case 'bugun':
 default:
     if (\local_targetzenit\output\yangi::yoqilgan($view)) {
         echo \local_targetzenit\output\yangi::kun_karta($t('oq_hi',
-            s(\local_targetzenit\output\yangi::oz_ismi($USER->firstname))), $terms);
+            s(\local_targetzenit\output\yangi::salom_ismi($USER, !\local_targetzenit\ota::otami()))), $terms);
     } else {
         echo html_writer::div($t('oq_hi', s($USER->firstname)), 'tzp-h1');
         echo html_writer::div($t('oq_bugun_sub'), 'tzp-sub');

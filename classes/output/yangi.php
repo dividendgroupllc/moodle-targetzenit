@@ -56,6 +56,56 @@ class yangi extends maket {
         return $sozlar[0] ?? '';
     }
 
+    /**
+     * Salomlashuv uchun hurmatli ism: «Nodira Karim qizi», «Ali Vali o'g'li».
+     *
+     * Otasining ismi `firstname` ning davomida yoki `middlename` da bo'ladi.
+     * «qizi / o'g'li» faqat ANIQ ma'lum bo'lsa qo'shiladi; jins noma'lum bo'lsa
+     * faqat o'z ismi chiqadi (qizga «o'g'li» deb yozib qo'ymaslik uchun).
+     * Kattalarga (o'qituvchi, ota-ona) qo'shimcha qo'shilmaydi.
+     */
+    public static function salom_ismi(\stdClass $u, bool $bola, ?string $jins = null): string {
+        $ism = self::oz_ismi($u->firstname ?? '');
+        $ota = trim(\core_text::substr(trim((string) ($u->firstname ?? '')), \core_text::strlen($ism)));
+        if ($ota === '') {
+            $ota = trim((string) ($u->middlename ?? ''));
+        }
+        if ($ism === '' || $ota === '') {
+            return $ism;
+        }
+        // To'liq yozilgan: «… qizi», «… o'g'li», «…ovich», «…ovna».
+        if (preg_match('/(\s(qizi|o.?g.?li|қизи|ўғли)|(ov|ev|yev)(ich|na)|(ов|ев)(ич|на))$/iu', $ota)) {
+            return $ism . ' ' . $ota;
+        }
+        $jins = $jins ?? self::jinsi($u);
+        if (!$bola || $jins === '') {
+            return $ism;
+        }
+        $kirill = (bool) preg_match('/\p{Cyrillic}/u', $ota);
+        $qosh = $jins === 'q' ? ($kirill ? 'қизи' : 'qizi') : ($kirill ? 'ўғли' : "o'g'li");
+        return $ism . ' ' . $ota . ' ' . $qosh;
+    }
+
+    /**
+     * Jins: 'q' (qiz), 'o' (o'g'il) yoki '' (noma'lum).
+     * Manba: `jins` nomli profil maydoni; u bo'lmasa — familiyaning ayolcha shakli (-ova/-eva).
+     * Erkakcha familiyadan (-ov/-ev) xulosa QILINMAYDI: qizlarda ham uchraydi.
+     */
+    protected static function jinsi(\stdClass $u): string {
+        global $DB;
+        $qiymat = (string) $DB->get_field_sql('SELECT d.data FROM {user_info_data} d
+            JOIN {user_info_field} f ON f.id = d.fieldid
+            WHERE f.shortname = :n AND d.userid = :u', ['n' => 'jins', 'u' => (int) ($u->id ?? 0)], IGNORE_MULTIPLE);
+        $qiymat = \core_text::strtolower(trim($qiymat));
+        if (preg_match('/^(q|qiz|ayol|f|female|ж|жен|женский)$/u', $qiymat)) {
+            return 'q';
+        }
+        if (preg_match('/^(o.?g.?il|erkak|m|male|м|муж|мужской)$/u', $qiymat)) {
+            return 'o';
+        }
+        return preg_match('/(ova|eva|ова|ева)$/iu', trim((string) ($u->lastname ?? ''))) ? 'q' : '';
+    }
+
     /** Bitta satr (qisqa yozish uchun). */
     protected static function s(string $kalit): string {
         return get_string($kalit, 'local_targetzenit');

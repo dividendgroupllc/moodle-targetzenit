@@ -159,7 +159,7 @@ class ishstoli {
         // yashiriladi — ikki marta salomlashmaslik uchun).
         echo html_writer::tag('div',
             get_string('dir_afternoon', 'local_targetzenit', s(yangi::ustoz_yoqilgan()
-                ? yangi::oz_ismi($USER->firstname) : $USER->firstname)) . '!',
+                ? yangi::salom_ismi($USER, false) : $USER->firstname)) . '!',
             ['class' => 'tzp-h1']);
 
         if ($kun['ok'] && $kunjadvali) {
