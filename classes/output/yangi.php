@@ -46,6 +46,16 @@ class yangi extends maket {
             && (self::oquvchimi() || \local_targetzenit\ota::otami()));
     }
 
+    /**
+     * Faqat o'z ismi. Bazada `firstname` ga otasining ismi ham yozilgan bo'lishi
+     * mumkin («Nodira Karim») — salomlashuvda qizga o'g'il bolaning ismi
+     * aytilib qolmasligi uchun birinchi so'z olinadi.
+     */
+    public static function oz_ismi(?string $firstname): string {
+        $sozlar = preg_split('/\s+/u', trim((string) $firstname), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        return $sozlar[0] ?? '';
+    }
+
     /** Bitta satr (qisqa yozish uchun). */
     protected static function s(string $kalit): string {
         return get_string($kalit, 'local_targetzenit');
@@ -127,7 +137,7 @@ class yangi extends maket {
             ['type' => 'application/json', 'id' => 'tz-yangi-matn']);
 
         $bosh = self::bosh_url();
-        $ism = trim((string) $USER->firstname . ' ' . (string) $USER->lastname);
+        $ism = trim(self::oz_ismi($USER->firstname) . ' ' . (string) $USER->lastname);
         $harflar = \core_text::strtoupper(\core_text::substr((string) $USER->firstname, 0, 1)
             . \core_text::substr((string) $USER->lastname, 0, 1));
         $portal = self::s(self::ustozmi() ? 'yd_ustoz_portal'

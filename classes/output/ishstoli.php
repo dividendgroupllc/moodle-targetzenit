@@ -158,7 +158,8 @@ class ishstoli {
         // Maketdagi h1 salomlashuv (Moodle'ning /my sarlavhasi CSS bilan
         // yashiriladi — ikki marta salomlashmaslik uchun).
         echo html_writer::tag('div',
-            get_string('dir_afternoon', 'local_targetzenit', s($USER->firstname)) . '!',
+            get_string('dir_afternoon', 'local_targetzenit', s(yangi::ustoz_yoqilgan()
+                ? yangi::oz_ismi($USER->firstname) : $USER->firstname)) . '!',
             ['class' => 'tzp-h1']);
 
         if ($kun['ok'] && $kunjadvali) {
