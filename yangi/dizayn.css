@@ -1380,5 +1380,15 @@ a.tz-elon-item{transition:transform .3s var(--ease),box-shadow .3s}
   .page-jadval .tz-oqp-deskjadval td.tz-dam-td{height:1px;padding:5px;vertical-align:top}
   .page-jadval .tz-dam-td .tz-dam{justify-content:flex-start;padding-top:96px}
 }
+/* Jadval: sana filtri */
+.tz-hf{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px}
+.tz-hf-hafta{display:flex;align-items:center;gap:4px;min-height:46px;padding:0 4px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink)}
+.tz-hf-hafta b{min-width:190px;padding:0 6px;font-size:15px;font-weight:700;text-align:center;white-space:nowrap}
+.tz-hf-ok{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:var(--ink);font-size:26px;line-height:1;text-decoration:none}
+a.tz-hf-ok:hover{background:var(--soft)}a.tz-hf-ok:focus-visible{outline:2px solid var(--rimlight);outline-offset:-2px}.tz-hf-ok.is-off{opacity:.3}
+.tz-hf-forma{display:flex;margin:0}.tz-hf-forma .tz-sana-field{flex:0 0 auto;border-radius:999px}
+.tz-hf .tz-hf-bugun{min-height:46px;margin:0}
+.page-jadval .tz-oqp-deskjadval th.is-tanlangan{color:var(--ink);background:linear-gradient(var(--mid),var(--mid)) 50% 100%/100% 3px no-repeat}
+@media (max-width:719px){.tz-hf-hafta{flex:1 1 100%;justify-content:space-between}.tz-hf-forma{flex:1 1 0}.tz-hf-forma .tz-sana-field{flex:1 1 auto;max-width:none}}
 /* Moodle xabarlari yon menyu ostida qolmasin */
 #user-notifications:not(:empty){margin:16px 16px 0 calc(var(--side) + 16px)}

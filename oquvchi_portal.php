@@ -34,7 +34,9 @@ $view = optional_param('view', 'bugun', PARAM_ALPHA);
 $t = fn(string $k, $a = null) => get_string($k, 'local_targetzenit', $a);
 
 $PAGE->set_context($ctx);
-$PAGE->set_url(new moodle_url('/local/targetzenit/oquvchi_portal.php', ['view' => $view]));
+$PAGE->set_url(new moodle_url('/local/targetzenit/oquvchi_portal.php', ['view' => $view]
+    // Til almashtirilganda tanlangan hafta saqlansin.
+    + ($view === 'jadval' && ($sana = optional_param('sana', '', PARAM_ALPHANUMEXT)) !== '' ? ['sana' => $sana] : [])));
 $PAGE->set_pagelayout('embedded');
 $PAGE->set_title($t('oq_portal'));
 $PAGE->requires->css('/local/targetzenit/styles.css');
@@ -898,12 +900,15 @@ case 'vaz':
 // ============================================================ DARS JADVALI
 case 'jadval':
     echo html_writer::div($t('oq_jadval_h1'), 'tzp-h1');
-    echo html_writer::div($t('oq_jadval_sub2'), 'tzp-sub');
+    $yangimi = \local_targetzenit\output\yangi::yoqilgan($view);
+    echo html_writer::div($t($yangimi ? 'yd_j_izoh' : 'oq_jadval_sub2'), 'tzp-sub');
     // Joriy hafta (Du–Sh) — _slot dan. ISO kun (1=Du..7=Ya) bo'yicha aniq
     // hisoblanadi; «monday this week» matn tahlili ishonchsiz (GNU tuzog'i).
-    $dow = (int) date('N');
-    $monday = date('Y-m-d', strtotime('-' . ($dow - 1) . ' days'));
-    $saturday = date('Y-m-d', strtotime('+' . (6 - $dow) . ' days'));
+    // Yangi dizaynda hafta sana filtri bilan tanlanadi (?sana=).
+    $tanlangan = $yangimi ? \local_targetzenit\output\yangi::tanlangan_kun($terms) : date('Y-m-d');
+    $dow = (int) date('N', strtotime($tanlangan));
+    $monday = date('Y-m-d', strtotime($tanlangan . ' -' . ($dow - 1) . ' days'));
+    $saturday = date('Y-m-d', strtotime($monday . ' +5 days'));
     $hafta = student_view::hafta($uid, $year, $monday, $saturday);
 
     // DETENTION — jadvalning pastki satri. Kun bo'yicha guruhlanadi:
@@ -937,8 +942,9 @@ case 'jadval':
     };
 
     // YANGI DIZAYN: hafta setkasi doim to'liq (Du–Ju), dam kunlarida sababi yoziladi.
-    if (\local_targetzenit\output\yangi::yoqilgan($view)) {
-        echo \local_targetzenit\output\yangi::jadval($uid, $year, $monday, $hafta, $detkun, $detsatr);
+    if ($yangimi) {
+        echo \local_targetzenit\output\yangi::hafta_filtri($tanlangan, $monday, $terms);
+        echo \local_targetzenit\output\yangi::jadval($uid, $year, $monday, $hafta, $detkun, $detsatr, $tanlangan);
         break;
     }
 

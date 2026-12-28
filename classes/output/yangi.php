@@ -39,6 +39,9 @@ class yangi extends maket {
         return $fayl === 'oquvchi_portal' ? $faol : $fayl;
     }
 
+    /** Familiya maydoni boshida qolib ketgan «qizi / o'g'li». */
+    const QOSHIMCHA = '/^(qizi|o.?g.?li|қизи|ўғли)(?:\s+|$)/iu';
+
     /** Shu sahifa yangi dizaynda chiziladimi? */
     public static function yoqilgan(string $faol): bool {
         return self::ustoz_yoqilgan() || (in_array(self::sahifa($faol), self::SAHIFALAR, true)
@@ -72,6 +75,11 @@ class yangi extends maket {
         }
         if ($ism === '' || $ota === '') {
             return $ism;
+        }
+        // Frappe'dan kelgan yozuv: firstname «Nodira Karim», lastname «qizi Aliyeva».
+        if (preg_match(self::QOSHIMCHA, trim((string) ($u->lastname ?? '')), $m)
+                && !preg_match('/\s(qizi|o.?g.?li|қизи|ўғли)$/iu', $ota)) {
+            return $ism . ' ' . $ota . ' ' . $m[1];
         }
         // To'liq yozilgan: «… qizi», «… o'g'li», «…ovich», «…ovna».
         if (preg_match('/(\s(qizi|o.?g.?li|қизи|ўғли)|(ov|ev|yev)(ich|na)|(ов|ев)(ич|на))$/iu', $ota)) {
@@ -187,9 +195,10 @@ class yangi extends maket {
             ['type' => 'application/json', 'id' => 'tz-yangi-matn']);
 
         $bosh = self::bosh_url();
-        $ism = trim(self::oz_ismi($USER->firstname) . ' ' . (string) $USER->lastname);
+        $familiya = preg_replace(self::QOSHIMCHA, '', trim((string) $USER->lastname));
+        $ism = trim(self::oz_ismi($USER->firstname) . ' ' . $familiya);
         $harflar = \core_text::strtoupper(\core_text::substr((string) $USER->firstname, 0, 1)
-            . \core_text::substr((string) $USER->lastname, 0, 1));
+            . \core_text::substr($familiya, 0, 1));
         $portal = self::s(self::ustozmi() ? 'yd_ustoz_portal'
             : (\local_targetzenit\ota::otami() ? 'yd_ota_portal' : 'oq_portal'));
         $logo = html_writer::empty_tag('img', [
@@ -440,11 +449,68 @@ class yangi extends maket {
     }
 
     /**
+     * Jadvalda tanlangan kun (?sana=YYYY-MM-DD). Noto'g'ri qiymat — bugun;
+     * o'quv yilidan tashqaridagi sana yilning chetiga tortiladi.
+     */
+    public static function tanlangan_kun(array $choraklar): string {
+        $bugun = date('Y-m-d');
+        $sana = optional_param('sana', '', PARAM_RAW_TRIMMED);
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $sana, $m)
+                || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return $bugun;
+        }
+        [$min, $max] = self::yil_chegarasi($choraklar);
+        return $min === '' ? $sana : max($min, min($max, $sana));
+    }
+
+    /** O'quv yilining birinchi va oxirgi kuni (bugun ham ichida). */
+    protected static function yil_chegarasi(array $choraklar): array {
+        if (!$choraklar) {
+            return ['', ''];
+        }
+        $bugun = date('Y-m-d');
+        return [min($bugun, ...array_column($choraklar, 'startdate')),
+            max($bugun, ...array_column($choraklar, 'enddate'))];
+    }
+
+    /** Sana filtri: oldingi/keyingi hafta, kalendar va «Bugun». */
+    public static function hafta_filtri(string $kun, string $monday, array $choraklar): string {
+        [$min, $max] = self::yil_chegarasi($choraklar);
+        $url = fn(array $p = []) => new moodle_url('/local/targetzenit/oquvchi_portal.php', ['view' => 'jadval'] + $p);
+        $siljit = fn(string $qadam) => date('Y-m-d', strtotime($monday . ' ' . $qadam));
+        $strelka = function (string $sana, bool $bormi, string $nom, string $belgi) use ($url): string {
+            $attr = ['class' => 'tz-hf-ok', 'aria-label' => self::s($nom), 'title' => self::s($nom)];
+            return $bormi ? html_writer::link($url(['sana' => $sana]), $belgi, $attr)
+                : html_writer::tag('span', $belgi, ['class' => 'tz-hf-ok is-off', 'aria-hidden' => 'true']);
+        };
+        $joriy = $monday === date('Y-m-d', strtotime('-' . ((int) date('N') - 1) . ' days'));
+        $maydon = ['type' => 'date', 'name' => 'sana', 'value' => $kun, 'aria-label' => self::s('yd_j_sana'),
+            'onchange' => 'this.form.submit()'];
+        if ($min !== '') {
+            $maydon += ['min' => $min, 'max' => $max];
+        }
+        return html_writer::div(
+            html_writer::div(
+                $strelka($siljit('-7 days'), $min === '' || $siljit('-1 day') >= $min, 'yd_j_oldingi', '‹')
+                . html_writer::tag('b', self::sana($monday) . ' – ' . self::sana($siljit('+4 days')))
+                . $strelka($siljit('+7 days'), $max === '' || $siljit('+7 days') <= $max, 'yd_j_keyingi', '›'),
+                'tz-hf-hafta')
+            . html_writer::tag('form',
+                html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'view', 'value' => 'jadval'])
+                . html_writer::empty_tag('input', $maydon)
+                . html_writer::tag('noscript', html_writer::tag('button', 'OK', ['class' => 'tzp-btn'])),
+                ['method' => 'get', 'action' => $url()->out_omit_querystring(), 'class' => 'tz-hf-forma'])
+            . ($joriy && $kun === date('Y-m-d') ? ''
+                : html_writer::link($url(), self::s('yd_j_bugun'), ['class' => 'tzp-btn tz-hf-bugun'])),
+            'tz-hf');
+    }
+
+    /**
      * Hafta jadvali. Setka HAR DOIM bir xil: dushanba–juma va barcha dars
      * soatlari joyida turadi; dars yo'q kunlarda ustun o'rniga sababi yoziladi.
      */
     public static function jadval(int $uid, string $year, string $monday, array $hafta,
-            array $detkun, \Closure $detsatr): string {
+            array $detkun, \Closure $detsatr, string $tanlangan = ''): string {
         $kunsana = fn(int $d) => date('Y-m-d', strtotime($monday . ' +' . ($d - 1) . ' days'));
         $ismlar = self::oqituvchilar($hafta);
         $bugun = date('Y-m-d');
@@ -487,7 +553,8 @@ class yangi extends maket {
         foreach ($kunlar as $d) {
             $bosh .= html_writer::tag('th', s(\local_targetzenit\timetable::kun_nomi($d))
                 . html_writer::tag('small', date('d.m', strtotime($kunsana($d)))),
-                $kunsana($d) === $bugun ? ['class' => 'is-today'] : []);
+                $kunsana($d) === $bugun ? ['class' => 'is-today']
+                    : ($kunsana($d) === $tanlangan ? ['class' => 'is-tanlangan'] : []));
         }
         $tana = '';
         $birinchi = true;
@@ -533,7 +600,7 @@ class yangi extends maket {
         // ------- Telefon: kun tugmalari va bitta kun.
         $faol = $kunlar[0];
         foreach ($kunlar as $d) {
-            $faol = $kunsana($d) === $bugun ? $d : $faol;
+            $faol = $kunsana($d) === ($tanlangan ?: $bugun) ? $d : $faol;
         }
         $chip = $panel = '';
         foreach ($kunlar as $d) {
