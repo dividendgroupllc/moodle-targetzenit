@@ -1,0 +1,539 @@
+<?php
+// YANGI DIZAYN — «Bugun» sahifasi (o'quvchi va ota-ona).
+//
+// Sozlama: local_targetzenit/yangi_dizayn (standart holatda O'CHIQ).
+// O'chiq bo'lsa hech narsa o'zgarmaydi: eski maket qobig'i ishlaydi.
+// Dizayn fayllari — yangi/ papkasida (dizayn.css, dizayn.js, tema.js).
+
+namespace local_targetzenit\output;
+
+use html_writer;
+use moodle_url;
+
+defined('MOODLE_INTERNAL') || die();
+
+class yangi extends maket {
+
+    /** Yangi dizayndagi sahifalar. Yangi sahifa tayyor bo'lsa shu yerga qo'shiladi. */
+    const SAHIFALAR = ['bugun', 'jadval', 'baho', 'davomat', 'tolov', 'vaz', 'ishlar', 'imt',
+        'olimp', 'elon', 'sharhlarim', 'murojaatim', 'muloqot', 'kirdi_chiqdi', 'darsim', 'ish'];
+
+    /** «Katta» (jiddiyroq) uslub yoqilgan sahifalar: yangi/katta.css. Ro'yxat bo'sh bo'lsa uslub o'chadi. */
+    const KATTA = [];
+
+    /** Menyu guruhlari: satr kaliti => bandlar (tablar() kalitlari). */
+    const GURUHLAR = [
+        'yd_g_oqish' => ['bugun', 'jadval', 'baho', 'vaz', 'imt', 'olimp'],
+        'yd_g_maktab' => ['davomat', 'kirdichiqdi', 'elon', 'ishlar'],
+        'yd_g_aloqa' => ['muloqot', 'sharh', 'murojaat'],
+        'yd_g_moliya' => ['tolov'],
+    ];
+
+    /**
+     * Sahifa nomi (body.page-*). Portal bo'limlarida — bo'lim kaliti, alohida
+     * fayllarda — fayl nomi: darsim.php ham «bugun» tabini yoqadi, lekin
+     * uning ko'rinishi boshqa.
+     */
+    public static function sahifa(string $faol): string {
+        $fayl = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''), '.php');
+        return $fayl === 'oquvchi_portal' ? $faol : $fayl;
+    }
+
+    /** Shu sahifa yangi dizaynda chiziladimi? */
+    public static function yoqilgan(string $faol): bool {
+        return self::ustoz_yoqilgan() || (in_array(self::sahifa($faol), self::SAHIFALAR, true)
+            && !empty(get_config('local_targetzenit', 'yangi_dizayn'))
+            && (self::oquvchimi() || \local_targetzenit\ota::otami()));
+    }
+
+    /** Bitta satr (qisqa yozish uchun). */
+    protected static function s(string $kalit): string {
+        return get_string($kalit, 'local_targetzenit');
+    }
+
+    /** Skriptlar uchun matnlar — foydalanuvchi tilida. */
+    protected static function matnlar(): array {
+        $m = [];
+        foreach (['kun', 'soat', 'daq', 'hozir', 'tugashiga', 'birinchi', 'keyingi', 'keyin',
+                'bugunhammasi', 'tugadi', 'yoq', 'dam', 'qoldi', 'tatilgacha', 'tatil', 'yangiyil'] as $k) {
+            $m[$k] = self::s('yd_' . $k);
+        }
+        $m['profil'] = [
+            'open' => self::s('yd_p_menyu'),
+            'role' => self::s(self::ustozmi() ? 'yd_p_ustoz'
+                : (\local_targetzenit\ota::otami() ? 'yd_p_ota' : 'yd_p_oquvchi')),
+            'theme' => self::s('yd_p_mavzu'), 'light' => self::s('yd_p_yorug'),
+            'dark' => self::s('yd_p_qorongi'), 'auto' => self::s('yd_p_avto'),
+            'lang' => get_string('language'), 'exit' => get_string('logout'),
+        ];
+        return $m;
+    }
+
+    /** Guruhlangan bandlar: [guruh nomi => [kalit => [matn, url, son]]]. */
+    protected static function guruhla(array $tablar): array {
+        $band = [];
+        foreach ($tablar as $k => $tab) {
+            $band[$k] = [$k === 'bugun' ? self::s('yd_bugun') : self::s($tab[0]),
+                new moodle_url($tab[1]), (int) ($tab[2] ?? 0)];
+        }
+        $band['kirdichiqdi'] = [self::s('kc_title'),
+            new moodle_url('/local/targetzenit/kirdi_chiqdi.php'), 0];
+        if (self::ustozmi()) {
+            $band['oylik'] = [self::s('mypayroll'), new moodle_url('/local/targetzenit/oylik.php'), 0];
+        }
+        $natija = [];
+        foreach ((self::ustozmi() ? self::USTOZ_GURUHLAR : self::GURUHLAR) as $nom => $kalitlar) {
+            foreach ($kalitlar as $k) {
+                if (isset($band[$k])) {
+                    $natija[$nom][$k] = $band[$k];
+                    unset($band[$k]);
+                }
+            }
+        }
+        // Guruhi belgilanmagan yangi band yo'qolib qolmasin.
+        foreach ($band as $k => $b) {
+            $natija['yd_g_maktab'][$k] = $b;
+        }
+        return $natija;
+    }
+
+    /** Menyu havolasi: ikonka + matn + son. */
+    protected static function havola(string $k, array $b, string $klass, bool $faol): string {
+        $attr = ['class' => $klass . ($faol ? ' tz-on' : '')];
+        if ($faol) {
+            $attr['aria-current'] = 'page';
+        }
+        return html_writer::link($b[1], self::ikonka($k)
+            . html_writer::tag('span', $b[0])
+            . ($b[2] > 0 ? html_writer::tag('em', (string) $b[2], ['class' => 'tz-mbadge']) : ''), $attr);
+    }
+
+    /** Qobiq boshi (maket::boshla o'rniga). */
+    public static function chiz(string $faol, array $tablar): void {
+        global $OUTPUT;
+        self::tayyorla($faol);
+        // Boost va eski styles.css bu yerda kerak emas: dizayn o'z uslubi bilan keladi.
+        echo self::tozala($OUTPUT->header());
+        self::qobiq($faol, $tablar);
+    }
+
+    /** Ramka: yuqori panel, yon menyu, pastki navigatsiya. <main> ni ochadi. */
+    public static function qobiq(string $faol, array $tablar): void {
+        global $PAGE, $USER;
+        $yol = '/local/targetzenit/yangi/';
+
+        echo html_writer::tag('script',
+            json_encode(self::matnlar(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP),
+            ['type' => 'application/json', 'id' => 'tz-yangi-matn']);
+
+        $bosh = self::bosh_url();
+        $ism = trim((string) $USER->firstname . ' ' . (string) $USER->lastname);
+        $harflar = \core_text::strtoupper(\core_text::substr((string) $USER->firstname, 0, 1)
+            . \core_text::substr((string) $USER->lastname, 0, 1));
+        $portal = self::s(self::ustozmi() ? 'yd_ustoz_portal'
+            : (\local_targetzenit\ota::otami() ? 'yd_ota_portal' : 'oq_portal'));
+        $logo = html_writer::empty_tag('img', [
+            'src' => (new moodle_url($yol . 'logo_oq.png'))->out(false),
+            'alt' => 'Target International School', 'class' => 'tz-top-logo']);
+
+        // ------- Yuqori panel.
+        $tillar = get_string_manager()->get_list_of_translations();
+        $joriy = current_language();
+        $til = '';
+        $tilsheet = '';
+        foreach (['uz', 'ru', 'en'] as $t) {
+            if (!isset($tillar[$t])) {
+                continue;
+            }
+            $on = strpos($joriy, $t) === 0 ? ' tz-on' : '';
+            $turl = new moodle_url($PAGE->url, ['lang' => $t]);
+            $til .= html_writer::link($turl, strtoupper($t), ['class' => 'tz-top-lang-btn' . $on]);
+            $tilsheet .= html_writer::link($turl, strtoupper($t), ['class' => 'tz-sheet-til' . $on]);
+        }
+        $chiqish = new moodle_url('/login/logout.php', ['sesskey' => sesskey()]);
+        echo html_writer::tag('header',
+            html_writer::link($bosh, $logo . html_writer::tag('small', $portal), ['class' => 'tz-top-brand'])
+            . html_writer::tag('span', userdate(time(), '%A, %d-%B %Y'), ['class' => 'tz-top-date'])
+            . html_writer::tag('span', '', ['class' => 'tz-top-sp'])
+            . html_writer::tag('span', $til, ['class' => 'tz-top-lang'])
+            . html_writer::tag('span', s($harflar), ['class' => 'tz-top-avatar', 'aria-hidden' => 'true'])
+            . html_writer::tag('span', s($ism), ['class' => 'tz-top-name'])
+            . html_writer::link($chiqish, get_string('logout'), ['class' => 'tz-top-exit']),
+            ['class' => 'tz-top']);
+
+        // ------- Yon menyu (kompyuter) va «Yana» paneli (telefon): bir xil guruhlar.
+        $guruhlar = self::guruhla($tablar);
+        $yon = html_writer::link($bosh, $logo . html_writer::tag('small', $portal), ['class' => 'side-brand']);
+        $sheet = '';
+        foreach ($guruhlar as $nom => $bandlar) {
+            $a = $b = '';
+            foreach ($bandlar as $k => $band) {
+                $a .= self::havola($k, $band, 'tz-nav-tab', $k === $faol);
+                $b .= self::havola($k, $band, 'tz-sheet-item', $k === $faol);
+            }
+            $sarlavha = html_writer::tag('p', self::s($nom));
+            $yon .= html_writer::div($sarlavha . $a, 'nav-group');
+            $sheet .= html_writer::div($sarlavha . html_writer::div($b, 'sheet-grid'), 'nav-group');
+        }
+        echo html_writer::tag('nav', $yon, ['class' => 'tz-nav', 'aria-label' => self::s('yd_menyu')]);
+
+        // ------- Pastki navigatsiya.
+        $hammasi = array_merge(...array_values($guruhlar));
+        $bnav = self::bnav_kalitlar($tablar);
+        $past = '';
+        foreach ($bnav as $k) {
+            $past .= self::havola($k, $hammasi[$k], 'tz-bnav-item', $k === $faol);
+        }
+        $past .= html_writer::tag('button',
+            self::svg('<circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>', true)
+            . html_writer::tag('span', self::s('mob_yana')),
+            ['class' => 'tz-bnav-item' . (in_array($faol, $bnav, true) ? '' : ' tz-on'), 'type' => 'button',
+             'id' => 'tz-bnav-yana', 'aria-expanded' => 'false', 'aria-controls' => 'tz-sheetwrap']);
+        echo html_writer::tag('nav', $past, ['class' => 'tz-bnav', 'aria-label' => self::s('yd_menyu')]);
+
+        echo html_writer::div(
+            html_writer::div('', 'tz-mdim', ['data-tz-yop' => '1'])
+            . html_writer::div(
+                html_writer::div('', 'tz-sheet-grab')
+                . html_writer::div(html_writer::tag('span', s($harflar), ['class' => 'tz-sheet-av'])
+                    . html_writer::tag('b', s($ism)), 'tz-sheet-usr')
+                . $sheet
+                . html_writer::div($tilsheet, 'tz-sheet-langrow'),
+                'tz-sheet', ['role' => 'dialog', 'aria-modal' => 'true', 'aria-label' => self::s('mob_yana')]),
+            'tz-sheetwrap', ['id' => 'tz-sheetwrap', 'hidden' => 'hidden']);
+
+        echo html_writer::start_tag('main', ['class' => 'tz-main']);
+    }
+
+    /** Hafta darslaridagi o'qituvchilar: [userid => ism]. */
+    public static function oqituvchilar(array $hafta): array {
+        global $DB;
+        $ids = array_unique(array_filter(array_map(fn($s) => (int) ($s->teacheruserid ?? 0), $hafta)));
+        if (!$ids) {
+            return [];
+        }
+        $nomlar = implode(', ', \core_user\fields::get_name_fields());
+        return array_map(fn($u) => fullname($u),
+            $DB->get_records_list('user', 'id', $ids, '', 'id, ' . $nomlar));
+    }
+
+    /** Jadval katagidagi dars: fan, o'qituvchi, xona (karta — dizayn.js). */
+    public static function jadval_dars(moodle_url $url, \stdClass $sl, array $ismlar): string {
+        $fan = format_string($sl->subjectname);
+        $ism = $ismlar[(int) ($sl->teacheruserid ?? 0)] ?? '';
+        $xona = trim((string) $sl->room);
+        return html_writer::link($url,
+            html_writer::tag('b', $fan, ['class' => 'tz-dl-subj'])
+            . ($ism !== '' ? html_writer::tag('small', s($ism), ['class' => 'tz-dl-teacher']) : '')
+            . ($xona !== '' ? html_writer::tag('small', s($xona),
+                ['class' => 'tz-dl-room', 'data-room' => $xona]) : ''),
+            ['title' => implode(' · ', [$fan, $ism, $xona])]);
+    }
+
+    /** O'qituvchi portalining yangi dizayndagi fayllari => menyudagi band. */
+    const USTOZ = [
+        'bosh' => 'bosh', 'index' => 'jadval', 'dars' => 'jadval', 'jurnal' => 'jurnal',
+        'oqituvchi' => 'darslarim', 'reja' => 'darslarim', 'topshiriqlar' => 'darslarim',
+        'baholash' => 'darslarim', 'dars_tahlil' => 'darslarim', 'sharh' => 'darslarim',
+        'oquvchi360' => 's360', 'xavotir_yoz' => 's360', 'detentionlar' => 'detention',
+        'elon' => 'elon', 'muloqot' => 'muloqot', 'ishlarim' => 'ishlarim', 'ish' => 'ishlarim',
+        'ish_yangi' => 'ishlarim', 'kirdi_chiqdi' => 'kirdichiqdi', 'oylik' => 'oylik',
+        'imtihonlar' => 'imtihon', 'imtihon_yangi' => 'imtihon', 'imtihon_baho' => 'imtihon',
+        'imtihon_savol' => 'imtihon', 'imtihon_paper' => 'imtihon', 'imtihon_en_yangi' => 'imtihon',
+        'imtihon_en_kuzat' => 'imtihon', 'imtihon_en_essay' => 'imtihon',
+    ];
+
+    const USTOZ_GURUHLAR = [
+        'yd_g_dars' => ['bosh', 'jadval', 'darslarim', 'jurnal', 'imtihon'],
+        'yd_g_oquvchilar' => ['s360', 'detention', 'tutor'],
+        'yd_g_maktab' => ['elon', 'ishlarim', 'kirdichiqdi', 'oylik'],
+        'yd_g_aloqa' => ['muloqot'],
+    ];
+
+    /** Joriy odam oddiy O'QITUVCHI portalidami (direktor, psixolog, koordinator emas)? */
+    public static function ustozmi(): bool {
+        global $USER;
+        static $natija = null;
+        if ($natija === null) {
+            $ctx = \context_system::instance();
+            $natija = isloggedin() && !is_siteadmin() && self::rejim() !== 'koordinator'
+                && !has_capability('local/targetzenit:viewteachers', $ctx)
+                && !has_capability('local/targetzenit:psixolog', $ctx)
+                && \local_targetzenit\teacher::has_any((int) $USER->id);
+        }
+        return $natija;
+    }
+
+    /** Shu fayl o'qituvchiga yangi dizaynda chiziladimi? */
+    public static function ustoz_yoqilgan(): bool {
+        return isset(self::USTOZ[self::sahifa('')])
+            && !empty(get_config('local_targetzenit', 'yangi_dizayn')) && self::ustozmi();
+    }
+
+    /**
+     * Boost va eski styles.css havolalarini olib tashlaydi. O'qituvchi sahifalarida
+     * Boost alohida qatlamda (ustoz.css ichida) yuklanadi.
+     */
+    public static function tozala(string $html): string {
+        return preg_replace(
+            '#<link[^>]+href="[^"]*(?:/theme/styles(?:_debug)?\.php|/local/targetzenit/styles\.css)[^"]*"[^>]*>#',
+            '', $html) ?? $html;
+    }
+
+    /** Uslub va skriptlar. Header'dan OLDIN chaqiriladi. */
+    public static function tayyorla(string $faol): void {
+        global $PAGE;
+        $yol = '/local/targetzenit/yangi/';
+        $ustoz = self::ustoz_yoqilgan();
+        $PAGE->add_body_class('tz-shell');
+        $PAGE->add_body_class($ustoz ? 'page-t-' . self::sahifa($faol) : 'page-' . self::sahifa($faol));
+        $PAGE->requires->css($yol . ($ustoz ? 'ustoz.css' : 'dizayn.css'));
+        if (!$ustoz && in_array(self::sahifa($faol), self::KATTA, true)) {
+            $PAGE->add_body_class('tz-katta');
+            $PAGE->requires->css($yol . 'katta.css');
+        }
+        $PAGE->requires->js(new moodle_url($yol . 'tema.js'), true);
+        $PAGE->requires->js(new moodle_url('/local/targetzenit/js/mobil.js'));
+        $PAGE->requires->js(new moodle_url($yol . 'dizayn.js'));
+    }
+
+    /**
+     * Edulytics qobig'i (shell) uchun: ramka + ichki tablar.
+     * Asosiy menyuda bo'lmagan bandlar sahifa tepasida sub-tab bo'lib chiqadi.
+     */
+    public static function shell_qobiq(string $active, array $tabs): void {
+        $asosiy = self::tablar();
+        self::qobiq(self::USTOZ[self::sahifa('')], $asosiy);
+        $bor = array_map(fn($t) => (new moodle_url($t[1]))->out(false), $asosiy);
+        $bor[] = (new moodle_url('/local/targetzenit/oylik.php'))->out(false);
+        $sub = '';
+        $soni = 0;
+        foreach ($tabs as $kod => [$nom, $url]) {
+            $u = $url instanceof moodle_url ? $url : new moodle_url($url);
+            if ($kod !== $active && in_array($u->out(false), $bor, true)) {
+                continue;
+            }
+            $sub .= html_writer::link($u, $nom, ['class' => 'tz-subtab' . ($kod === $active ? ' tz-on' : '')]);
+            $soni++;
+        }
+        if ($soni > 1) {
+            echo html_writer::div($sub, 'tz-subnav');
+        }
+    }
+
+    /** Sana foydalanuvchi tilida: «12-yanvar». Tushlik vaqti — mintaqa kunni siljitmasin. */
+    protected static function sana(string $ymd): string {
+        // U+2011 — uzilmas defis: sana ikki qatorga bo'linmasin.
+        return str_replace('-', "\u{2011}", userdate(strtotime($ymd . ' 12:00'), '%d-%B'));
+    }
+
+    /**
+     * Shu kuni maktab dam oladimi? Manba — maktab kalendari (choraklar va bayramlar).
+     *
+     * @return array|null null — o'quv kuni; aks holda nom (sarlavha), oraliq, qaytish
+     */
+    public static function dam_sababi(string $kun, string $year): ?array {
+        global $DB;
+        static $kesh = [];
+        if (!isset($kesh[$year])) {
+            $kesh[$year] = array_values($DB->get_records('local_targetzenit_calendar',
+                ['academicyear' => $year], 'startdate ASC'));
+        }
+        $t = fn(string $k, $a = null) => get_string($k, 'local_targetzenit', $a);
+        $choraklar = [];
+        foreach ($kesh[$year] as $r) {
+            if ($r->entrytype === 'holiday' && $kun >= $r->startdate
+                    && $kun <= max((string) $r->enddate, (string) $r->startdate)) {
+                return ['nom' => format_string($r->name), 'oraliq' => '', 'qaytish' => $t('yd_d_bayram')];
+            }
+            if ($r->entrytype === 'term') {
+                $choraklar[] = $r;
+            }
+        }
+        $oldingi = null;
+        foreach ($choraklar as $ch) {
+            if ($kun < $ch->startdate) {
+                // Choraklar orasi (yoki o'quv yili hali boshlanmagan).
+                $boshi = $oldingi ? date('Y-m-d', strtotime($oldingi->enddate . ' +1 day')) : '';
+                $oxiri = date('Y-m-d', strtotime($ch->startdate . ' -1 day'));
+                return [
+                    'nom' => $t('yd_d_tatil'),
+                    'oraliq' => $boshi !== '' ? self::sana($boshi) . ' – ' . self::sana($oxiri) : '',
+                    'qaytish' => $t('yd_d_qaytish', self::sana($ch->startdate)),
+                ];
+            }
+            if ($kun <= $ch->enddate) {
+                return (int) date('N', strtotime($kun)) >= 6
+                    ? ['nom' => $t('yd_d_dam'), 'oraliq' => '', 'qaytish' => ''] : null;
+            }
+            $oldingi = $ch;
+        }
+        return $choraklar ? ['nom' => $t('yd_d_yozgi'), 'oraliq' => '', 'qaytish' => ''] : null;
+    }
+
+    /** Dam kuni bloki: nishon belgisi, sarlavha, sanalar. */
+    protected static function dam_blok(array $dam): string {
+        return html_writer::div(
+            html_writer::tag('b', $dam['nom'])
+            . ($dam['oraliq'] !== '' ? html_writer::tag('span', $dam['oraliq']) : '')
+            . ($dam['qaytish'] !== '' ? html_writer::tag('small', $dam['qaytish']) : ''), 'tz-dam');
+    }
+
+    /**
+     * Hafta jadvali. Setka HAR DOIM bir xil: dushanba–juma va barcha dars
+     * soatlari joyida turadi; dars yo'q kunlarda ustun o'rniga sababi yoziladi.
+     */
+    public static function jadval(int $uid, string $year, string $monday, array $hafta,
+            array $detkun, \Closure $detsatr): string {
+        $kunsana = fn(int $d) => date('Y-m-d', strtotime($monday . ' +' . ($d - 1) . ' days'));
+        $ismlar = self::oqituvchilar($hafta);
+        $bugun = date('Y-m-d');
+
+        // Dars soatlari yaqin haftalardan olinadi — ta'til haftasida ham qatorlar joyida.
+        $soat = [];
+        $kunlar = [1, 2, 3, 4, 5];
+        $yaqin = \local_targetzenit\student_view::hafta($uid, $year,
+            date('Y-m-d', strtotime($monday . ' -28 days')), date('Y-m-d', strtotime($monday . ' +34 days')));
+        foreach (array_merge($hafta, $yaqin) as $sl) {
+            if (empty($soat[(int) $sl->lessonno])) {
+                $soat[(int) $sl->lessonno] = (string) $sl->starttime;
+            }
+            if ((int) $sl->dayno === 6) {
+                $kunlar[5] = 6;
+            }
+        }
+        if (!$soat) {
+            return html_writer::div(self::s('oq_no_jadval'), 'tz-dir-none');
+        }
+        ksort($soat);
+
+        $grid = [];
+        foreach ($hafta as $sl) {
+            $grid[(int) $sl->dayno][(int) $sl->lessonno][] = $sl;
+        }
+        // Darssiz kunlar: sababi kalendardan, bo'lmasa — «dars yo'q».
+        $dam = [];
+        foreach ($kunlar as $d) {
+            if (empty($grid[$d])) {
+                $dam[$d] = self::dam_sababi($kunsana($d), $year)
+                    ?? ['nom' => self::s('yd_yoq'), 'oraliq' => '', 'qaytish' => ''];
+            }
+        }
+        $url = fn($sl, int $l) => new moodle_url('/local/targetzenit/darsim.php',
+            ['course' => (int) $sl->courseid, 'date' => $sl->lessondate, 'lessonno' => $l]);
+
+        // ------- Kompyuter: hafta setkasi.
+        $bosh = html_writer::tag('th', self::s('oq_time'));
+        foreach ($kunlar as $d) {
+            $bosh .= html_writer::tag('th', s(\local_targetzenit\timetable::kun_nomi($d))
+                . html_writer::tag('small', date('d.m', strtotime($kunsana($d)))),
+                $kunsana($d) === $bugun ? ['class' => 'is-today'] : []);
+        }
+        $tana = '';
+        $birinchi = true;
+        foreach ($soat as $l => $vaqt) {
+            $tr = html_writer::tag('td', html_writer::tag('b', $vaqt !== '' ? s($vaqt) : (string) $l)
+                . html_writer::tag('small', ' ' . self::s('oq_para') . ' ' . $l));
+            foreach ($kunlar as $i => $d) {
+                if (isset($dam[$d])) {
+                    // Yonma-yon bir xil dam kunlari bitta katakka birlashadi.
+                    $oldin = $i > 0 && ($dam[$kunlar[$i - 1]] ?? null) === $dam[$d];
+                    if ($birinchi && !$oldin) {
+                        $eni = 1;
+                        while (isset($kunlar[$i + $eni]) && ($dam[$kunlar[$i + $eni]] ?? null) === $dam[$d]) {
+                            $eni++;
+                        }
+                        $tr .= html_writer::tag('td', self::dam_blok($dam[$d]),
+                            ['class' => 'tz-dam-td', 'rowspan' => count($soat), 'colspan' => $eni]);
+                    }
+                    continue;
+                }
+                $ichi = '';
+                foreach ($grid[$d][$l] ?? [] as $sl) {
+                    $ichi .= html_writer::div(self::jadval_dars($url($sl, $l), $sl, $ismlar), 'tz-dl-topic');
+                }
+                $tr .= html_writer::tag('td', $ichi !== '' ? $ichi : '·', ['data-kun' => $i]
+                    + ($kunsana($d) === $bugun ? ['class' => 'is-today'] : []));
+            }
+            $tana .= html_writer::tag('tr', $tr);
+            $birinchi = false;
+        }
+        if ($detkun) {
+            $tr = html_writer::tag('td', html_writer::tag('b', self::s('det_label'))
+                . html_writer::tag('small', ' ' . self::s('det_kechki')));
+            foreach ($kunlar as $d) {
+                $tr .= html_writer::tag('td', isset($detkun[$d]) ? $detsatr($detkun[$d]) : '·');
+            }
+            $tana .= html_writer::tag('tr', $tr, ['class' => 'tz-det-row']);
+        }
+        $html = html_writer::div(html_writer::div(html_writer::tag('table',
+            html_writer::tag('thead', html_writer::tag('tr', $bosh)) . html_writer::tag('tbody', $tana),
+            ['class' => 'tz-dir-table']), 'tz-dir-tablewrap'), 'tz-oqp-deskjadval');
+
+        // ------- Telefon: kun tugmalari va bitta kun.
+        $faol = $kunlar[0];
+        foreach ($kunlar as $d) {
+            $faol = $kunsana($d) === $bugun ? $d : $faol;
+        }
+        $chip = $panel = '';
+        foreach ($kunlar as $d) {
+            $chip .= html_writer::tag('button', s(\local_targetzenit\timetable::kun_nomi($d))
+                . html_writer::tag('small', date('d.m', strtotime($kunsana($d)))),
+                ['type' => 'button', 'data-tzkun' => $d,
+                 'class' => 'tz-jkun-chip' . ($d === $faol ? ' tz-on' : '') . (isset($dam[$d]) ? ' is-dam' : '')]);
+            $ichi = isset($dam[$d]) ? self::dam_blok($dam[$d]) : '';
+            foreach ($grid[$d] ?? [] as $l => $darslar) {
+                foreach ($darslar as $sl) {
+                    $ichi .= html_writer::div(
+                        html_writer::div(html_writer::tag('b', $soat[$l] !== '' ? s($soat[$l]) : (string) $l)
+                            . html_writer::tag('small', self::s('oq_para') . ' ' . $l), 'tzp-time')
+                        . html_writer::div(html_writer::link($url($sl, $l),
+                                html_writer::tag('b', format_string($sl->subjectname)))
+                            . html_writer::div(implode(' · ', array_filter([
+                                s($ismlar[(int) ($sl->teacheruserid ?? 0)] ?? ''), s(trim((string) $sl->room))])),
+                                'tz-dl-topic'), 'tzp-what'),
+                        'tzp-lesson');
+                }
+            }
+            if (isset($detkun[$d])) {
+                $ichi .= html_writer::div(html_writer::div(html_writer::tag('b', self::s('det_label')), 'tzp-time')
+                    . html_writer::div($detsatr($detkun[$d]), 'tzp-what'), 'tzp-lesson tzp-det');
+            }
+            $panel .= html_writer::div($ichi, '', ['data-tzkunbody' => $d]
+                + ($d !== $faol ? ['hidden' => 'hidden'] : []));
+        }
+        return $html . html_writer::div(html_writer::div($chip, 'tz-jkunlar') . $panel, 'tz-oqp-mobjadval');
+    }
+
+    /**
+     * «Bugun» boshidagi karta: salom, soat, keyingi dars, kun chizig'i.
+     * Ichini yangi/dizayn.js to'ldiradi. Ta'til sanalari — chorak kalendaridan.
+     */
+    public static function kun_karta(string $salom, array $choraklar): string {
+        $attr = ['id' => 'day-card'];
+        $bugun = date('Y-m-d');
+        $dam = self::dam_sababi($bugun, \local_targetzenit\timetable::current_year());
+        if ($dam) {
+            $attr['data-dam'] = $dam['nom'];
+            $attr['data-damizoh'] = $dam['qaytish'];
+        }
+        foreach (array_values($choraklar) as $i => $ch) {
+            $keyingi = array_values($choraklar)[$i + 1] ?? null;
+            if ($keyingi && $bugun < $keyingi->startdate) {
+                $boshi = date('Y-m-d', strtotime($ch->enddate . ' +1 day'));
+                if ($boshi < $keyingi->startdate) {
+                    $attr['data-from'] = $boshi;
+                    $attr['data-back'] = $keyingi->startdate;
+                }
+                break;
+            }
+        }
+        return html_writer::tag('section',
+            '<div class="day-top"><div class="day-now">'
+            . html_writer::tag('h1', $salom, ['class' => 'tzp-h1'])
+            . '<time class="day-clock"><b>--:--</b><small></small></time><p class="day-date"></p></div>'
+            . '<div class="day-next"><small></small><b></b><span></span></div></div>'
+            . '<div class="day-line" aria-hidden="true"></div><div class="day-facts"></div>',
+            ['class' => 'tzp-card day-card'] + $attr);
+    }
+}

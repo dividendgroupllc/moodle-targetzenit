@@ -97,8 +97,12 @@ switch ($view) {
 // ==================================================================== BUGUN
 case 'bugun':
 default:
-    echo html_writer::div($t('oq_hi', s($USER->firstname)), 'tzp-h1');
-    echo html_writer::div($t('oq_bugun_sub'), 'tzp-sub');
+    if (\local_targetzenit\output\yangi::yoqilgan($view)) {
+        echo \local_targetzenit\output\yangi::kun_karta($t('oq_hi', s($USER->firstname)), $terms);
+    } else {
+        echo html_writer::div($t('oq_hi', s($USER->firstname)), 'tzp-h1');
+        echo html_writer::div($t('oq_bugun_sub'), 'tzp-sub');
+    }
 
     // --------- MA'LUMOTLAR
     $termidx = $joriy_term();
@@ -165,7 +169,8 @@ default:
                 // o'quvchi akkauntiga mo'ljallangan — yozilish tekshiradi).
                 . ($otami ? '' : html_writer::link($darsurl($d), $t('oq_view'),
                     ['class' => 'tzp-btn'])),
-                'tzp-lesson' . ($hozir ? ' tzp-now' : ''));
+                'tzp-lesson' . ($hozir ? ' tzp-now' : ''),
+                $oxir >= 0 ? ['data-oxir' => $oxir] : []);
         }
     }
     echo html_writer::end_div();   // card
@@ -929,6 +934,12 @@ case 'jadval':
         }
         return $out;
     };
+
+    // YANGI DIZAYN: hafta setkasi doim to'liq (Du–Ju), dam kunlarida sababi yoziladi.
+    if (\local_targetzenit\output\yangi::yoqilgan($view)) {
+        echo \local_targetzenit\output\yangi::jadval($uid, $year, $monday, $hafta, $detkun, $detsatr);
+        break;
+    }
 
     if (!$hafta) {
         echo html_writer::div($t('oq_no_jadval'), 'tz-dir-none');

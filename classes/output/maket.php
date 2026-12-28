@@ -598,6 +598,12 @@ class maket {
                 : '/local/targetzenit/bosh.php'));
         }
 
+        // YANGI DIZAYN (sozlama yoqilgan va sahifa tayyor bo'lsa).
+        if (yangi::yoqilgan($faol)) {
+            yangi::chiz($faol, self::tablar());
+            return;
+        }
+
         $PAGE->add_body_class('tz-shell');
         // Mobil qobiq skripti (sheet, kun-chiplari, muloqot) — header'dan OLDIN.
         $PAGE->requires->js(new moodle_url('/local/targetzenit/js/mobil.js'));

@@ -133,7 +133,7 @@ class student_view {
         $p['y'] = $year; $p['a'] = $start; $p['b'] = $end;
         return array_values($DB->get_records_sql("
             SELECT s.id, s.courseid, s.lessondate, s.dayno, s.lessonno,
-                   s.subjectname, s.room, s.starttime, s.endtime
+                   s.subjectname, s.room, s.starttime, s.endtime, s.teacheruserid
               FROM {local_targetzenit_slot} s
              WHERE s.academicyear = :y AND s.courseid $in
                AND s.lessondate >= :a AND s.lessondate <= :b
