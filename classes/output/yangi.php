@@ -492,7 +492,7 @@ class yangi extends maket {
         return $b >= 4 ? 'ok' : ($b >= 3 ? 'mid' : 'low');
     }
 
-    /** «Baholarim»: umumiy natija va har fan uchun karta (bosilsa — barcha baholar). */
+    /** «Baholarim»: umumiy natija va har fan uchun halqa (bosilsa — barcha baholar). */
     public static function baholar(int $uid, string $year, ?\stdClass $chorak): string {
         global $DB;
         $t = fn(string $k, $a = null) => get_string($k, 'local_targetzenit', $a);
@@ -558,7 +558,7 @@ class yangi extends maket {
                     'tz-bf-qism' . ($bormi ? '' : ' is-yoq'));
             }
             $oxirgi = '';
-            foreach (array_slice($tarix, 0, 6) as $x) {
+            foreach (array_slice($tarix, 0, 5) as $x) {
                 $oxirgi .= $belgi($x['baho']);
             }
             $royxat = '';
@@ -570,22 +570,23 @@ class yangi extends maket {
                         . html_writer::tag('small', s($x['tur']) . ($x['ball'] !== '' ? ' · ' . $x['ball'] : '')))
                     . $belgi($x['baho']));
             }
+            // Halqa ball bo'yicha to'ladi; ball bo'lmasa — baho bo'yicha.
+            $toldi = $ts->total !== null ? (float) $ts->total : ($ts->baho !== null ? $ts->baho / 5 * 100 : 0);
             $kartalar .= html_writer::tag('details',
                 html_writer::tag('summary',
-                    html_writer::div(
-                        html_writer::div(html_writer::tag('b', $fan)
-                            . html_writer::tag('small', $t('yd_b_soni', count($tarix))
-                                . ($d['jami'] ? ' · ' . $t('mg_attendance') . ' ' . round($bor / $d['jami'] * 100) . '%' : '')),
-                            'tz-bf-nom')
-                        . html_writer::div(($ts->baho !== null ? (string) (int) $ts->baho : '–')
-                            . ($ts->total !== null ? html_writer::tag('small', $son($ts->total) . '%') : ''),
-                            'tz-bf-baho' . ($ts->baho !== null ? ' tz-g-' . self::baho_sinf((int) $ts->baho) : ''),
-                            ['title' => $t('oq_col_chorak')]), 'tz-bf-bosh')
-                    . html_writer::div($qismlar, 'tz-bf-qismlar')
-                    . html_writer::div(html_writer::div($oxirgi, 'tz-bf-oxirgi')
-                        . ($tarix ? html_writer::tag('span', $t('yd_b_hammasi'), ['class' => 'tz-bf-och']) : ''), 'tz-bf-past'))
+                    html_writer::div(html_writer::tag('b', $ts->baho !== null ? (string) (int) $ts->baho : '–'),
+                        'tz-bf-halqa', ['style' => '--p:' . round(max(0, min(100, $toldi))) . '%',
+                            'title' => $t('oq_col_chorak')])
+                    . html_writer::div(html_writer::tag('b', $fan)
+                        . html_writer::tag('small', $ts->total !== null ? $t('yd_b_ball', $son($ts->total)) : $t('yd_b_haliyoq'))
+                        . html_writer::tag('small', $t('yd_b_soni', count($tarix))
+                            . ($d['jami'] ? ' · ' . $t('mg_attendance') . ' ' . round($bor / $d['jami'] * 100) . '%' : '')),
+                        'tz-bf-nom')
+                    . html_writer::div($oxirgi, 'tz-bf-oxirgi')
+                    . html_writer::tag('span', $t('yd_b_hammasi'), ['class' => 'tz-bf-och']))
+                . html_writer::div($qismlar, 'tz-bf-qismlar')
                 . ($royxat !== '' ? html_writer::tag('ul', $royxat, ['class' => 'tz-bf-royxat'])
-                    : html_writer::div($t('mg_nograde'), 'tzp-sub')),
+                    : html_writer::div($t('mg_nograde'), 'tz-bf-bosh')),
                 ['class' => 'tzp-card tz-bf', 'data-tzm-c' => self::fan_rangi($fan)]);
         }
 
@@ -600,19 +601,19 @@ class yangi extends maket {
                     'style' => '--p:' . ($chorakbaho ? round($n / count($chorakbaho) * 100) : 0) . '%'])
                 . html_writer::tag('b', (string) $n));
         }
-        $umumiy = html_writer::tag('section',
-            html_writer::div(
-                html_writer::div(html_writer::tag('b', $ort !== null ? number_format($ort, 1, '.', '') : '–')
-                    . html_writer::tag('small', '/ 5'), 'tz-bu-halqa', ['style' => '--p:' . round(($ort ?? 0) / 5 * 100) . '%'])
-                . html_writer::div(html_writer::tag('b', $t('yd_b_ortacha'))
-                    . html_writer::tag('small', $t('yd_b_fanlar', count($fanlar))), 'tz-bu-nom'), 'tz-bu-ort')
+        $natija = $ort === null ? '' : $t($ort >= 4.5 ? 'yd_b_alo' : ($ort >= 3.5 ? 'yd_b_yaxshi' : 'yd_b_oldinda'));
+        $umumiy = html_writer::tag('aside',
+            html_writer::div(html_writer::tag('small', $t('yd_b_ortacha'))
+                . html_writer::tag('strong', $ort !== null ? number_format($ort, 1, '.', '') : '–')
+                . ($natija !== '' ? html_writer::tag('em', $natija, $ort >= 3.5 ? [] : ['class' => 'is-sokin']) : ''), 'tz-bu-ort')
             . html_writer::tag('ul', $taqsim, ['class' => 'tz-bu-taqsim', 'aria-label' => $t('yd_b_taqsim')])
-            . ($davjami ? html_writer::div(html_writer::tag('small', $t('mg_attendance'))
-                . html_writer::tag('b', round($davbor / $davjami * 100) . '%'), 'tz-bu-dav') : ''),
-            ['class' => 'tzp-card tz-bu']);
+            . html_writer::div(html_writer::tag('span', $t('yd_b_fanlar', count($fanlar)))
+                . ($davjami ? html_writer::tag('span', $t('mg_attendance') . ' '
+                    . html_writer::tag('b', round($davbor / $davjami * 100) . '%')) : ''), 'tz-bu-dav'),
+            ['class' => 'tz-bu']);
         $qanday = html_writer::tag('details', html_writer::tag('summary', $t('yd_b_qanday'))
             . html_writer::tag('p', $t('yd_b_izoh', (object) array_map($son, $vazn))), ['class' => 'tz-bu-qanday']);
-        return $umumiy . html_writer::div($kartalar, 'tz-bf-grid') . $qanday;
+        return html_writer::div($umumiy . html_writer::div($kartalar, 'tz-bf-grid'), 'tz-bu-bet') . $qanday;
     }
 
     /**
