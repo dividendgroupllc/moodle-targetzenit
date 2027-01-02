@@ -134,7 +134,8 @@ if ($portalmi) {
         html_writer::div($sarlavha, 'tzp-h3') . $body, 'tzp-card');
 
     echo html_writer::link(new moodle_url('/local/targetzenit/oquvchi_portal.php',
-        ['view' => 'bugun']), '← ' . get_string('oq_nav_bugun', 'local_targetzenit'),
+        ['view' => 'bugun']), '← ' . get_string(
+            \local_targetzenit\output\yangi::yoqilgan('bugun') ? 'yd_bugun' : 'oq_nav_bugun', 'local_targetzenit'),
         ['class' => 'tzp-btn']);
     echo html_writer::div($fan . ' · ' . userdate(strtotime($lessondate), '%d-%B'), 'tzp-h1');
     echo html_writer::div(implode(' · ', $metaparts), 'tzp-sub');

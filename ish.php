@@ -120,8 +120,20 @@ if ($amal !== '' && confirm_sesskey()) {
 
 // ---------------------------------------------------------------- CHIZISH
 shell::setup($PAGE, $t('ii_karta'));
-echo $OUTPUT->header();
-if ($oquvchimi) {
+$yangimi = $oquvchimi && \local_targetzenit\output\yangi::yoqilgan('ishlar');
+if ($yangimi) {
+    // Yangi dizayn: menyu va fon — portal bilan bir xil.
+    \local_targetzenit\output\maket::boshla('ishlar');
+    echo html_writer::div(
+        html_writer::tag('h1', $t('ii_karta'), ['class' => 'tzp-h1'])
+        . html_writer::link(new moodle_url('/local/targetzenit/oquvchi_portal.php',
+            ['view' => 'ishlar']), '← ' . $t('ii_portalga'), ['class' => 'tz-dir-chip']), 'tz-dir-head');
+} else {
+    echo $OUTPUT->header();
+}
+if ($yangimi) {
+    null; // qobiq yuqorida chizildi
+} else if ($oquvchimi) {
     shell::plain_start($t('ii_karta'), '',
         html_writer::link(new moodle_url('/local/targetzenit/oquvchi_portal.php',
             ['view' => 'ishlar']), '← ' . $t('ii_portalga'), ['class' => 'tz-dir-chip']));

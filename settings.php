@@ -24,6 +24,11 @@ if ($hassiteconfig) {
         get_string('audio_maxmb', 'local_targetzenit'),
         get_string('audio_maxmb_desc', 'local_targetzenit'), 120, PARAM_INT));
 
+    // Yangi dizayn: standart holatda o'chiq, tayyor bo'lgach yoqiladi.
+    $settings->add(new admin_setting_configcheckbox('local_targetzenit/yangi_dizayn',
+        get_string('yd_sozlama', 'local_targetzenit'),
+        get_string('yd_sozlama_desc', 'local_targetzenit'), 0));
+
     // ---------------- Direktor paneli ----------------
     $settings->add(new admin_setting_heading('local_targetzenit/dirheading',
         get_string('dir_panel', 'local_targetzenit'), ''));

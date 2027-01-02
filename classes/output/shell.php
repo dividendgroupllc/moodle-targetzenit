@@ -32,6 +32,11 @@ class shell {
         // Telefon qatlami skripti («Yana» sheet) — maket::boshla bilan bir xil.
         $page->requires->js(new \moodle_url('/local/targetzenit/js/mobil.js'));
         $page->add_body_class('tz-shell');
+        // YANGI DIZAYN (o'qituvchi): uslublar shu yerda ulanadi, ramka — start_menu/plain_start da.
+        if (yangi::ustoz_yoqilgan()) {
+            yangi::tayyorla('');
+            ob_start([yangi::class, 'tozala']);
+        }
     }
 
     /** dir_menu() ni tekis tablarga aylantiradi (mobil_qobiq uchun). */
@@ -80,13 +85,17 @@ class shell {
             }
         }
 
-        maket::topbar();
-        maket::navbar($tabs, $active);
-        // Telefon qatlami: pastki navigatsiya + «Yana» (maket bilan bir xil).
-        // Nomlar bu yerda allaqachon yechilgan — $tayyor = true.
-        maket::mobil_qobiq($tabs, $active, true);
+        if (yangi::ustoz_yoqilgan()) {
+            yangi::shell_qobiq($active, $tabs);   // <main> shu yerda ochiladi
+        } else {
+            maket::topbar();
+            maket::navbar($tabs, $active);
+            // Telefon qatlami: pastki navigatsiya + «Yana» (maket bilan bir xil).
+            // Nomlar bu yerda allaqachon yechilgan — $tayyor = true.
+            maket::mobil_qobiq($tabs, $active, true);
 
-        echo \html_writer::start_tag('main', ['class' => 'tz-main']);
+            echo \html_writer::start_tag('main', ['class' => 'tz-main']);
+        }
 
         // Sahifa sarlavhasi: salom + izoh + vositalar (qidiruv formasi) — eski
         // tz-dir-top o'rniga maket ichidagi header blok.
@@ -406,7 +415,12 @@ class shell {
     public static function plain_start(string $title, string $sub = '',
                                         string $tools = '', string $active = ''): void {
         // Tablarsiz — lekin o'sha yashil top-bar (maket) va header blok.
-        maket::topbar();
+        $yangimi = yangi::ustoz_yoqilgan();
+        if ($yangimi) {
+            yangi::shell_qobiq('', []);           // <main> shu yerda ochiladi
+        } else {
+            maket::topbar();
+        }
         // $active berilgan bo'lsa (direktor sahifasi: tkun/ttahlil) va odamda
         // direktor ruxsati bo'lsa — telefonda pastki navigatsiya chiziladi,
         // aks holda (oylik, shaxsiy kirdi-chiqdi) sahifa navsiz qoladi.
@@ -414,7 +428,9 @@ class shell {
                 \context_system::instance())) {
             maket::mobil_qobiq(self::dir_tabs(), $active, true);
         }
-        echo \html_writer::start_tag('main', ['class' => 'tz-main']);
+        if (!$yangimi) {
+            echo \html_writer::start_tag('main', ['class' => 'tz-main']);
+        }
         echo \html_writer::start_div('tz-dir-head');
         echo \html_writer::div(
             \html_writer::tag('h2', $title, ['class' => 'tzp-h1'])

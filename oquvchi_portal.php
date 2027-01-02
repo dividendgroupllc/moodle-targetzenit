@@ -34,7 +34,9 @@ $view = optional_param('view', 'bugun', PARAM_ALPHA);
 $t = fn(string $k, $a = null) => get_string($k, 'local_targetzenit', $a);
 
 $PAGE->set_context($ctx);
-$PAGE->set_url(new moodle_url('/local/targetzenit/oquvchi_portal.php', ['view' => $view]));
+$PAGE->set_url(new moodle_url('/local/targetzenit/oquvchi_portal.php', ['view' => $view]
+    // Til almashtirilganda tanlangan hafta saqlansin.
+    + ($view === 'jadval' && ($sana = optional_param('sana', '', PARAM_ALPHANUMEXT)) !== '' ? ['sana' => $sana] : [])));
 $PAGE->set_pagelayout('embedded');
 $PAGE->set_title($t('oq_portal'));
 $PAGE->requires->css('/local/targetzenit/styles.css');
@@ -97,8 +99,13 @@ switch ($view) {
 // ==================================================================== BUGUN
 case 'bugun':
 default:
-    echo html_writer::div($t('oq_hi', s($USER->firstname)), 'tzp-h1');
-    echo html_writer::div($t('oq_bugun_sub'), 'tzp-sub');
+    if (\local_targetzenit\output\yangi::yoqilgan($view)) {
+        echo \local_targetzenit\output\yangi::kun_karta($t('oq_hi',
+            s(\local_targetzenit\output\yangi::salom_ismi($USER, !\local_targetzenit\ota::otami()))), $terms);
+    } else {
+        echo html_writer::div($t('oq_hi', s($USER->firstname)), 'tzp-h1');
+        echo html_writer::div($t('oq_bugun_sub'), 'tzp-sub');
+    }
 
     // --------- MA'LUMOTLAR
     $termidx = $joriy_term();
@@ -165,7 +172,8 @@ default:
                 // o'quvchi akkauntiga mo'ljallangan — yozilish tekshiradi).
                 . ($otami ? '' : html_writer::link($darsurl($d), $t('oq_view'),
                     ['class' => 'tzp-btn'])),
-                'tzp-lesson' . ($hozir ? ' tzp-now' : ''));
+                'tzp-lesson' . ($hozir ? ' tzp-now' : ''),
+                $oxir >= 0 ? ['data-oxir' => $oxir] : []);
         }
     }
     echo html_writer::end_div();   // card
@@ -374,14 +382,23 @@ case 'baho':
     $rurl = fn(string $r, int $ti) => new moodle_url(
         '/local/targetzenit/oquvchi_portal.php',
         ['view' => 'baho', 'term' => $ti, 'rejim' => $r]);
-    echo html_writer::div(
+    // YANGI DIZAYN: bitta qatorli panel va fan kartalari.
+    $yangimi = \local_targetzenit\output\yangi::yoqilgan($view);
+    if ($yangimi) {
+        echo \local_targetzenit\output\yangi::baho_panel($terms, $termidx, $rejim);
+        if ($rejim === 'fan') {
+            echo \local_targetzenit\output\yangi::baholar($uid, $year, $terms[$termidx] ?? null);
+            break;
+        }
+    }
+    echo $yangimi ? '' : html_writer::div(
         html_writer::link($rurl('fan', $termidx), $t('oq_baho_fan_rejim'),
             ['class' => 'tz-vtab' . ($rejim === 'fan' ? ' tz-on' : '')])
         . html_writer::link($rurl('kun', $termidx), $t('oq_baho_kun_rejim'),
             ['class' => 'tz-vtab' . ($rejim === 'kun' ? ' tz-on' : '')]),
         'tz-vtabs', ['style' => 'margin-bottom:10px']);
     // Chorak tanlagich (chiplar).
-    if ($terms) {
+    if ($terms && !$yangimi) {
         $chips = '';
         foreach ($terms as $i => $tm) {
             $chips .= html_writer::link(
@@ -892,12 +909,15 @@ case 'vaz':
 // ============================================================ DARS JADVALI
 case 'jadval':
     echo html_writer::div($t('oq_jadval_h1'), 'tzp-h1');
-    echo html_writer::div($t('oq_jadval_sub2'), 'tzp-sub');
+    $yangimi = \local_targetzenit\output\yangi::yoqilgan($view);
+    echo html_writer::div($t($yangimi ? 'yd_j_izoh' : 'oq_jadval_sub2'), 'tzp-sub');
     // Joriy hafta (Du–Sh) — _slot dan. ISO kun (1=Du..7=Ya) bo'yicha aniq
     // hisoblanadi; «monday this week» matn tahlili ishonchsiz (GNU tuzog'i).
-    $dow = (int) date('N');
-    $monday = date('Y-m-d', strtotime('-' . ($dow - 1) . ' days'));
-    $saturday = date('Y-m-d', strtotime('+' . (6 - $dow) . ' days'));
+    // Yangi dizaynda hafta sana filtri bilan tanlanadi (?sana=).
+    $tanlangan = $yangimi ? \local_targetzenit\output\yangi::tanlangan_kun($terms) : date('Y-m-d');
+    $dow = (int) date('N', strtotime($tanlangan));
+    $monday = date('Y-m-d', strtotime($tanlangan . ' -' . ($dow - 1) . ' days'));
+    $saturday = date('Y-m-d', strtotime($monday . ' +5 days'));
     $hafta = student_view::hafta($uid, $year, $monday, $saturday);
 
     // DETENTION — jadvalning pastki satri. Kun bo'yicha guruhlanadi:
@@ -929,6 +949,13 @@ case 'jadval':
         }
         return $out;
     };
+
+    // YANGI DIZAYN: hafta setkasi doim to'liq (Du–Ju), dam kunlarida sababi yoziladi.
+    if ($yangimi) {
+        echo \local_targetzenit\output\yangi::hafta_filtri($tanlangan, $monday, $terms);
+        echo \local_targetzenit\output\yangi::jadval($uid, $year, $monday, $hafta, $detkun, $detsatr, $tanlangan);
+        break;
+    }
 
     if (!$hafta) {
         echo html_writer::div($t('oq_no_jadval'), 'tz-dir-none');
