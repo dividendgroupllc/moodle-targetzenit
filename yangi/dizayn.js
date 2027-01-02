@@ -1,5 +1,54 @@
 // Yangi dizayn skriptlari. build_design.py bilan yig'ilgan.
 
+/* ==== fan rangi ==== */
+// Fan rangi: ro'yxat Moodle'dan (yangi.php FAN_RANGLARI), yangi fan — nomidan hisoblanadi.
+window.tzmRang = (function() {
+    var list = {};
+    try { list = JSON.parse(document.getElementById('tz-yangi-matn').textContent).fanlar || {}; } catch (e) { /* ro'yxatsiz */ }
+    return function(name) {
+        var text = name.trim().toUpperCase(), hash = 0;
+        if (Object.prototype.hasOwnProperty.call(list, text)) { return list[text]; }
+        for (var i = 0; i < text.length; i++) { hash = (hash * 33 + text.charCodeAt(i)) % 9973; }
+        return hash % 14;
+    };
+})();
+
+// Fanning to'liq nomi: MATH => «Математика». Ro'yxatda yo'q fan o'z nomi bilan qoladi.
+window.tzmFan = (function () {
+  const FULL = {
+    'MATH': ['Математика', 'Matematika', 'Maths'],
+    'PHYSICS': ['Физика', 'Fizika', 'Physics'],
+    'BIO': ['Биология', 'Biologiya', 'Biology'],
+    'BIOLOGY': ['Биология', 'Biologiya', 'Biology'],
+    'P.E / GYM': ['Физкультура', 'Jismoniy tarbiya', 'PE'],
+    'ENGLISH': ['Английский язык', 'Ingliz tili', 'English'],
+    'RUS': ['Русский язык', 'Rus tili', 'Russian'],
+    'FINANCE': ['Финансы', 'Moliya', 'Finance'],
+    'GER': ['Немецкий язык', 'Nemis tili', 'German'],
+    'UZBEK': ['Узбекский язык', 'O‘zbek tili', 'Uzbek'],
+    'CHINESE': ['Китайский язык', 'Xitoy tili', 'Chinese'],
+    'BUS': ['Бизнес', 'Biznes', 'Business'],
+    'ECO': ['Экономика', 'Iqtisodiyot', 'Economics'],
+    'AI': ['Искусственный интеллект', 'Sun’iy intellekt', 'Artificial intelligence'],
+    'IT': ['Информационные технологии', 'Axborot texnologiyalari', 'Information technology'],
+    'SCIENCE': ['Естественные науки', 'Tabiiy fanlar', 'Science'],
+    'CHEMISTRY': ['Химия', 'Kimyo', 'Chemistry'],
+    'GEO': ['География', 'Geografiya', 'Geography'],
+    'HIST.W': ['Всемирная история', 'Jahon tarixi', 'World history'],
+    'HIST.U': ['История Узбекистана', 'O‘zbekiston tarixi', 'History of Uzbekistan'],
+    'HISTORY': ['История', 'Tarix', 'History'],
+    'MUSIC': ['Музыка', 'Musiqa', 'Music'],
+    'ART': ['Рисование', 'Tasviriy san’at', 'Art'],
+    'CHESS': ['Шахматы', 'Shaxmat', 'Chess'],
+    'ROBOTICS': ['Робототехника', 'Robototexnika', 'Robotics']
+  };
+  const LOC = { ru: 0, uz: 1, en: 2 }[(document.documentElement.lang || 'uz').slice(0, 2)] ?? 1;
+  return function (name) {
+    const key = name.trim().toUpperCase();
+    return document.body.classList.contains('tz-rang') && Object.prototype.hasOwnProperty.call(FULL, key) ? FULL[key][LOC] : name;
+  };
+})();
+
 /* ==== mobil ==== */
 // Мобильный вид: подписи столбцов для карточек (оценки и оплаты).
 // Заголовки берутся из самой таблицы, поэтому работают на UZ, RU и EN.
@@ -39,9 +88,7 @@
             if (!name || !lesson.querySelector('.tzp-time')) { return; }
             // «10 A(full) — BIO · CHSB» → «BIO»
             var text = name.textContent.split('—').pop().split('·')[0].trim().toUpperCase();
-            var hash = 0;
-            for (var i = 0; i < text.length; i++) { hash = (hash * 33 + text.charCodeAt(i)) % 9973; }
-            lesson.setAttribute('data-tzm-c', hash % 8);
+            lesson.setAttribute('data-tzm-c', window.tzmRang(text));
         });
     }
     if (document.readyState === 'loading') {
@@ -364,9 +411,7 @@
   // --- Цвета предметов в таблице расписания (тот же расчёт, что в mobil.js) ---
   $$('.tz-oqp-deskjadval td a').forEach((a) => {
     const text = (a.querySelector('.tz-dl-subj') || a).textContent.trim().toUpperCase(); // только предмет, без учителя
-    let hash = 0;
-    for (const ch of text) hash = (hash * 33 + ch.charCodeAt(0)) % 9973;
-    a.dataset.tzmC = hash % 8;
+    a.dataset.tzmC = window.tzmRang(text);
   });
 
   // --- Часы и ход дня на «Сегодня»: время, дата, отсчёт до урока, шкала уроков ---
@@ -457,9 +502,9 @@
 
       const [a, b, c] = $('.day-next').children;
       if (cur) {
-        put(a, M.hozir); put(b, cur.name); put(c, fill(M.tugashiga, span(cur.end - t)));
+        put(a, M.hozir); put(b, window.tzmFan(cur.name)); put(c, fill(M.tugashiga, span(cur.end - t)));
       } else if (next) {
-        put(a, t < first ? M.birinchi : M.keyingi); put(b, next.name); put(c, hm(next.start) + ' · ' + fill(M.keyin, span(next.start - t)));
+        put(a, t < first ? M.birinchi : M.keyingi); put(b, window.tzmFan(next.name)); put(c, hm(next.start) + ' · ' + fill(M.keyin, span(next.start - t)));
       } else {
         const off = !lessons.length && card.dataset.dam; put(a, off ? M.yoq : M.bugunhammasi); put(b, off || (lessons.length ? M.tugadi : M.yoq)); put(c, (off && card.dataset.damizoh) || M.dam);
       }
@@ -1868,3 +1913,86 @@ document.querySelectorAll('.tz-frow').forEach((r) => r.addEventListener('click',
     cool.set(b, setTimeout(() => b.classList.remove('kn-hot'), ms));
   }
 }());
+
+/* ==== ranglar ==== */
+// Fan rangi, mavzuga mos rasm va to'liq nomi: jadval, darslar, baholar, sharhlar, vazifalar
+(function () {
+  'use strict';
+  // W — och chiziqlar, Y — aniq chiziqlar; har fan uchun [chap, o'ng] rasm, maydon 120x120
+  const t = (x, y, size, text, col, rot) => '<text x="' + x + '" y="' + y + '" font-size="' + size + '" font-family="Georgia,serif" font-weight="700" fill="' + (col || 'W') + '"' + (rot ? ' transform="rotate(' + rot + ' ' + x + ' ' + y + ')"' : '') + '>' + text + '</text>';
+  const p = (d, col, fill) => '<path d="' + d + '" stroke="' + (col || 'W') + '" fill="' + (fill || 'none') + '"/>';
+  const c = (x, y, r, col, fill) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" stroke="' + (col || 'W') + '" fill="' + (fill || 'none') + '"/>';
+  const say = (word, size) => p('M44 14h66q8 0 8 8v30q0 8-8 8H78L64 74V60H44q-8 0-8-8V22q0-8 8-8z', 'Y') + '<text x="77" y="44" text-anchor="middle" font-size="' + Math.round(size * 0.78) + '" font-family="Arial,sans-serif" font-weight="800" fill="Y">' + word + '</text>';
+  const star = (x, y, k, col) => '<path transform="translate(' + x + ' ' + y + ') scale(' + k + ')" d="M0-10 3-3.500 10-3 4.500 1.500 6.500 9 0 5-6.500 9-4.500 1.500-10-3-3-3.500z" stroke="none" fill="' + (col || 'Y') + '"/>';
+  const leaf = 'M14 106C8 58 46 20 106 16c4 60-34 98-92 90zM14 106 76 46M40 80V54M40 80h28M58 62V40M58 62h24';
+  const ART = {
+    MATH: [t(4, 56, 58, 'π', 'Y') + t(48, 40, 34, '÷') + t(14, 104, 40, '√x') + t(76, 84, 40, '+', 'Y'), p('M14 104V24l74 80z', 'Y') + p('M14 90h14v14') + t(56, 48, 46, '∑') + t(88, 90, 34, '%')],
+    PHYSICS: [p('M22 20v38a28 28 0 0 0 56 0V20H60v38a10 10 0 0 1-20 0V20zM22 34h18M60 34h18', 'Y') + p('M6 104q12-22 24 0t24 0 24 0 24 0'), '<g stroke="W" fill="none"><ellipse cx="62" cy="60" rx="52" ry="19"/><ellipse cx="62" cy="60" rx="52" ry="19" transform="rotate(60 62 60)"/><ellipse cx="62" cy="60" rx="52" ry="19" transform="rotate(120 62 60)"/></g>' + c(62, 60, 9, 'Y', 'Y') + c(112, 56, 5, 'Y', 'Y') + c(34, 20, 5, 'Y', 'Y')],
+    BIO: [p('M24 4c0 28 44 28 44 56s-44 28-44 56M68 4c0 28-44 28-44 56s44 28 44 56', 'Y') + p('M28 16h36M34 28h24M28 48h36M28 72h36M34 90h24M28 104h36'), p(leaf, 'Y')],
+    CHEMISTRY: [c(30, 34, 14, 'Y') + c(78, 58, 18) + c(34, 90, 10, 'Y') + p('M42 42 62 50M42 84 64 70'), p('M46 12h30M52 12v32L22 98q-5 10 6 10h66q11 0 6-10L70 44V12M36 76h50', 'Y') + c(52, 90, 5) + c(70, 86, 4)],
+    ENGLISH: [t(2, 58, 58, 'A', 'Y', -8) + t(46, 96, 52, 'B') + t(8, 114, 34, 'c'), say('Hello!', 27) + t(70, 114, 28, 'abc')],
+    GER: [t(2, 58, 54, 'Ä', 'Y', -6) + t(44, 98, 48, 'ß') + t(2, 114, 34, 'ü'), say('Hallo!', 27) + t(66, 114, 28, 'äöü')],
+    RUS: [t(2, 58, 54, 'Я', 'Y', -6) + t(42, 98, 48, 'Ж') + t(4, 114, 34, 'ю'), say('Привет', 23) + t(56, 114, 28, 'абв')],
+    UZBEK: [t(0, 54, 46, 'O‘', 'Y', -5) + t(40, 98, 46, 'G‘') + t(2, 114, 32, 'sh'), say('Salom!', 25) + p('M84 80l8 8h11v11l8 8-8 8H92l-8 8-8-8H65v-11l-8-8 8-8V88h11z')],
+    CHINESE: [t(2, 62, 58, '你', 'Y') + t(40, 112, 50, '好'), p('M26 34q34-24 68 0v44q-34 24-68 0zM60 8v14M60 90v24M44 25v62M76 25v62', 'Y')],
+    ECO: [p('M8 108h104M18 108V78h16v30M46 108V58h16v50M74 108V34h16v74', 'Y') + p('M10 56 42 32l20 10L104 8M88 8h16v16'), c(60, 60, 46) + p('M14 60h92M60 14c-30 28-30 64 0 92M60 14c30 28 30 64 0 92M22 36h76M22 84h76') + t(48, 74, 40, '$', 'Y')],
+    FINANCE: [c(38, 42, 28, 'Y') + t(27, 56, 40, '$', 'Y') + p('M10 92c0-8 56-8 56 0s-56 8-56 0v14c0 8 56 8 56 0V92'), p('M60 60V12a48 48 0 1 0 48 48z') + p('M72 48V6a42 42 0 0 1 42 42z', 'Y') + t(34, 92, 30, '%')],
+    BUS: [p('M8 42h84v58H8zM34 42V26h32v16M8 66h84M44 60h12v12H44z', 'Y') + p('M100 30l10-10M104 44h12M92 22V8'), p('M60 10a34 34 0 0 0-20 62v14h40V72a34 34 0 0 0-20-62zM44 96h32M50 106h20', 'Y') + p('M50 54l10 10 10-10M60 64v20M10 44H2M118 44h-8M18 14l-6-6M102 14l6-6')],
+    AI: [p('M30 30h60v60H30zM44 30V12M60 30V12M76 30V12M44 108V90M60 108V90M76 108V90M30 44H12M30 60H12M30 76H12M108 44H90M108 60H90M108 76H90') + t(42, 72, 32, 'AI', 'Y'), p('M20 30 60 16 100 34 88 80 44 98 18 66zM20 30l68 50M60 16 44 98M100 34 18 66') + [[20, 30], [60, 16], [100, 34], [88, 80], [44, 98], [18, 66]].map((a) => c(a[0], a[1], 7, 'Y', 'Y')).join('')],
+    IT: [t(0, 74, 64, '{ }', 'Y'), p('M8 18h104v70H8zM42 104h36M60 88v16') + p('M42 38 26 53l16 15M78 38l16 15-16 15M66 34 54 72', 'Y')],
+    'P.E / GYM': [c(50, 56, 42, 'Y') + p('M50 38l17 12-6 20H39l-6-20zM50 38V14M67 50l22-8M61 70l14 20M39 70 25 90M33 50l-22-8', 'Y'), p('M8 44v32M20 32v56M100 32v56M112 44v32M20 60h80') + p('M30 26q30-26 60 0M30 98q30 20 60 0', 'Y')],
+    'PER DEV': [p('M2 108 46 34l22 36 14-18 34 56z') + p('M46 34V6h26l-7 9 7 9H46', 'Y'), p('M60 104C-8 62 14 10 44 18q12 4 16 18 4-14 16-18c30-8 52 44-16 86z', 'Y') + p('M34 62h14l8-18 10 32 8-14h14')],
+    'G PRES': [p('M34 56V28a18 18 0 0 1 36 0v28a18 18 0 0 1-36 0zM22 52a30 30 0 0 0 60 0M52 84v24M34 108h36', 'Y'), p('M10 16h100v60H10zM60 76v14M60 90 38 112M60 90l22 22') + p('M26 60l18-18 14 10 30-24', 'Y')],
+    EXTRA: [star(34, 34, 2.600) + star(78, 74, 1.800, 'W') + star(26, 96, 1.300) + star(88, 20, 1, 'W'), p('M60 6c24 18 26 48 16 74H44C34 54 36 24 60 6zM44 58 26 78v18l18-16M76 58l18 20v18L76 80') + c(60, 42, 9, 'Y') + p('M50 88l10 26 10-26', 'Y')]
+  };
+  Object.assign(ART, { BIOLOGY: ART.BIO, SCIENCE: ART.CHEMISTRY, BUSINESS: ART.BUS, ECONOMICS: ART.ECO });
+  const BOOK = [t(4, 60, 54, '?', 'Y') + t(44, 104, 54, '!'), p('M60 30Q34 12 8 20v72q26-8 52 10 26-18 52-10V20q-26-8-52 10zM60 30v72', 'Y') + p('M20 38q14-2 28 6M20 56q14-2 28 6M72 44q14-8 28-6M72 62q14-8 28-6')];
+  const $$ = (q) => [...document.querySelectorAll(q)];
+  // «10 A(full) — BIO · CHSB» => BIO; sharh va grafikda fan oxirida: «10 A(full) · MATH»
+  const last = (s) => s.split('—').pop().split(' · ')[0].trim();
+  const tail = (s) => s.split(/\s+[—·]\s+/).pop().trim();
+  const css = document.createElement('style');
+  document.head.append(css);
+  const ready = new Set();
+  function art(name) {
+    const key = name.toUpperCase();
+    if (ready.has(key)) return key;
+    ready.add(key);
+    const dark = window.tzmRang(key) === 6;   // sariq fonda rasm to'q
+    const url = (body) => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><g stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">' + body.replace(/"W"/g, dark ? '"#6b330066"' : '"#ffffff61"').replace(/"Y"/g, dark ? '"#4a2300b8"' : '"#ffffffbf"') + '</g></svg>').replace(/'/g, '%27') + '")';
+    const pair = Object.prototype.hasOwnProperty.call(ART, key) ? ART[key] : BOOK;
+    css.append('[data-fan="' + CSS.escape(key) + '"]{--fa:' + url(pair[0]) + ';--fb:' + url(pair[1]) + '}\n');
+    return key;
+  }
+  // text — fan yozilgan element, box — bo'yaladigan karta
+  function mark(text, box, pick) {
+    if (!text || !box) return;
+    const name = (pick || last)(text.textContent);
+    if (!name) return;
+    box.dataset.tzmC = window.tzmRang(name);
+    box.dataset.fan = art(name);
+    const full = window.tzmFan(name);
+    if (full === name) return;
+    const walk = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const n = walk.currentNode, at = n.data.lastIndexOf(name);
+      if (at < 0) continue;
+      n.data = n.data.slice(0, at) + full + n.data.slice(at + name.length);
+      break;
+    }
+    if (full.length > 16) box.classList.add('is-long');
+  }
+  function run() {
+    if (!document.body.classList.contains('tz-rang')) return;
+    $$('.tz-oqp-deskjadval td a').forEach((a) => mark(a.querySelector('.tz-dl-subj') || a, a));
+    $$('.tz-oqp .tzp-lesson').forEach((r) => { if (r.querySelector('.tzp-time')) mark(r.querySelector('.tzp-what b, .tzp-what a'), r); });
+    $$('.tz-bf').forEach((c) => mark(c.querySelector('.tz-bf-nom > b'), c));
+    $$('.tzm-bar-head span').forEach((s) => mark(s, s.closest('li'), tail));
+    $$('.tz-sh-pcourse').forEach((s) => mark(s, s.closest('.tz-sh-pblok'), tail));
+    if (document.body.classList.contains('page-vaz')) $$('.tz-oqp>.tzp-card>.tzp-h3>b').forEach((b) => mark(b, b.closest('.tzp-card')));
+    if (document.body.classList.contains('page-darsim')) {
+      $$('.tz-oqp>.tzp-h1').forEach((h) => { mark(h, h); h.classList.add('tz-fan-bosh'); h.closest('.tz-oqp').dataset.tzmC = h.dataset.tzmC; });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();

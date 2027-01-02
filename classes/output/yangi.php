@@ -21,6 +21,31 @@ class yangi extends maket {
     /** «Katta» (jiddiyroq) uslub yoqilgan sahifalar: yangi/katta.css. Ro'yxat bo'sh bo'lsa uslub o'chadi. */
     const KATTA = [];
 
+    /** O'quvchi sahifalarida to'yingan ranglar (body.tz-rang). false — sokin ko'rinish qaytadi. */
+    const RANGLI = true;
+
+    /**
+     * Fan => rang raqami (0..13, dizayn.css dagi --c1/--c2). Bitta fan hamma
+     * sahifada bir xil rangda. Ro'yxat bitta o'quvchining fanlari imkon qadar
+     * har xil rangda bo'ladigan qilib tuzilgan.
+     */
+    const FAN_RANGLARI = [
+        'IT' => 0, 'CHOICE' => 0, 'EXTRA' => 0, 'GEO' => 0, 'IT CLUB' => 0, 'CHEMISTRY' => 0,
+        'ENGLISH' => 1, 'HIST.W' => 1, 'HISTORY' => 1,
+        'P.E / GYM' => 2, 'HIST.U' => 2, 'MUSIC' => 2,
+        'SCIENCE' => 3, 'BUS' => 3,
+        'RUS' => 4,
+        'UZBEK' => 5, 'MOR EDU' => 5,
+        'MATH' => 6,
+        'PHYSICS' => 7, 'CHESS' => 7,
+        'CHINESE' => 8, 'ECO' => 8, 'MENTAL.M' => 8,
+        'FINANCE' => 9,
+        'BIO' => 10, 'BIOLOGY' => 10, 'ROBOTICS' => 10,
+        'G PRES' => 11,
+        'AI' => 12, 'ART' => 12,
+        'PER DEV' => 13, 'HOMEWORK' => 13,
+    ];
+
     /** Menyu guruhlari: satr kaliti => bandlar (tablar() kalitlari). */
     const GURUHLAR = [
         'yd_g_oqish' => ['bugun', 'jadval', 'baho', 'vaz', 'imt', 'olimp'],
@@ -126,6 +151,7 @@ class yangi extends maket {
                 'bugunhammasi', 'tugadi', 'yoq', 'dam', 'qoldi', 'tatilgacha', 'tatil', 'yangiyil'] as $k) {
             $m[$k] = self::s('yd_' . $k);
         }
+        $m['fanlar'] = self::FAN_RANGLARI;
         $m['profil'] = [
             'open' => self::s('yd_p_menyu'),
             'role' => self::s(self::ustozmi() ? 'yd_p_ustoz'
@@ -356,6 +382,9 @@ class yangi extends maket {
         $ustoz = self::ustoz_yoqilgan();
         $PAGE->add_body_class('tz-shell');
         $PAGE->add_body_class($ustoz ? 'page-t-' . self::sahifa($faol) : 'page-' . self::sahifa($faol));
+        if (!$ustoz && self::RANGLI) {
+            $PAGE->add_body_class('tz-rang');
+        }
         $PAGE->requires->css($yol . ($ustoz ? 'ustoz.css' : 'dizayn.css'));
         if (!$ustoz && in_array(self::sahifa($faol), self::KATTA, true)) {
             $PAGE->add_body_class('tz-katta');
@@ -454,13 +483,17 @@ class yangi extends maket {
         return (string) (end($qism) ?: $toliq);
     }
 
-    /** Fan rangi — jadvaldagi bilan bir xil (yangi/dizayn.js dagi hisob). */
+    /** Fan rangi: ro'yxatdan, yangi fan bo'lsa — nomidan hisoblanadi (dizayn.js da ham shunday). */
     protected static function fan_rangi(string $fan): int {
+        $fan = mb_strtoupper(trim(html_entity_decode($fan)));
+        if (isset(self::FAN_RANGLARI[$fan])) {
+            return self::FAN_RANGLARI[$fan];
+        }
         $h = 0;
-        foreach (mb_str_split(mb_strtoupper(trim($fan))) as $b) {
+        foreach (mb_str_split($fan) as $b) {
             $h = ($h * 33 + mb_ord($b)) % 9973;
         }
-        return $h % 8;
+        return $h % 14;
     }
 
     /** «Baholarim» yuqorisi: ko'rinish, chorak va grafik — bitta qatorda. */
@@ -513,7 +546,7 @@ class yangi extends maket {
         $belgi = fn(int $b) => html_writer::tag('span', (string) $b, ['class' => 'tz-g tz-g-' . self::baho_sinf($b)]);
 
         $kartalar = '';
-        $chorakbaho = $band = [];
+        $chorakbaho = [];
         $davjami = $davbor = 0;
         foreach ($fanlar as $cid => $v) {
             $ts = \local_targetzenit\exam::term_score($uid, (int) $cid, $year, (string) $chorak->name);
@@ -570,12 +603,6 @@ class yangi extends maket {
                         . html_writer::tag('small', s($x['tur']) . ($x['ball'] !== '' ? ' · ' . $x['ball'] : '')))
                     . $belgi($x['baho']));
             }
-            // Bitta sahifada ranglar takrorlanmasin: band bo'lsa — keyingi bo'sh rang.
-            $rang = self::fan_rangi($fan);
-            for ($i = 0; $i < 8 && isset($band[$rang]); $i++) {
-                $rang = ($rang + 1) % 8;
-            }
-            $band[$rang] = true;
             // Halqa ball bo'yicha to'ladi; ball bo'lmasa — baho bo'yicha.
             $toldi = $ts->total !== null ? (float) $ts->total : ($ts->baho !== null ? $ts->baho / 5 * 100 : 0);
             $kartalar .= html_writer::tag('details',
@@ -593,7 +620,7 @@ class yangi extends maket {
                 . html_writer::div($qismlar, 'tz-bf-qismlar')
                 . ($royxat !== '' ? html_writer::tag('ul', $royxat, ['class' => 'tz-bf-royxat'])
                     : html_writer::div($t('mg_nograde'), 'tz-bf-bosh')),
-                ['class' => 'tzp-card tz-bf', 'data-tzm-c' => $rang]);
+                ['class' => 'tzp-card tz-bf', 'data-tzm-c' => self::fan_rangi($fan)]);
         }
 
         // Umumiy natija: o'rtacha chorak bahosi, baholar taqsimoti, davomat.
